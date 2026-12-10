@@ -15,7 +15,8 @@ import { useDerived } from '../../store/useDerived';
 import { href } from '../router';
 import { RelicForm, emptyDraft, relicFromDraft, type RelicDraft } from '../components/RelicForm';
 import { RelicScoreView } from '../components/RelicScoreView';
-import { Button, CharIcon, GameImg, Label, Num, Rail, VERDICT_TONE, VerdictTag, cx } from '../components/primitives';
+import { PosterRail, Stage } from '../components/media';
+import { Button, CharArt, CharIcon, GameImg, Label, Num, Rail, VERDICT_TONE, VerdictTag, cx } from '../components/primitives';
 
 const nameOf = (id: string) => {
   const p = BOX.find((b) => b.id === id);
@@ -90,6 +91,26 @@ export function DropTesterView({ initialTarget }: { initialTarget?: string }) {
               ))}
             </select>
             <p className="mt-2 text-[14px] text-ink-muted">Dans tous les cas, l’app vérifie aussi les autres persos de ta box.</p>
+            {/* Choix rapide : les persos consultés récemment, d'un clic, sans dérouler la liste. */}
+            {prefs.recentProfiles.length > 0 && (
+              <div role="group" aria-label="Persos récents" className="mt-4 flex flex-wrap gap-2">
+                {prefs.recentProfiles.slice(0, 5).map((id) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={target === id}
+                    onClick={() => setTarget(target === id ? '' : id)}
+                    className={cx(
+                      'flex min-h-11 items-center gap-2 rounded-md border py-1 pr-3 pl-1 text-[14px] transition-colors',
+                      target === id ? 'border-accent bg-surface-2 font-semibold' : 'border-line-strong text-ink-muted hover:bg-surface-2 hover:text-ink',
+                    )}
+                  >
+                    <CharIcon profileId={id} size={34} />
+                    {nameOf(id)}
+                  </button>
+                ))}
+              </div>
+            )}
           </Step>
 
           <Step
@@ -129,6 +150,7 @@ export function DropTesterView({ initialTarget }: { initialTarget?: string }) {
             <>
               <Decision
                 decision={diagnosis.decision}
+                targetId={target || undefined}
                 targetName={target ? nameOf(target) : undefined}
                 othersCount={others.length}
                 solid={solid}
@@ -153,26 +175,28 @@ export function DropTesterView({ initialTarget }: { initialTarget?: string }) {
                 {others.length === 0 ? (
                   <p className="mt-3 text-ink-muted">Aucun.</p>
                 ) : (
-                  <ul className="mt-3 divide-y divide-line">
-                    {others.map((k) => (
-                      <li key={k.profileId} className="flex items-center gap-3 py-2.5">
-                        <CharIcon profileId={k.profileId} size={36} />
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-baseline justify-between gap-x-2">
-                            <a href={href({ name: 'char', profileId: k.profileId })} className="font-medium hover:underline hover:underline-offset-2">
-                              {nameOf(k.profileId)}
-                            </a>
+                  /* Rangée d'affiches : on reconnaît le perso à son art avant de lire son nom. */
+                  <div className="mt-4">
+                    <PosterRail
+                      id="others-rail"
+                      label={target ? 'Autres persos qui en voudraient' : 'Persos qui en voudraient'}
+                      items={others}
+                      itemKey={(k) => k.profileId}
+                      itemClassName="w-[128px]"
+                      renderItem={(k) => (
+                        <a href={href({ name: 'char', profileId: k.profileId })} className="tv-focus group block rounded-lg">
+                          <CharArt profileId={k.profileId} width={376} height={512} className="aspect-[3/4] rounded-md border border-line transition-colors group-hover:border-ink-faint" />
+                          <span className="mt-2 block truncate text-[14px] font-medium group-hover:underline group-hover:underline-offset-2">{nameOf(k.profileId)}</span>
+                          <span className="flex items-baseline justify-between gap-1">
                             <VerdictTag verdict={k.score.verdict} />
-                          </div>
+                            <Num className="text-[13px] text-ink-muted">{k.score.basisPerfection.toFixed(0)} %</Num>
+                          </span>
                           <Rail className="mt-1.5" progress={k.score.basisPerfection / 100} tone={VERDICT_TONE[k.score.verdict]} ticks={ticks} label={`Qualité pour ${nameOf(k.profileId)}`} />
-                          <p className="mt-1 text-[13px] text-ink-faint">
-                            Qualité <Num>{k.score.basisPerfection.toFixed(0)} %</Num>
-                            {k.setUnverified && ' · aucun set connu pour ce perso, le set n’a pas été vérifié'}
-                          </p>
-                        </div>
-                      </li>
-                    ))}
-                  </ul>
+                          {k.setUnverified && <span className="mt-1 block text-[12px] text-ink-faint">set non vérifié</span>}
+                        </a>
+                      )}
+                    />
+                  </div>
                 )}
               </section>
             </>
@@ -190,8 +214,10 @@ function Decision({
   solid,
   pieceIcon,
   pieceLabel,
+  targetId,
 }: {
   decision: DropDecision;
+  targetId?: string;
   targetName?: string;
   othersCount: number;
   solid: number;
@@ -213,16 +239,17 @@ function Decision({
     title = 'À recycler';
     body = `Aucun personnage de ta box n’en tirerait une qualité d’au moins ${solid} %. Tu peux t’en servir comme matériau.`;
   }
+  // Scène : la pièce au centre comme « programme » à l'écran, l'ambiance vient du perso visé.
   return (
-    <div role="status" className={cx('flex items-center gap-5 rounded-lg border-2 bg-surface p-5 sm:p-6', keep ? 'border-ok' : 'border-fail')}>
-      <span className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md bg-surface-2">
-        <GameImg src={pieceIcon} width={56} height={56} alt="" />
-      </span>
-      <div className="min-w-0">
-        <p className={cx('display text-[36px]', keep ? 'text-ok' : 'text-fail')}>{title}</p>
-        <p className="mt-1.5">{body}</p>
-        <p className="mt-1 text-[13px] text-ink-faint">{pieceLabel}</p>
+    <Stage aria-label="Verdict" backdropProfileId={targetId} className={cx('border-2', keep ? 'border-ok' : 'border-fail')}>
+      <div role="status" className="flex flex-col items-center gap-4 px-5 py-7 text-center sm:px-8">
+        <span className="flex h-24 w-24 items-center justify-center rounded-lg bg-surface-2/80">
+          <GameImg src={pieceIcon} width={80} height={80} alt="" />
+        </span>
+        <p className={cx('display text-[48px] leading-none sm:text-[56px]', keep ? 'text-ok' : 'text-fail')}>{title}</p>
+        <p className="max-w-md text-[16px]">{body}</p>
+        <p className="text-[13px] text-ink-muted">{pieceLabel}</p>
       </div>
-    </div>
+    </Stage>
   );
 }

@@ -1,8 +1,9 @@
 /**
- * Accueil « Mes personnages ». Une seule question par écran : « sur quel perso travailler maintenant ? »
- *  - rien d'importé : un bloc « Pour commencer » avec les deux vraies actions (importer, essayer la démo) ;
- *  - sinon : « À faire ensuite », les 3 actions les plus utiles (une par perso), dépliable ;
- *  - puis toute la box : recherche, filtres de statut visibles, filtres avancés repliés (divulgation progressive).
+ * Accueil « Mes personnages », style IPTV. Une seule question : « sur quel perso travailler maintenant ? »
+ *  - en tête, une scène (héros) : le perso le plus urgent, sa prochaine action et les deux boutons utiles ;
+ *    la suite de la file défile dessous (« Ensuite ») ; sans données, la scène propose importer ou la démo ;
+ *  - puis toute la box : en rangées d'affiches par statut (défaut), en grille ou en tableau, avec recherche,
+ *    filtres de statut visibles et filtres avancés repliés (divulgation progressive).
  */
 import { useMemo, useState } from 'react';
 import { BOX, getCharacter, labels, profileDisplayName } from '../../data/gameData';
@@ -12,19 +13,18 @@ import { PATH_IDS, ELEMENT_IDS } from '../../data/generatedSchema';
 import type { CharacterStatus, TodoItem } from '../../engine/gapAnalysis';
 import { useAccount } from '../../store/AccountStore';
 import { useDerived } from '../../store/useDerived';
-import { BOX_SORTS, EMPTY_FILTERS, useUiPrefs, type BoxFilters, type BoxSort } from '../../store/uiPrefs';
+import { BOX_SORTS, BOX_VIEWS, EMPTY_FILTERS, useUiPrefs, type BoxFilters, type BoxSort, type BoxView as BoxViewMode } from '../../store/uiPrefs';
 import { href } from '../router';
+import { CharPoster, PosterRail, Stage } from '../components/media';
 import {
   Button,
   CharArt,
   CharIcon,
   ConfidenceBadge,
-  ElementIcon,
   EmptyState,
   Label,
   Num,
   PRIORITY_META,
-  PathIcon,
   Rail,
   RarityMark,
   STATUS_META,
@@ -32,6 +32,11 @@ import {
   buttonClass,
   cx,
 } from '../components/primitives';
+
+const VIEW_LABEL: Record<BoxViewMode, string> = { rows: 'Rangées', grid: 'Grille', list: 'Liste' };
+/** Titres des rangées, dans l'ordre d'urgence. */
+const ROW_TITLE: Record<CharacterStatus, string> = { ALERT: 'À corriger', IN_PROGRESS: 'À améliorer', VALIDATED: 'Prêts', NO_DATA: 'Pas encore importés' };
+const ROW_ORDER: readonly CharacterStatus[] = ['ALERT', 'IN_PROGRESS', 'VALIDATED', 'NO_DATA'];
 
 const teamOf = (id: string) => TEAMS.filter((t) => t.core.includes(id) || t.sustainCandidates.includes(id));
 const STATUS_ORDER: Record<CharacterStatus, number> = { ALERT: 0, IN_PROGRESS: 1, VALIDATED: 2, NO_DATA: 3 };
@@ -54,7 +59,6 @@ export function BoxView() {
   const { state, dispatch } = useAccount();
   const { buildById, reports } = useDerived();
   const { prefs, update } = useUiPrefs();
-  const [showAllNext, setShowAllNext] = useState(false);
   const f = prefs.boxFilters;
   const setFilter = (patch: Partial<BoxFilters>) => update((p) => ({ boxFilters: { ...p.boxFilters, ...patch } }));
   // Les filtres avancés s'ouvrent d'eux-mêmes si l'un d'eux est actif (sinon on ne comprendrait pas le résultat).
@@ -116,7 +120,7 @@ export function BoxView() {
         .sort((a, b) => a.item.priority - b.item.priority || a.completion - b.completion),
     [rows, state.characters],
   );
-  const shownNext = showAllNext ? next : next.slice(0, 3);
+  const [featured, ...afterwards] = next;
 
   return (
     <div className="space-y-12">
@@ -134,62 +138,88 @@ export function BoxView() {
       </header>
 
       {filled === 0 ? (
-        <section aria-labelledby="start-title" className="rounded-lg border border-line bg-surface p-6 sm:p-8">
-          <h2 id="start-title" className="text-[20px] font-semibold">
+        <Stage aria-labelledby="start-title" className="p-6 sm:p-10">
+          <h2 id="start-title" className="display text-[36px] sm:text-[44px]">
             Pour commencer
           </h2>
-          <p className="mt-2 max-w-2xl text-ink-muted">
+          <p className="mt-3 max-w-2xl text-[16px] text-ink-muted">
             L’app a besoin de tes reliques pour te conseiller. Le plus rapide : importer ta vitrine de profil (les 8 persos que tu y exposes). Tu peux aussi essayer avec deux
             personnages d’exemple, ou ouvrir n’importe quel perso plus bas et saisir ses reliques à la main.
           </p>
-          <div className="mt-6 flex flex-wrap gap-3">
+          <div className="mt-7 flex flex-wrap gap-3">
             <a href={href({ name: 'data' })} className={buttonClass('primary')}>
               Importer ma vitrine
             </a>
             <Button onClick={() => dispatch({ type: 'loadDemo' })}>Essayer avec la démo</Button>
           </div>
-        </section>
+        </Stage>
+      ) : !featured ? (
+        <Stage aria-labelledby="next-title" className="p-6 sm:p-10">
+          <h2 id="next-title" className="display text-[36px] sm:text-[44px]">
+            Tout est en ordre
+          </h2>
+          <p className="mt-3 max-w-2xl text-[16px] text-ink-muted">Les persos que tu as renseignés remplissent tous leurs critères connus. Importe ta vitrine à nouveau après tes prochains farms.</p>
+        </Stage>
       ) : (
-        <section aria-labelledby="next-title">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 id="next-title" className="text-[20px] font-semibold">
-              À faire ensuite
-            </h2>
-            {next.length > 3 && (
-              <Button variant="ghost" aria-expanded={showAllNext} aria-controls="next-list" onClick={() => setShowAllNext((v) => !v)}>
-                {showAllNext ? 'Réduire' : `Tout voir (${next.length})`}
-              </Button>
-            )}
+        /* Héros : le perso le plus urgent, comme le programme mis en avant d'une interface de télé. */
+        <Stage aria-labelledby="next-title" backdropProfileId={featured.profileId}>
+          <div className="grid gap-6 p-5 sm:p-8 md:grid-cols-[minmax(160px,230px)_minmax(0,1fr)] md:items-center lg:gap-10 lg:p-10">
+            <CharArt profileId={featured.profileId} width={376} height={512} priority className="mx-auto aspect-[3/4] w-full max-w-[180px] rounded-lg md:max-w-none" />
+            <div className="min-w-0">
+              <h2 id="next-title" className="text-[14px] font-medium text-ink-muted">
+                À faire ensuite
+              </h2>
+              <p className="display mt-1 text-[44px] leading-none sm:text-[60px]">{featured.name}</p>
+              <p className="mt-5 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                <span className={cx('text-[14px] font-semibold', PRIORITY_META[featured.item.priority].cls)}>{PRIORITY_META[featured.item.priority].label}</span>
+                {featured.more > 0 && (
+                  <span className="text-[14px] text-ink-muted">
+                    + <Num>{featured.more}</Num> autre{featured.more > 1 ? 's' : ''} action{featured.more > 1 ? 's' : ''} pour ce perso
+                  </span>
+                )}
+              </p>
+              <p className="mt-1 max-w-2xl text-[17px]">{featured.item.message}</p>
+              <div className="mt-7 flex flex-wrap gap-3">
+                <a href={href({ name: 'char', profileId: featured.profileId })} className={buttonClass('primary')}>
+                  Ouvrir la fiche de {featured.name}
+                </a>
+                <a href={href({ name: 'drop', profileId: featured.profileId })} className={buttonClass('secondary')}>
+                  Tester une relique pour {featured.name}
+                </a>
+              </div>
+            </div>
           </div>
-          {next.length === 0 ? (
-            <p className="mt-3 text-ok">Tout est en ordre : les persos que tu as renseignés remplissent tous leurs critères connus.</p>
-          ) : (
-            <ol id="next-list" className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
-              {shownNext.map((t) => {
-                const pm = PRIORITY_META[t.item.priority];
-                return (
-                  <li key={t.profileId}>
-                    <a href={href({ name: 'char', profileId: t.profileId })} className="flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-surface-2 active:bg-surface-3 sm:px-5">
+          {afterwards.length > 0 && (
+            <div className="border-t border-line px-5 pt-4 pb-2 sm:px-8 lg:px-10">
+              <PosterRail
+                id="next-rail"
+                title={<span className="text-[15px]">Ensuite</span>}
+                count={afterwards.length}
+                items={afterwards}
+                itemKey={(t) => t.profileId}
+                itemClassName="w-[260px] sm:w-[300px]"
+                renderItem={(t) => {
+                  const pm = PRIORITY_META[t.item.priority];
+                  return (
+                    <a
+                      href={href({ name: 'char', profileId: t.profileId })}
+                      className="flex h-full items-start gap-3 rounded-md border border-line bg-surface/80 p-3 transition-colors hover:border-line-strong hover:bg-surface-2"
+                    >
                       <CharIcon profileId={t.profileId} size={44} />
-                      <span className="min-w-0 flex-1">
-                        <span className="flex flex-wrap items-baseline gap-x-2.5">
+                      <span className="min-w-0">
+                        <span className="flex flex-wrap items-baseline gap-x-2">
                           <span className="font-semibold">{t.name}</span>
                           <span className={cx('text-[13px] font-medium', pm.cls)}>{pm.label}</span>
                         </span>
-                        <span className="block text-[14px] text-ink-muted">{t.item.message}</span>
+                        <span className="line-clamp-2 text-[13px] text-ink-muted">{t.item.message}</span>
                       </span>
-                      {t.more > 0 && (
-                        <span className="hidden shrink-0 text-[13px] text-ink-faint sm:block">
-                          + <Num>{t.more}</Num> autre{t.more > 1 ? 's' : ''}
-                        </span>
-                      )}
                     </a>
-                  </li>
-                );
-              })}
-            </ol>
+                  );
+                }}
+              />
+            </div>
           )}
-        </section>
+        </Stage>
       )}
 
       <section aria-labelledby="roster-title" className="space-y-5">
@@ -248,7 +278,7 @@ export function BoxView() {
               )}
             </div>
             <div role="group" aria-label="Affichage" className="inline-flex rounded-md border border-line-strong p-0.5">
-              {(['cards', 'list'] as const).map((v) => (
+              {BOX_VIEWS.map((v) => (
                 <button
                   key={v}
                   type="button"
@@ -256,7 +286,7 @@ export function BoxView() {
                   onClick={() => update({ boxView: v })}
                   className={cx('min-h-11 rounded-[7px] px-3.5 text-[14px] transition-colors', prefs.boxView === v ? 'bg-surface-3 font-semibold text-ink' : 'text-ink-muted hover:text-ink')}
                 >
-                  {v === 'cards' ? 'Cartes' : 'Liste'}
+                  {VIEW_LABEL[v]}
                 </button>
               ))}
             </div>
@@ -299,37 +329,37 @@ export function BoxView() {
             body={f.q ? `Aucun nom ne contient « ${f.q} » avec ces filtres.` : 'Les filtres choisis excluent toute la box.'}
             action={<Button onClick={() => update({ boxFilters: EMPTY_FILTERS })}>Effacer les filtres</Button>}
           />
-        ) : prefs.boxView === 'cards' ? (
-          <ul className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
-            {filtered.map(({ p, c, r, name }) => {
-              const status = r?.status ?? 'NO_DATA';
+        ) : prefs.boxView === 'rows' ? (
+          /* Rangées par statut, de la plus urgente à la moins urgente ; flèches haut / bas pour changer de rangée. */
+          <div data-rail-group className="space-y-8">
+            {ROW_ORDER.map((status) => {
+              const items = filtered.filter((x) => (x.r?.status ?? 'NO_DATA') === status);
+              if (items.length === 0) return null;
               return (
-                <li key={p.id}>
-                  <a href={href({ name: 'char', profileId: p.id })} className="group block rounded-lg">
-                    <CharArt
-                      profileId={p.id}
-                      width={376}
-                      height={512}
-                      className="aspect-[3/4] rounded-lg border border-line transition-colors group-hover:border-ink-faint group-active:opacity-90"
-                    />
-                    <span className="mt-2.5 flex items-baseline justify-between gap-2">
-                      <span className="truncate font-semibold group-hover:underline group-hover:underline-offset-2">{name}</span>
-                      {c && <RarityMark rarity={c.rarity} className="shrink-0" />}
+                <PosterRail
+                  key={status}
+                  id={`row-${status.toLowerCase()}`}
+                  title={
+                    <span className="flex items-center gap-2">
+                      <span aria-hidden className={cx('h-2.5 w-2.5 rounded-full', STATUS_META[status].fill)} />
+                      {ROW_TITLE[status]}
                     </span>
-                    <span className="mt-0.5 flex items-center justify-between gap-2">
-                      <StatusLabel status={status} />
-                      {c && (
-                        <span className="flex shrink-0 items-center gap-1">
-                          <ElementIcon element={c.element} size={16} />
-                          <PathIcon path={c.path} size={16} />
-                        </span>
-                      )}
-                    </span>
-                    {r && status !== 'NO_DATA' && <Rail className="mt-2" progress={r.completion.overall ?? 0} tone={STATUS_META[status].tone} label={`Avancement de ${name}`} />}
-                  </a>
-                </li>
+                  }
+                  count={items.length}
+                  items={items}
+                  itemKey={(x) => x.p.id}
+                  renderItem={(x) => <CharPoster profileId={x.p.id} name={x.name} status={status} completion={x.r?.completion.overall ?? null} />}
+                />
               );
             })}
+          </div>
+        ) : prefs.boxView === 'grid' ? (
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+            {filtered.map(({ p, r, name }) => (
+              <li key={p.id}>
+                <CharPoster profileId={p.id} name={name} status={r?.status ?? 'NO_DATA'} completion={r?.completion.overall ?? null} />
+              </li>
+            ))}
           </ul>
         ) : (
           <div className="overflow-x-auto rounded-lg border border-line bg-surface">

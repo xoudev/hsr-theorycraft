@@ -54,7 +54,7 @@ src/
   import/                ImportAdapter + Mihomo, export natif, scoring Fribbels, fusion
   store/                 État du compte, schémas Zod, persistance localStorage, démo
   ui/                    Vues (Mes personnages, Fiche perso, Tester une relique, Équipes, Import et réglages),
-                         components/ (Logo, CommandPalette, ThemeChoice, primitives), nav.ts, toasts, préférences d'UI
+                         components/ (Logo, CommandPalette, ThemeChoice, media : scènes et affiches, RelicStage : vitrine, primitives), nav.ts, toasts, préférences d'UI
 ```
 
 ## Interface
@@ -65,12 +65,13 @@ Quatre pages, chacune répond à une question :
 
 | Page | Question | Contenu |
 |---|---|---|
-| Mes personnages (`#/box`) | Par qui commencer ? | « À faire ensuite » (l'action la plus urgente de chaque perso), puis toute la box en cartes ou en liste, recherche par nom, filtres par statut, « Plus de filtres et tri » |
-| Fiche perso (`#/char/:id`) | Ce perso est-il prêt ? | état et avancement, puis onglets À faire, Stats à atteindre, Reliques, Build conseillé, Stats et traces |
-| Tester une relique (`#/drop`) | Je garde cette pièce ? | 1. Pour qui ? 2. La pièce ; verdict « À garder » ou « À recycler » et les autres persos qui en voudraient |
-| Équipes (`#/plan`) | Quoi farmer ? | combinaison d'équipes, les 3 équipes, sets à farmer dans l'ordre |
-| Import et réglages (`#/data`) | Où sont mes données ? | import de la vitrine, sauvegarde, thème, seuils de qualité, provenance des données |
+| Mes personnages (`#/box`) | Par qui commencer ? | héros « À faire ensuite » (le perso le plus urgent et sa prochaine action, la suite dessous), puis toute la box en rangées d'affiches par statut, en grille ou en liste ; recherche par nom, filtres par statut, « Plus de filtres et tri » |
+| Fiche perso (`#/char/:id`) | Ce perso est-il prêt ? | vitrine : le perso au centre et ses 6 reliques autour (clic ou Entrée pour saisir une pièce) ; puis onglets À faire, Stats à atteindre, Reliques, Build conseillé, Stats et traces. Affichage « Classique » au choix |
+| Tester une relique (`#/drop`) | Je garde cette pièce ? | 1. Pour qui ? (avec les persos récents en un clic) 2. La pièce ; verdict « À garder » ou « À recycler » en grand, puis les persos qui en voudraient en affiches |
+| Équipes (`#/plan`) | Quoi farmer ? | combinaison d'équipes, les 3 équipes (membres en affiches), sets à farmer dans l'ordre |
+| Import et réglages (`#/data`) | Où sont mes données ? | menu de catégories ; import de la vitrine, sauvegarde, thème et affichage de la fiche, seuils de qualité, provenance des données |
 
+- **Style IPTV** : scènes sombres colorées par l'art du perso, affiches en rangées, navigation aux flèches comme avec une télécommande. Détails et raisons dans `DESIGN.md`.
 - **Thème clair et sombre** : suit le système par défaut, réglable (Système / Clair / Sombre) dans le menu et dans Import et réglages, mémorisé.
 - **Libellés en clair** : statuts (Pas encore importé, À corriger, À améliorer, Prêt), qualité des pièces (À recycler, Provisoire, Bonne, Excellente) et priorités (Urgent à Plus tard). Le score chiffré reste disponible dans « Voir le calcul ».
 - **Images** : art des personnages et des cônes, icônes de pièces de reliques, de Voie, d'élément et de stat, issues de StarRailRes (jsDelivr, ou local après `sync-data:icons`). Chaque image a une taille fixée et un repli (initiales ou abréviation) si elle ne charge pas.
@@ -81,12 +82,13 @@ Quatre pages, chacune répond à une question :
 | Action | Comment |
 |---|---|
 | Aller à un perso ou à une vue | `Ctrl K` / `⌘ K` ou `/`, puis ↑ ↓ et Entrée (recherche sans accents) |
-| Perso précédent / suivant | ← / → sur une fiche (ordre alphabétique) |
+| Perso précédent / suivant | ← / → sur une fiche (ordre alphabétique), hors vitrine et onglets |
+| Se déplacer dans la vitrine ou les rangées | ↑ ↓ ← → puis Entrée |
 | Annuler une action | bouton « Annuler » du message en bas d'écran (relique enregistrée ou vidée, critères CUSTOM, import, effacement) |
 | Retrouver un perso | les persos consultés récemment apparaissent en tête de la recherche |
 | Tester une relique | « Pièce suivante » garde l'emplacement et le set ; les sets récents sont proposés en un clic |
 
-Tri, filtres et mode d'affichage de la box, perso cible du testeur et thème sont mémorisés dans `localStorage` (`hsr-tc:ui:v1`, validé par Zod, réinitialisé proprement s'il est corrompu).
+Tri, filtres et mode d’affichage de la box, affichage de la fiche, perso cible du testeur et thème sont mémorisés dans `localStorage` (`hsr-tc:ui:v1`, validé par Zod, réinitialisé proprement s'il est corrompu).
 
 ## Pipeline de données (`sync-data`)
 

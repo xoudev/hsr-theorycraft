@@ -12,7 +12,8 @@ import { useAccount } from '../../store/AccountStore';
 import { setName, useDerived } from '../../store/useDerived';
 import { SLOT_LABEL_FR } from '../../domain/stats';
 import { href } from '../router';
-import { CharIcon, Explain, GameImg, Num, Rail, cx } from '../components/primitives';
+import { Stage } from '../components/media';
+import { CharArt, Explain, GameImg, Num, Rail, cx } from '../components/primitives';
 
 const nameOf = (id: string) => {
   const p = BOX.find((b) => b.id === id);
@@ -124,42 +125,42 @@ export function PlannerView() {
                 ))}
               </div>
             )}
-            <div className="grid gap-5 lg:grid-cols-3">
-              {plan.assignments.map((a) => (
-                <section key={a.team.id} aria-labelledby={`team-${a.team.id}`} className="rounded-lg border border-line bg-surface p-5">
-                  <h3 id={`team-${a.team.id}`} className="font-semibold">
-                    {a.team.name}
-                  </h3>
-                  <ul className="mt-4 space-y-3.5">
+            {/* Une scène par équipe, membres en affiches côte à côte (style IPTV) ; l'ambiance vient du premier membre. */}
+            <div className="space-y-5">
+              {plan.assignments.map((a, teamIndex) => (
+                <Stage key={a.team.id} aria-labelledby={`team-${a.team.id}`} backdropProfileId={a.members[0]} className="p-5 sm:p-7">
+                  <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+                    <h3 id={`team-${a.team.id}`} className="display text-[30px] leading-tight sm:text-[36px]">
+                      {a.team.name}
+                    </h3>
+                    <span className="text-[13px] text-ink-muted">Équipe {teamIndex + 1} sur 3</span>
+                  </div>
+                  <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4">
                     {a.members.map((id) => {
                       const alloc = plan.cones.find((c) => c.profileId === id);
                       const completion = reports.get(id)?.completion.overall ?? null;
                       return (
-                        <li key={id}>
-                          <a href={href({ name: 'char', profileId: id })} className="group flex items-start gap-3 rounded-md">
-                            <CharIcon profileId={id} size={44} />
-                            <span className="min-w-0 flex-1">
-                              <span className="flex items-baseline justify-between gap-2">
-                                <span className="truncate font-medium group-hover:underline group-hover:underline-offset-2">
-                                  {nameOf(id)}
-                                  {a.sustain === id && <span className="font-normal text-ink-faint"> · survie</span>}
-                                </span>
-                                <Num className="shrink-0 text-[13px] text-ink-muted">{completion === null ? 'pas de données' : `${Math.round(completion * 100)} %`}</Num>
-                              </span>
-                              <Rail className="mt-1.5" progress={completion ?? 0} tone={completion === null ? 'neutral' : completion >= 0.85 ? 'ok' : 'warn'} label={`Avancement de ${nameOf(id)}`} />
-                              <span className="mt-1.5 flex items-center gap-1.5 text-[13px] text-ink-faint">
-                                {alloc?.coneId && <GameImg src={coneIconUrl(alloc.coneId)} width={20} height={20} className="shrink-0" />}
-                                <span className="truncate">{alloc?.coneId ? getLightCone(alloc.coneId)?.name : 'Cône conseillé inconnu'}</span>
-                              </span>
-                              {alloc?.downgradedFrom && <span className="block text-[13px] text-warn">Son meilleur cône est déjà pris par une autre équipe.</span>}
+                        <li key={id} className="min-w-0">
+                          <a href={href({ name: 'char', profileId: id })} className="tv-focus group block rounded-lg">
+                            <CharArt profileId={id} width={376} height={512} className="aspect-[3/4] rounded-md border border-line transition-colors group-hover:border-ink-faint" />
+                            <span className="mt-2.5 flex items-baseline justify-between gap-2">
+                              <span className="truncate font-semibold group-hover:underline group-hover:underline-offset-2">{nameOf(id)}</span>
+                              <Num className="shrink-0 text-[13px] text-ink-muted">{completion === null ? '' : `${Math.round(completion * 100)} %`}</Num>
                             </span>
+                            <span className="block text-[13px] text-ink-muted">{a.sustain === id ? 'Survie' : completion === null ? 'Pas de données' : '\u00a0'}</span>
+                            <Rail className="mt-1.5" progress={completion ?? 0} tone={completion === null ? 'neutral' : completion >= 0.85 ? 'ok' : 'warn'} label={`Avancement de ${nameOf(id)}`} />
+                            <span className="mt-2 flex items-center gap-1.5 text-[13px] text-ink-muted">
+                              {alloc?.coneId && <GameImg src={coneIconUrl(alloc.coneId)} width={22} height={22} className="shrink-0" />}
+                              <span className="truncate">{alloc?.coneId ? getLightCone(alloc.coneId)?.name : 'Cône conseillé inconnu'}</span>
+                            </span>
+                            {alloc?.downgradedFrom && <span className="mt-1 block text-[13px] text-warn">Son meilleur cône est déjà pris par une autre équipe.</span>}
                           </a>
                         </li>
                       );
                     })}
                   </ul>
-                  {a.team.notes.length > 0 && <p className="mt-4 border-t border-line pt-3 text-[13px] text-ink-muted">{a.team.notes.join(' ')}</p>}
-                </section>
+                  {a.team.notes.length > 0 && <p className="mt-5 border-t border-line pt-3 text-[13px] text-ink-muted">{a.team.notes.join(' ')}</p>}
+                </Stage>
               ))}
             </div>
           </section>

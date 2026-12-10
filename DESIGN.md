@@ -6,11 +6,28 @@ Application compagnon personnelle pour un seul joueur de Honkai: Star Rail. On l
 
 | Réglage | Valeur | Effet |
 |---|---|---|
-| ÉNERGIE | 1 | aucune décoration ; la couleur sert aux statuts, à un seul accent et à l'art des persos |
-| RYTHME | 2 | chaque vue a sa propre composition (liste d'actions + grille d'art, fiche en héros + onglets, formulaire en étapes + verdict collant, liste ordonnée de farm) |
+| ÉNERGIE | 2 (v3.1, style IPTV) | scènes sombres et art en grand ; la couleur reste réservée aux statuts, à un seul accent et à l'art des persos |
+| RYTHME | 2 | chaque vue a sa propre composition (héros + rangées d'affiches, vitrine perso + onglets, formulaire en étapes + verdict en scène, équipes en scènes + liste de farm, réglages à catégories) |
 | MOUVEMENT | 1 | changements de couleur au survol, remplissage des barres et entrée des toasts ; rien ne boucle |
 
 Version 3 : la v2 (nuit et or, carte stellaire WebGL, cartes inclinées) a été jugée « dashboard » et difficile à comprendre par le propriétaire. Cette refonte repart de la question que chaque écran doit trancher.
+
+## Style IPTV (v3.1)
+
+Demande du propriétaire : « un design style IPTV où il y aurait le personnage au milieu et les reliques autour », puis le même style sur les autres vues. Le vocabulaire repris des interfaces de télé et de vidéo à la demande, et sa raison :
+
+| Élément | Où | Raison |
+|---|---|---|
+| Scène (`Stage`, `.stage`) | héros de l'accueil, vitrine de la fiche, verdict du testeur, chaque équipe | un bloc sombre dans les deux thèmes, comme un lecteur vidéo dans une page claire : l'art des persos y ressort ; mêmes jetons que le thème sombre, donc mêmes contrastes |
+| Ambiance tirée de l'art | fond des scènes | l'art du perso, flou (opacité 35 %) sous un voile ; chaque perso colore sa propre scène. Dosage mesuré : le point le plus clair du fond reste à au moins 4,94:1 pour le texte le plus pâle (`#9a9aa3`), 6,04:1 pour le rouge |
+| Vitrine | fiche perso | le perso au centre, les 6 reliques autour (cavernes à gauche, Pieds / Sphère / Corde à droite), chaque tuile dit son verdict et ouvre la saisie. « Classique » reste disponible (fiche ou réglages) |
+| Héros « À faire ensuite » | accueil | le perso le plus urgent mis en avant comme un programme, sa prochaine action et deux boutons ; la suite de la file défile dessous |
+| Rangées d'affiches (`PosterRail`) | accueil (par statut), testeur (persos qui voudraient la pièce) | on reconnaît un perso à son art avant de lire son nom ; « Grille » et « Liste » restent disponibles |
+| Navigation « télécommande » | vitrine, rangées | flèches : haut / bas dans une colonne ou d'une rangée à l'autre, gauche / droite d'une affiche à l'autre ; au bord, rien ne se passe (jamais de changement de perso par surprise) |
+| Focus épais (3 px) | scènes et affiches | lisible de loin, comme sur une télé |
+| Menu de catégories | Import et réglages (grand écran) | la disposition des réglages de télé : catégories à gauche, contenu à droite ; un clic amène la section et le focus clavier |
+
+Pas de zoom au survol ni de lecture automatique : le réglage MOUVEMENT reste à 1.
 
 ## Principes et sources
 
@@ -85,7 +102,8 @@ Le logo (hexagone de relique traversé d'un rail en orbite) porte trois graduati
 |---|---|---|
 | Ombre | toasts, panneau de menu mobile, palette de recherche | seuls éléments posés au-dessus de la page ; tout le reste est à plat |
 | Verre (flou) | aucun | retiré en v3 |
-| Lueur, dégradé | aucun dans l'interface | l'art des persos garde son propre fond |
+| Flou, dégradé | fond des scènes uniquement (art flou + voile dégradé) | ambiance propre à chaque perso ; le voile tient le contraste du texte (mesuré) |
+| Lueur | aucune | |
 | Rayons | 6 / 10 / 16 px | champs et boutons, panneaux, cartes d'art |
 | Icônes | icônes du jeu (Voie, élément, stat, pièces) | elles disent quelque chose de précis ; en clair, les icônes blanches du jeu sont passées en encre (`.glyph`) |
 
@@ -95,6 +113,7 @@ Le logo (hexagone de relique traversé d'un rail en orbite) porte trois graduati
 |---|---|---|
 | Couleur au survol | montrer ce qui est cliquable | aucun besoin |
 | Rotation du chevron des sections repliables | indiquer ouvert ou fermé | désactivé en mouvement réduit |
+| Défilement des rangées (boutons ‹ ›) | montrer d'où viennent les affiches suivantes | instantané en mouvement réduit |
 | Remplissage du rail (300 ms) | relier une modification à son effet | désactivé en mouvement réduit |
 | Entrée des toasts (180 ms) | signaler un message nouveau | une fois, désactivé en mouvement réduit |
 

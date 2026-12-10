@@ -11,10 +11,18 @@ import { parseAccountExport, serializeAccount } from '../../import/nativeAdapter
 import { useAccount, emptyAccount } from '../../store/AccountStore';
 import { MAX_IMPORT_BYTES, SettingsSchema } from '../../store/schemas';
 import { Button, Explain, Label, Num, Panel } from '../components/primitives';
-import { ThemeChoice } from '../components/ThemeChoice';
+import { CharLayoutChoice, ThemeChoice } from '../components/ThemeChoice';
 import { useToast } from '../toast';
 
 const mihomo = createMihomoAdapter((id) => relicPieces[id]?.slot);
+/** Catégories du menu latéral : id du panneau, libellé. */
+const SECTIONS: readonly (readonly [string, string])[] = [
+  ['import', 'Importer ma vitrine'],
+  ['backup', 'Sauvegarde'],
+  ['appearance', 'Apparence'],
+  ['thresholds', 'Seuils de qualité'],
+  ['sources', 'Provenance des données'],
+];
 const FETCH_TIMEOUT_MS = 20_000;
 
 function safeJsonParse(text: string): unknown {
@@ -120,175 +128,204 @@ export function DataView() {
   };
 
   return (
-    <div className="max-w-3xl space-y-10">
-      <header>
+    <div className="space-y-10">
+      <header className="max-w-3xl">
         <h1 className="display text-[44px] sm:text-[52px]">Import et réglages</h1>
         <p className="mt-3 text-[16px] text-ink-muted">Tes données restent sur cet appareil, dans ce navigateur. Pense à faire une sauvegarde avant de changer d’appareil.</p>
       </header>
 
-      {message && (
-        <div role={message.tone === 'err' ? 'alert' : 'status'} className={`rounded-md border px-4 py-3 ${message.tone === 'err' ? 'border-fail/40 text-fail' : 'border-ok/40 text-ok'}`}>
-          {message.text}
-        </div>
-      )}
-
-      <Panel title="Importer ma vitrine" description="Récupère les 8 personnages que tu exposes sur ton profil en jeu. Seuls ces 8 sont mis à jour, les autres ne bougent pas.">
-        <div className="flex flex-wrap items-end gap-3">
-          <div>
-            <Label htmlFor="uid" hint="(9 ou 10 chiffres)">
-              Ton UID
-            </Label>
-            <input id="uid" inputMode="numeric" autoComplete="off" className="field num w-44" value={uid} onChange={(e) => setUid(e.target.value.replace(/\D/g, '').slice(0, 10))} />
-          </div>
-          <Button variant="primary" onClick={() => void syncUid()} disabled={busy} aria-busy={busy}>
-            {busy ? 'Import en cours…' : 'Importer'}
-          </Button>
-        </div>
-        {state.lastSync && (
-          <p className="mt-3 text-[14px] text-ink-muted">
-            Dernier import le <Num>{new Date(state.lastSync.at).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}</Num> ({state.lastSync.profileIds.length} perso
-            {state.lastSync.profileIds.length > 1 ? 's' : ''}).
-          </p>
-        )}
-        {lastResult && (lastResult.skipped.length > 0 || lastResult.warnings.length > 0) && (
-          <ul className="mt-3 space-y-0.5 text-[14px] text-warn">
-            {lastResult.skipped.map((s) => (
-              <li key={`s-${s.id}-${s.reason}`}>
-                Ignoré {s.id} : {s.reason}
+      {/* Disposition « réglages de télé » : catégories à gauche (grand écran), contenu à droite. */}
+      <div className="lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start lg:gap-12">
+        <nav aria-label="Sections des réglages" className="hidden lg:sticky lg:top-24 lg:block">
+          <ul className="space-y-1 border-l border-line">
+            {SECTIONS.map(([id, label]) => (
+              <li key={id}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const el = document.getElementById(id);
+                    el?.scrollIntoView({ block: 'start' });
+                    el?.focus({ preventScroll: true });
+                  }}
+                  className="-ml-px flex min-h-11 w-full items-center border-l-2 border-transparent pl-4 text-left text-[15px] text-ink-muted transition-colors hover:border-ink-faint hover:text-ink"
+                >
+                  {label}
+                </button>
               </li>
             ))}
-            {lastResult.warnings.slice(0, 8).map((w) => (
-              <li key={w}>{w}</li>
-            ))}
           </ul>
-        )}
+        </nav>
 
-        <Explain summary="Ça ne marche pas ? Solution de secours" className="mt-5">
-          <p>
-            Ouvre l’adresse <code className="num break-all text-ink">api.mihomo.me/sr_info_parsed/{uid || 'TON_UID'}?lang=fr</code> dans un autre onglet, copie tout le texte affiché et
-            colle-le ci-dessous.
-          </p>
-          <Label htmlFor="paste">Texte copié</Label>
-          <textarea
-            id="paste"
-            rows={4}
-            className="field num w-full text-[13px]"
-            placeholder='{"player": {...}, "characters": [...]}'
-            value={pasted}
-            onChange={(e) => setPasted(e.target.value.slice(0, MAX_IMPORT_BYTES))}
-          />
-          <Button className="mt-2" onClick={importPasted} disabled={pasted.trim().length === 0}>
-            Importer ce texte
-          </Button>
-        </Explain>
-      </Panel>
-
-      <Panel
-        title="Sauvegarde"
-        description={
-          <>
-            <Num>{Object.keys(state.characters).length}</Num> personnage{Object.keys(state.characters).length > 1 ? 's' : ''} avec des données,{' '}
-            <Num>{Object.keys(state.customBuilds).length}</Num> avec des critères modifiés.
-          </>
-        }
-      >
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={exportAccount}>Télécharger une sauvegarde</Button>
-          <Button onClick={() => fileRef.current?.click()}>Restaurer une sauvegarde</Button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="application/json,.json"
-            className="hidden"
-            aria-label="Fichier de sauvegarde"
-            onChange={(e) => e.target.files?.[0] && void importAccount(e.target.files[0])}
-          />
-          <Button
-            onClick={() => {
-              dispatch({ type: 'loadDemo' });
-              toast({ message: 'Démo ajoutée (Castorice et La Grande Herta), sans toucher à tes persos.', tone: 'success' });
-            }}
-          >
-            Ajouter la démo
-          </Button>
-        </div>
-        <div className="mt-6 border-t border-line pt-5">
-          <p className="mb-2 text-[14px] text-ink-muted">Efface tous les personnages et critères enregistrés sur cet appareil. Tu pourras annuler juste après.</p>
-          <Button
-            variant="danger"
-            onClick={() => {
-              if (!window.confirm('Effacer toutes les données de cet appareil (personnages et critères) ? Télécharge une sauvegarde avant si besoin.')) return;
-              const before = state;
-              dispatch({ type: 'replace', state: emptyAccount() });
-              toast({ message: 'Données effacées.', undo: undoTo(before) });
-            }}
-          >
-            Tout effacer
-          </Button>
-        </div>
-      </Panel>
-
-      <Panel title="Apparence" description="« Système » suit le réglage clair ou sombre de ton appareil.">
-        <ThemeChoice name="theme-settings" />
-      </Panel>
-
-      <Panel title="Seuils de qualité" description="À partir de quelle qualité une relique est jugée Provisoire, Bonne ou Excellente.">
-        <div className="grid gap-4 sm:grid-cols-3">
-          {(
-            [
-              ['transition', 'Provisoire dès'],
-              ['solid', 'Bonne dès'],
-              ['godRoll', 'Excellente dès'],
-            ] as const
-          ).map(([k, l]) => (
-            <div key={k}>
-              <Label htmlFor={`th-${k}`}>{l} (%)</Label>
-              <input
-                key={`${k}-${t[k]}`}
-                id={`th-${k}`}
-                type="number"
-                min={0}
-                max={100}
-                className="field num w-full"
-                defaultValue={t[k]}
-                onBlur={(e) => setThreshold(k, Number(e.target.value))}
-              />
+        <div className="max-w-3xl space-y-10">
+          {message && (
+            <div role={message.tone === 'err' ? 'alert' : 'status'} className={`rounded-md border px-4 py-3 ${message.tone === 'err' ? 'border-fail/40 text-fail' : 'border-ok/40 text-ok'}`}>
+              {message.text}
             </div>
-          ))}
-        </div>
-        <p className="mt-3 text-[14px] text-ink-muted">
-          Le seuil « Bonne » (65 % par défaut, valeur de la spec vérifiée) sert aussi à décider si une relique est utile à un autre perso. Les deux autres sont des valeurs par
-          défaut, libres de modifier.
-        </p>
-        <label className="mt-5 flex items-start gap-3 text-[14px]">
-          <input
-            type="checkbox"
-            className="mt-1 h-4 w-4 accent-[var(--accent)]"
-            checked={state.settings.crossBoxIncludeUnknownSets}
-            onChange={(e) => dispatch({ type: 'setSettings', settings: { ...state.settings, crossBoxIncludeUnknownSets: e.target.checked } })}
-          />
-          <span>
-            Quand je teste une relique, compter aussi les persos dont on ne connaît pas les sets conseillés.
-            <span className="block text-ink-muted">Plus prudent : évite de recycler une pièce qui pourrait leur servir. Ils sont signalés comme « set non vérifié ».</span>
-          </span>
-        </label>
-      </Panel>
+          )}
 
-      <Panel title="Provenance des données" description="D’où viennent les stats, sets, cônes et images affichés.">
-        <p className="text-[14px] text-ink-muted">
-          Données du jeu générées le <Num>{new Date(meta.generatedAt).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}</Num> depuis StarRailRes (stats, sets, images) et
-          StarRailScore (importance des sous-stats). Images servies {meta.iconsLocal ? 'depuis ce site' : 'par jsDelivr'}.
-        </p>
-        <Explain summary="Voir les fichiers sources et leurs empreintes" className="mt-3">
-          <ul className="space-y-1">
-            {meta.sources.map((s) => (
-              <li key={s.url} className="num break-all text-[12px]">
-                {s.url.replace('https://raw.githubusercontent.com/', '')} · sha256 {s.sha256.slice(0, 12)}…
-              </li>
-            ))}
-          </ul>
-        </Explain>
-      </Panel>
+          <Panel id="import" title="Importer ma vitrine" description="Récupère les 8 personnages que tu exposes sur ton profil en jeu. Seuls ces 8 sont mis à jour, les autres ne bougent pas.">
+            <div className="flex flex-wrap items-end gap-3">
+              <div>
+                <Label htmlFor="uid" hint="(9 ou 10 chiffres)">
+                  Ton UID
+                </Label>
+                <input id="uid" inputMode="numeric" autoComplete="off" className="field num w-44" value={uid} onChange={(e) => setUid(e.target.value.replace(/\D/g, '').slice(0, 10))} />
+              </div>
+              <Button variant="primary" onClick={() => void syncUid()} disabled={busy} aria-busy={busy}>
+                {busy ? 'Import en cours…' : 'Importer'}
+              </Button>
+            </div>
+            {state.lastSync && (
+              <p className="mt-3 text-[14px] text-ink-muted">
+                Dernier import le <Num>{new Date(state.lastSync.at).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}</Num> ({state.lastSync.profileIds.length} perso
+                {state.lastSync.profileIds.length > 1 ? 's' : ''}).
+              </p>
+            )}
+            {lastResult && (lastResult.skipped.length > 0 || lastResult.warnings.length > 0) && (
+              <ul className="mt-3 space-y-0.5 text-[14px] text-warn">
+                {lastResult.skipped.map((s) => (
+                  <li key={`s-${s.id}-${s.reason}`}>
+                    Ignoré {s.id} : {s.reason}
+                  </li>
+                ))}
+                {lastResult.warnings.slice(0, 8).map((w) => (
+                  <li key={w}>{w}</li>
+                ))}
+              </ul>
+            )}
+
+            <Explain summary="Ça ne marche pas ? Solution de secours" className="mt-5">
+              <p>
+                Ouvre l’adresse <code className="num break-all text-ink">api.mihomo.me/sr_info_parsed/{uid || 'TON_UID'}?lang=fr</code> dans un autre onglet, copie tout le texte affiché et
+                colle-le ci-dessous.
+              </p>
+              <Label htmlFor="paste">Texte copié</Label>
+              <textarea
+                id="paste"
+                rows={4}
+                className="field num w-full text-[13px]"
+                placeholder='{"player": {...}, "characters": [...]}'
+                value={pasted}
+                onChange={(e) => setPasted(e.target.value.slice(0, MAX_IMPORT_BYTES))}
+              />
+              <Button className="mt-2" onClick={importPasted} disabled={pasted.trim().length === 0}>
+                Importer ce texte
+              </Button>
+            </Explain>
+          </Panel>
+
+          <Panel
+            id="backup"
+            title="Sauvegarde"
+            description={
+              <>
+                <Num>{Object.keys(state.characters).length}</Num> personnage{Object.keys(state.characters).length > 1 ? 's' : ''} avec des données,{' '}
+                <Num>{Object.keys(state.customBuilds).length}</Num> avec des critères modifiés.
+              </>
+            }
+          >
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={exportAccount}>Télécharger une sauvegarde</Button>
+              <Button onClick={() => fileRef.current?.click()}>Restaurer une sauvegarde</Button>
+              <input
+                ref={fileRef}
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                aria-label="Fichier de sauvegarde"
+                onChange={(e) => e.target.files?.[0] && void importAccount(e.target.files[0])}
+              />
+              <Button
+                onClick={() => {
+                  dispatch({ type: 'loadDemo' });
+                  toast({ message: 'Démo ajoutée (Castorice et La Grande Herta), sans toucher à tes persos.', tone: 'success' });
+                }}
+              >
+                Ajouter la démo
+              </Button>
+            </div>
+            <div className="mt-6 border-t border-line pt-5">
+              <p className="mb-2 text-[14px] text-ink-muted">Efface tous les personnages et critères enregistrés sur cet appareil. Tu pourras annuler juste après.</p>
+              <Button
+                variant="danger"
+                onClick={() => {
+                  if (!window.confirm('Effacer toutes les données de cet appareil (personnages et critères) ? Télécharge une sauvegarde avant si besoin.')) return;
+                  const before = state;
+                  dispatch({ type: 'replace', state: emptyAccount() });
+                  toast({ message: 'Données effacées.', undo: undoTo(before) });
+                }}
+              >
+                Tout effacer
+              </Button>
+            </div>
+          </Panel>
+
+          <Panel id="appearance" title="Apparence" description="« Système » suit le réglage clair ou sombre de ton appareil. La vitrine montre le perso au centre et ses reliques autour.">
+            <div className="flex flex-wrap gap-x-8 gap-y-4">
+              <ThemeChoice name="theme-settings" />
+              <CharLayoutChoice />
+            </div>
+          </Panel>
+
+          <Panel id="thresholds" title="Seuils de qualité" description="À partir de quelle qualité une relique est jugée Provisoire, Bonne ou Excellente.">
+            <div className="grid gap-4 sm:grid-cols-3">
+              {(
+                [
+                  ['transition', 'Provisoire dès'],
+                  ['solid', 'Bonne dès'],
+                  ['godRoll', 'Excellente dès'],
+                ] as const
+              ).map(([k, l]) => (
+                <div key={k}>
+                  <Label htmlFor={`th-${k}`}>{l} (%)</Label>
+                  <input
+                    key={`${k}-${t[k]}`}
+                    id={`th-${k}`}
+                    type="number"
+                    min={0}
+                    max={100}
+                    className="field num w-full"
+                    defaultValue={t[k]}
+                    onBlur={(e) => setThreshold(k, Number(e.target.value))}
+                  />
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 text-[14px] text-ink-muted">
+              Le seuil « Bonne » (65 % par défaut, valeur de la spec vérifiée) sert aussi à décider si une relique est utile à un autre perso. Les deux autres sont des valeurs par
+              défaut, libres de modifier.
+            </p>
+            <label className="mt-5 flex items-start gap-3 text-[14px]">
+              <input
+                type="checkbox"
+                className="mt-1 h-4 w-4 accent-[var(--accent)]"
+                checked={state.settings.crossBoxIncludeUnknownSets}
+                onChange={(e) => dispatch({ type: 'setSettings', settings: { ...state.settings, crossBoxIncludeUnknownSets: e.target.checked } })}
+              />
+              <span>
+                Quand je teste une relique, compter aussi les persos dont on ne connaît pas les sets conseillés.
+                <span className="block text-ink-muted">Plus prudent : évite de recycler une pièce qui pourrait leur servir. Ils sont signalés comme « set non vérifié ».</span>
+              </span>
+            </label>
+          </Panel>
+
+          <Panel id="sources" title="Provenance des données" description="D’où viennent les stats, sets, cônes et images affichés.">
+            <p className="text-[14px] text-ink-muted">
+              Données du jeu générées le <Num>{new Date(meta.generatedAt).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}</Num> depuis StarRailRes (stats, sets, images) et
+              StarRailScore (importance des sous-stats). Images servies {meta.iconsLocal ? 'depuis ce site' : 'par jsDelivr'}.
+            </p>
+            <Explain summary="Voir les fichiers sources et leurs empreintes" className="mt-3">
+              <ul className="space-y-1">
+                {meta.sources.map((s) => (
+                  <li key={s.url} className="num break-all text-[12px]">
+                    {s.url.replace('https://raw.githubusercontent.com/', '')} · sha256 {s.sha256.slice(0, 12)}…
+                  </li>
+                ))}
+              </ul>
+            </Explain>
+          </Panel>
+        </div>
+      </div>
     </div>
   );
 }

@@ -23,6 +23,8 @@ import { useToast } from '../toast';
 import { BuildEditor } from '../components/BuildEditor';
 import { RelicForm, draftFromRelic, emptyDraft, relicFromDraft, type RelicDraft } from '../components/RelicForm';
 import { RelicScoreView } from '../components/RelicScoreView';
+import { RelicStage } from '../components/RelicStage';
+import { CharLayoutChoice } from '../components/ThemeChoice';
 import {
   Button,
   CharArt,
@@ -95,7 +97,8 @@ function statusSentence(report: GapReport): string {
 export function CharacterView({ profileId }: { profileId: string }) {
   const { state, dispatch } = useAccount();
   const { buildById, reports } = useDerived();
-  const { update } = useUiPrefs();
+  const { prefs, update } = useUiPrefs();
+  const layout = prefs.charLayout;
   const toast = useToast();
   const [tab, setTab] = useState<TabId>('todo');
   const [editingBuild, setEditingBuild] = useState(false);
@@ -121,7 +124,8 @@ export function CharacterView({ profileId }: { profileId: string }) {
         !e.metaKey &&
         !e.shiftKey &&
         // Les flèches servent déjà à changer d'onglet quand le focus est sur la barre d'onglets.
-        !(e.target instanceof Element && e.target.closest('[role="tablist"]')),
+        // Idem dans la vitrine, où elles déplacent le focus d'une relique à l'autre.
+        !(e.target instanceof Element && e.target.closest('[role="tablist"], [data-arrow-nav]')),
       [],
     ),
     useCallback((e: KeyboardEvent) => goTo(e.key === 'ArrowLeft' ? prevId : nextId), [goTo, prevId, nextId]),
@@ -185,6 +189,75 @@ export function CharacterView({ profileId }: { profileId: string }) {
     { id: 'stats', label: 'Stats et traces' },
   ] as const;
 
+  // Blocs de l'en-tête, partagés par les deux affichages (vitrine et classique).
+  const identity = (centered: boolean) => (
+    <header>
+      <h1 className={cx('display', centered ? 'text-[40px] leading-tight sm:text-[48px]' : 'text-[44px] sm:text-[56px]')}>{name}</h1>
+      <p className={cx('mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[14px] text-ink-muted', centered && 'justify-center')}>
+        <RarityMark rarity={c.rarity} />
+        <PathIcon path={c.path} withLabel />
+        <ElementIcon element={c.element} withLabel />
+        {build.role && <span>{ROLE_LABEL[build.role]}</span>}
+      </p>
+    </header>
+  );
+  const progress = (
+    <div className="space-y-2.5 text-left">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <StatusLabel status={report.status} className="text-[15px]" />
+        {pct !== null && (
+          <span className="text-[14px] text-ink-muted">
+            Avancement <Num className="font-semibold text-ink">{Math.round(pct * 100)} %</Num>
+          </span>
+        )}
+      </div>
+      {pct !== null && <Rail progress={pct} tone={STATUS_META[report.status].tone} label={`Avancement de ${name}`} />}
+    </div>
+  );
+  const summary = (
+    <div className="max-w-xl space-y-2.5">
+      <p className="text-[16px]">{statusSentence(report)}</p>
+      {pct !== null && (
+        <Explain summary="Comment l’avancement est calculé">
+          <p>
+            C’est la moyenne de trois parts connues : les stats à atteindre (onglet À faire), la qualité des 6 reliques, et le niveau des traces importantes. Une pièce
+            absente, avec la mauvaise stat principale ou hors des sets conseillés compte pour zéro.
+          </p>
+        </Explain>
+      )}
+    </div>
+  );
+  const actions = (
+    <div className="flex flex-wrap gap-3">
+      <a href={href({ name: 'drop', profileId })} className={buttonClass('primary')}>
+        Tester une relique pour {name}
+      </a>
+      <Button onClick={() => setEditingBuild((v) => !v)} aria-expanded={editingBuild} aria-controls="build-editor">
+        {editingBuild ? 'Fermer les critères' : 'Modifier les critères'}
+      </Button>
+    </div>
+  );
+  const meta = (
+    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-ink-muted">
+      <ConfidenceBadge confidence={build.confidence} />
+      {ch && (
+        <span>
+          {ch.source === 'demo' ? <span className="font-medium text-warn">Données d’exemple (démo)</span> : SOURCE_LABEL[ch.source]} · mis à jour le{' '}
+          <Num>{new Date(ch.updatedAt).toLocaleDateString('fr-FR')}</Num>
+        </span>
+      )}
+      {/* Liens externes : la flèche oblique signale l'ouverture d'un autre site (seul usage de flèche). */}
+      <a className="inline-flex min-h-11 items-center gap-1 underline underline-offset-2 hover:text-ink" href={`${PRYDWEN_BASE}${encodeURIComponent(build.prydwenSlug)}`} target="_blank" rel="noopener noreferrer">
+        Guide Prydwen <span aria-hidden>↗</span>
+        <span className="sr-only"> (nouvel onglet)</span>
+      </a>
+      <a className="inline-flex min-h-11 items-center gap-1 underline underline-offset-2 hover:text-ink" href={FRIBBELS_URL} target="_blank" rel="noopener noreferrer">
+        Optimiseur Fribbels <span aria-hidden>↗</span>
+        <span className="sr-only"> (nouvel onglet)</span>
+      </a>
+    </div>
+  );
+
   return (
     <div className="space-y-10">
       <nav aria-label="Fil d’Ariane et personnages voisins" className="flex flex-wrap items-center justify-between gap-3 text-[14px]">
@@ -223,71 +296,38 @@ export function CharacterView({ profileId }: { profileId: string }) {
         </span>
       </nav>
 
-      {/* En-tête : l'art est le point focal visuel, la phrase de statut le point focal de décision. */}
-      <section className="grid items-start gap-8 md:grid-cols-[minmax(200px,280px)_minmax(0,1fr)]">
-        <CharArt profileId={profileId} width={376} height={512} priority className="mx-auto aspect-[3/4] w-full max-w-[260px] rounded-lg border border-line md:max-w-none" />
-
-        <div className="min-w-0 space-y-6">
-          <header>
-            <h1 className="display text-[44px] sm:text-[56px]">{name}</h1>
-            <p className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[14px] text-ink-muted">
-              <RarityMark rarity={c.rarity} />
-              <PathIcon path={c.path} withLabel />
-              <ElementIcon element={c.element} withLabel />
-              {build.role && <span>{ROLE_LABEL[build.role]}</span>}
-            </p>
-          </header>
-
-          <div className="max-w-xl space-y-2.5">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-              <StatusLabel status={report.status} className="text-[15px]" />
-              {pct !== null && (
-                <span className="text-[14px] text-ink-muted">
-                  Avancement <Num className="font-semibold text-ink">{Math.round(pct * 100)} %</Num>
-                </span>
-              )}
+      {layout === 'stage' ? (
+        /* Vitrine : le perso au centre, ses reliques autour ; le détail (phrase, actions) suit la scène. */
+        <>
+          <RelicStage profileId={profileId} relics={ch?.relics ?? {}} scores={report.relicScores} ticks={ticks} activeSlot={editingSlot} onOpen={openSlot}>
+            {identity(true)}
+            <div className="mx-auto mt-4 max-w-[320px]">{progress}</div>
+          </RelicStage>
+          <section aria-label={`Résumé de ${name}`} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
+            <div className="min-w-0 space-y-6">
+              {summary}
+              {actions}
+              {meta}
             </div>
-            {pct !== null && <Rail progress={pct} tone={STATUS_META[report.status].tone} label={`Avancement de ${name}`} />}
-            <p className="text-[16px]">{statusSentence(report)}</p>
-            {pct !== null && (
-              <Explain summary="Comment l’avancement est calculé">
-                <p>
-                  C’est la moyenne de trois parts connues : les stats à atteindre (onglet À faire), la qualité des 6 reliques, et le niveau des traces importantes. Une pièce
-                  absente, avec la mauvaise stat principale ou hors des sets conseillés compte pour zéro.
-                </p>
-              </Explain>
-            )}
+            <CharLayoutChoice />
+          </section>
+        </>
+      ) : (
+        /* Classique : l'art est le point focal visuel, la phrase de statut le point focal de décision. */
+        <section className="grid items-start gap-8 md:grid-cols-[minmax(200px,280px)_minmax(0,1fr)]">
+          <CharArt profileId={profileId} width={376} height={512} priority className="mx-auto aspect-[3/4] w-full max-w-[260px] rounded-lg border border-line md:max-w-none" />
+          <div className="min-w-0 space-y-6">
+            {identity(false)}
+            <div className="max-w-xl space-y-2.5">
+              {progress}
+              {summary}
+            </div>
+            {actions}
+            {meta}
+            <CharLayoutChoice />
           </div>
-
-          <div className="flex flex-wrap gap-3">
-            <a href={href({ name: 'drop', profileId })} className={buttonClass('primary')}>
-              Tester une relique pour {name}
-            </a>
-            <Button onClick={() => setEditingBuild((v) => !v)} aria-expanded={editingBuild} aria-controls="build-editor">
-              {editingBuild ? 'Fermer les critères' : 'Modifier les critères'}
-            </Button>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-ink-muted">
-            <ConfidenceBadge confidence={build.confidence} />
-            {ch && (
-              <span>
-                {ch.source === 'demo' ? <span className="font-medium text-warn">Données d’exemple (démo)</span> : SOURCE_LABEL[ch.source]} · mis
-                à jour le <Num>{new Date(ch.updatedAt).toLocaleDateString('fr-FR')}</Num>
-              </span>
-            )}
-            {/* Liens externes : la flèche oblique signale l'ouverture d'un autre site (seul usage de flèche). */}
-            <a className="inline-flex min-h-11 items-center gap-1 underline underline-offset-2 hover:text-ink" href={`${PRYDWEN_BASE}${encodeURIComponent(build.prydwenSlug)}`} target="_blank" rel="noopener noreferrer">
-              Guide Prydwen <span aria-hidden>↗</span>
-              <span className="sr-only"> (nouvel onglet)</span>
-            </a>
-            <a className="inline-flex min-h-11 items-center gap-1 underline underline-offset-2 hover:text-ink" href={FRIBBELS_URL} target="_blank" rel="noopener noreferrer">
-              Optimiseur Fribbels <span aria-hidden>↗</span>
-              <span className="sr-only"> (nouvel onglet)</span>
-            </a>
-          </div>
-        </div>
-      </section>
+        </section>
+      )}
 
       {editingBuild && (
         <Panel id="build-editor" title="Critères de ce personnage" description="Tes modifications remplacent le build conseillé pour ce perso uniquement. Tu peux revenir au build d’origine à tout moment.">

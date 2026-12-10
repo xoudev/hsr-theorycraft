@@ -129,7 +129,8 @@ export function Panel({
 }) {
   const headingId = useId();
   return (
-    <section id={id} aria-labelledby={title ? headingId : undefined} className={cx('rounded-lg border border-line bg-surface', className)}>
+    // tabIndex -1 avec un id : un menu de sections peut y amener le focus clavier (pas dans l'ordre de tabulation).
+    <section id={id} tabIndex={id ? -1 : undefined} aria-labelledby={title ? headingId : undefined} className={cx('scroll-mt-24 rounded-lg border border-line bg-surface', className)}>
       {(title || actions) && (
         <header className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
           <div className="min-w-0">

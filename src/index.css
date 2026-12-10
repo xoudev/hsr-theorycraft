@@ -62,7 +62,12 @@
     --glyph-opacity: 0.85;
   }
 }
-:root[data-theme="dark"] {
+/*
+ * `.stage` : la scène de la vue Vitrine (fiche perso) reste sombre dans les deux thèmes, comme un écran
+ * de lecture vidéo posé dans une page claire. Mêmes jetons que le thème sombre, donc mêmes contrastes.
+ */
+:root[data-theme="dark"],
+.stage {
   color-scheme: dark;
   --bg: #111113;
   --surface: #19191c;
@@ -231,6 +236,18 @@
   border-radius: 1px;
   background: var(--ink-faint);
   transform: translateX(-1px);
+}
+
+/* Scènes et affiches : focus plus épais, lisible de loin comme sur une interface de télé (navigation aux flèches). */
+.stage :focus-visible,
+.tv-focus:focus-visible {
+  outline-width: 3px;
+  outline-offset: 3px;
+}
+/* Rangées d'affiches : barre de défilement discrète mais présente (indice qu'il y a plus à droite). */
+.rail-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
 }
 
 /* Entrée sélectionnée de la recherche : vrai état, pas une décoration. */

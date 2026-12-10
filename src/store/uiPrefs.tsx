@@ -16,8 +16,16 @@ const ShortText = z.string().max(40);
 export const BOX_SORTS = ['priority', 'name', 'completion-asc', 'completion-desc', 'rarity'] as const;
 export type BoxSort = (typeof BOX_SORTS)[number];
 
+/** Affichage de la box : rangées d'affiches par statut, grille d'affiches, ou tableau. */
+export const BOX_VIEWS = ['rows', 'grid', 'list'] as const;
+export type BoxView = (typeof BOX_VIEWS)[number];
+
 export const THEMES = ['system', 'light', 'dark'] as const;
 export type Theme = (typeof THEMES)[number];
+
+/** Affichage de la fiche perso : « stage » = vitrine (perso au centre, reliques autour), « classic » = en-tête + onglets. */
+export const CHAR_LAYOUTS = ['stage', 'classic'] as const;
+export type CharLayout = (typeof CHAR_LAYOUTS)[number];
 
 export const BoxFiltersSchema = z.object({
   q: ShortText,
@@ -35,12 +43,15 @@ export const UiPrefsSchema = z.object({
   version: z.literal(1),
   boxFilters: BoxFiltersSchema,
   boxSort: z.enum(BOX_SORTS),
-  boxView: z.enum(['cards', 'list']),
+  /** « cards » (avant le style IPTV) devient « rows » : les affiches en rangées remplacent la grille par défaut. */
+  boxView: z.preprocess((v) => (v === 'cards' ? 'rows' : v), z.enum(BOX_VIEWS)),
   recentProfiles: z.array(ProfileId).max(8),
   recentSets: z.array(z.string().regex(/^\d{1,6}$/)).max(8),
   dropTarget: z.union([ProfileId, z.literal('')]),
   /** Thème : « system » suit prefers-color-scheme. Défaut pour les préférences enregistrées avant la v3. */
   theme: z.enum(THEMES).default('system'),
+  /** Ajouté après la v3 : les préférences déjà enregistrées reçoivent la vitrine par défaut. */
+  charLayout: z.enum(CHAR_LAYOUTS).default('stage'),
 });
 export type UiPrefs = z.infer<typeof UiPrefsSchema>;
 
@@ -48,11 +59,12 @@ export const DEFAULT_UI_PREFS: UiPrefs = {
   version: 1,
   boxFilters: EMPTY_FILTERS,
   boxSort: 'priority',
-  boxView: 'cards',
+  boxView: 'rows',
   recentProfiles: [],
   recentSets: [],
   dropTarget: '',
   theme: 'system',
+  charLayout: 'stage',
 };
 
 export function loadUiPrefs(storage: Pick<Storage, 'getItem'> | undefined): UiPrefs {

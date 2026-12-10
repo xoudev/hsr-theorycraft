@@ -38,6 +38,13 @@ describe('préférences d’interface', () => {
     expect(loaded.boxView).toBe('list');
     expect(loaded).not.toHaveProperty('starMapPaused');
   });
+  it('donne la vitrine aux préférences enregistrées avant son ajout, refuse une valeur inconnue', () => {
+    const before: Record<string, unknown> = { ...DEFAULT_UI_PREFS, theme: 'dark' };
+    delete before.charLayout;
+    expect(loadUiPrefs(storageWith(JSON.stringify(before)))).toEqual({ ...DEFAULT_UI_PREFS, theme: 'dark', charLayout: 'stage' });
+    expect(loadUiPrefs(storageWith(JSON.stringify({ ...DEFAULT_UI_PREFS, charLayout: 'tv' })))).toEqual(DEFAULT_UI_PREFS);
+    expect(loadUiPrefs(storageWith(JSON.stringify({ ...DEFAULT_UI_PREFS, charLayout: 'classic' }))).charLayout).toBe('classic');
+  });
   it('refuse un thème inconnu', () => {
     expect(loadUiPrefs(storageWith(JSON.stringify({ ...DEFAULT_UI_PREFS, theme: 'neon' })))).toEqual(DEFAULT_UI_PREFS);
   });
