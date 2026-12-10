@@ -59,3 +59,16 @@ describe('builds vérifiés', () => {
     for (const t of TEAMS) for (const id of [...t.core, ...t.sustainCandidates]) expect(box.has(id), id).toBe(true);
   });
 });
+
+describe('données de démo', () => {
+  it('chaque pièce de démo est une pièce possible dans le jeu, et les persos passent le schéma de stockage', async () => {
+    const { buildDemoCharacters } = await import('../../store/demo');
+    const { CharacterStateSchema } = await import('../../store/schemas');
+    const { relicInputErrors } = await import('../../engine/relicScorer');
+    const { ROLL_TABLE } = await import('../gameData');
+    for (const c of buildDemoCharacters('2026-12-10T00:00:00.000Z')) {
+      expect(CharacterStateSchema.safeParse(c).success).toBe(true);
+      for (const r of Object.values(c.relics)) expect(relicInputErrors(r, ROLL_TABLE, mainStatPool), `${c.profileId} ${r.slot}`).toEqual([]);
+    }
+  });
+});

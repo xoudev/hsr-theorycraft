@@ -1,0 +1,62 @@
+# CI : qualité + sécurité à chaque push / PR.
+# - Permissions minimales par défaut (lecture seule), élargies job par job si besoin.
+# - Aucune donnée secrète requise : la CI n'appelle ni Mihomo ni le réseau du jeu
+#   (les données générées sont versionnées et servent de seed hors-ligne).
+# - Les actions sont épinglées sur une version majeure ; Dependabot (.github/dependabot.yml)
+#   les maintient à jour. Pour un durcissement maximal, remplacer chaque tag par son SHA de commit.
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Typecheck · Lint · Tests · Build · Audit
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      # npm ci : installation reproductible depuis package-lock.json, sans scripts tiers inattendus.
+      - run: npm ci --ignore-scripts
+
+      - name: Audit des dépendances (bloquant à partir de "high")
+        run: npm audit --audit-level=high
+
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+
+  codeql:
+    name: SAST (CodeQL)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write # requis pour publier les alertes CodeQL
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+          queries: security-extended
+      - uses: github/codeql-action/analyze@v4

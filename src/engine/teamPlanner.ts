@@ -35,7 +35,10 @@ export interface PlanResult {
   assignments: TeamAssignment[];
   issues: string[];
   cones: ConeAllocation[];
+  /** Moyenne de complétion des membres, un membre sans données comptant pour 0. */
   readiness: number | null;
+  /** Nombre de membres ayant des données / total. */
+  coverage: { withData: number; total: number };
 }
 
 const ROLE_ORDER: Record<TeamRole, number> = { MAIN_DPS: 0, SUB_DPS: 1, SUPPORT: 2, SUSTAIN: 3 };
@@ -106,14 +109,16 @@ export function planTeams(selected: readonly TeamDef[], info: (id: string) => Pl
   const feasible = issues.length === 0;
   const all = assignments.flatMap((a) => a.members);
   const cones = feasible ? allocateCones(all, info) : [];
-  const comps = all.map((id) => info(id).completion).filter((c): c is number => c !== null);
+  const comps = all.map((id) => info(id).completion);
+  const withData = comps.filter((c) => c !== null).length;
   return {
     teamIds: selected.map((t) => t.id),
     feasible,
     assignments,
     issues,
     cones,
-    readiness: comps.length > 0 ? comps.reduce((a, b) => a + b, 0) / comps.length : null,
+    readiness: withData > 0 ? comps.reduce<number>((a, b) => a + (b ?? 0), 0) / comps.length : null,
+    coverage: { withData, total: all.length },
   };
 }
 

@@ -19,7 +19,7 @@ const CSP = [
   "object-src 'none'",
   "base-uri 'none'",
   "form-action 'none'",
-  "frame-ancestors 'none'",
+  // frame-ancestors est ignoré dans une balise <meta> : l'anti-framing passe par l'en-tête X-Frame-Options.
 ].join('; ');
 
 function cspPlugin(): Plugin {
@@ -42,7 +42,8 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), mihomoProxyPlugin(), cspPlugin()],
   server: { headers: securityHeaders, host: '127.0.0.1' },
   preview: { headers: securityHeaders, host: '127.0.0.1' },
-  build: { sourcemap: false },
+  // Les données de jeu sont embarquées volontairement (fonctionnement hors-ligne) : bundle ~570 Ko.
+  build: { sourcemap: false, chunkSizeWarningLimit: 800 },
   test: {
     include: ['src/**/*.test.ts', 'src/**/*.test.tsx', 'server/**/*.test.ts', 'scripts/**/*.test.ts'],
     environment: 'node',

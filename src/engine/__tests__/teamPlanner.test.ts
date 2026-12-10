@@ -44,3 +44,12 @@ describe('planificateur 3 équipes', () => {
     expect(out.find((c) => c.profileId === 'a')).toEqual({ profileId: 'a', coneId: 'Y', downgradedFrom: 'X' });
   });
 });
+
+describe('préparation', () => {
+  it('un membre sans données compte pour 0 (pas de 86 % trompeur sur 1 perso renseigné)', () => {
+    const partial = (id: string): PlannerMemberInfo => ({ ...info(id), completion: id === '1407' ? 0.9 : null });
+    const p = planTeams([team('t1-castorice'), team('t3-elation'), team('t4-acheron')], partial);
+    expect(p.coverage).toEqual({ withData: 1, total: 12 });
+    expect(p.readiness).toBeCloseTo(0.9 / 12);
+  });
+});

@@ -88,8 +88,8 @@ async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> 
 }
 
 export function mihomoProxyPlugin(): Plugin {
-  const mount = (use: (path: string, fn: (req: IncomingMessage, res: ServerResponse) => void) => void) =>
-    use(MIHOMO_LOCAL_PREFIX, (req, res) => {
+  const mount = (register: (path: string, fn: (req: IncomingMessage, res: ServerResponse) => void) => void) =>
+    register(MIHOMO_LOCAL_PREFIX, (req, res) => {
       void handle(req, res);
     });
   return {
