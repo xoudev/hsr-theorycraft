@@ -50,6 +50,7 @@ describe('transform sync-data', () => {
     const raw = minimal();
     const ch = (raw.charactersFr as Record<string, Record<string, unknown>>)['1407']!;
     ch.preview = 'image/character_preview/1407.png';
+    ch.portrait = 'https://evil.example/portrait.png';
     const relics = raw.relics as Record<string, Record<string, unknown>>;
     relics['61241']!.icon = 'icon/relic/124_0.png';
     relics['63195']!.icon = 'https://evil.example/x.png';
@@ -58,6 +59,7 @@ describe('transform sync-data', () => {
     paths.Rogue!.icon = '../../secret.png';
     const d = buildGeneratedData(raw, ['1407']);
     expect(d.characters['1407']?.preview).toBe('image/character_preview/1407.png');
+    expect(d.characters['1407']?.portrait).toBeUndefined();
     expect(d.relicSets['124']?.pieceIcons).toEqual({ HEAD: 'icon/relic/124_0.png' });
     expect(d.relicSets['319']?.pieceIcons).toBeUndefined();
     expect(d.labels.pathIcons).toEqual({ Memory: 'icon/path/Memory.png' });

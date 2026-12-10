@@ -1,32 +1,33 @@
 /**
- * Vitrine de la fiche perso (inspirée des interfaces de télé / IPTV) : le personnage au centre, ses six
- * reliques autour, sur une scène sombre dont l'ambiance vient de l'art du perso lui-même.
+ * Vitrine plein écran de la fiche perso (inspirée des interfaces de télé / IPTV) : l'art en pied du
+ * personnage occupe le centre de l'écran, ses six reliques flottent sur les côtés, et rien d'autre.
  *
- * Décision de l'écran : « quelle pièce de ce perso dois-je changer ? ». Chaque tuile répond par un
- * verdict en clair et une jauge ; un clic (ou Entrée) ouvre la saisie de la pièce.
+ * Décision de l'écran : « quelle pièce de ce perso dois-je changer ? ». Chaque relique porte un anneau
+ * de qualité (couleur du verdict, longueur = qualité en %) et son verdict en clair ; un clic ou Entrée
+ * ouvre la saisie de la pièce.
  *
- * Disposition : cavernes à gauche (Tête, Mains, Corps), planaires et pieds à droite (Pieds, Sphère, Corde).
- * Sur mobile, l'art passe au-dessus et les deux colonnes restent côte à côte : la navigation aux flèches
- * (haut / bas dans une colonne, gauche / droite entre colonnes) est donc la même sur tous les écrans.
+ * Disposition (écran large) : la scène prend toute la largeur et la hauteur sous l'en-tête. Cavernes à
+ * gauche (Tête, Mains, Corps), Pieds et ornements à droite (Pieds, Sphère, Corde), en arc autour du perso.
+ * Sur mobile : l'art en haut, puis les deux colonnes côte à côte, donc la même navigation aux flèches.
  *
- * Accessibilité : chaque tuile est un vrai <button> avec un nom complet (emplacement, pièce, verdict,
- * qualité) ; la jauge dessinée dans la tuile est décorative (aria-hidden) puisque le texte la dit déjà.
+ * Accessibilité : chaque relique est un vrai <button> avec un nom complet ; l'anneau est décoratif
+ * (aria-hidden) puisque le texte dit déjà le verdict et la qualité.
  */
-import { useCallback, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useLayoutEffect, type KeyboardEvent, type ReactNode } from 'react';
 import { SLOT_LABEL_FR, type RelicSlot } from '../../domain/stats';
 import type { Relic } from '../../domain/types';
-import { setPieceIconUrl } from '../../data/gameData';
+import { characterArtUrl, characterPortraitUrl, setPieceIconUrl } from '../../data/gameData';
 import type { RelicScore } from '../../engine/relicScorer';
 import { setName } from '../../store/useDerived';
 import { shortStat } from '../format';
-import { CharArt, GameImg, Num, StatIcon, VERDICT_META, cx } from './primitives';
-import { Stage } from './media';
+import { GameImg, Num, StatIcon, VERDICT_META, cx } from './primitives';
 
 /** Colonnes de la scène. L'ordre des lignes est aussi l'ordre des flèches haut / bas. */
 export const STAGE_COLUMNS: readonly (readonly RelicSlot[])[] = [
   ['HEAD', 'HAND', 'BODY'],
   ['FOOT', 'NECK', 'OBJECT'],
 ];
+const PLANAR: ReadonlySet<RelicSlot> = new Set(['NECK', 'OBJECT']);
 
 /** Case voisine pour une flèche, ou null au bord (pas de bouclage : on sait toujours où l'on est). */
 export function stageNeighbour(slot: RelicSlot, key: string): RelicSlot | null {
@@ -48,25 +49,78 @@ export function stageNeighbour(slot: RelicSlot, key: string): RelicSlot | null {
   }
 }
 
-function RelicTile({
+/** Sets réellement portés, avec le nombre de pièces, cavernes et ornements séparés (aucune déduction). */
+export function equippedSets(relics: Partial<Record<RelicSlot, Relic>>): { cavern: [string, number][]; planar: [string, number][] } {
+  const cavern = new Map<string, number>();
+  const planar = new Map<string, number>();
+  for (const [slot, r] of Object.entries(relics) as [RelicSlot, Relic | undefined][]) {
+    if (!r) continue;
+    const m = PLANAR.has(slot) ? planar : cavern;
+    m.set(r.setId, (m.get(r.setId) ?? 0) + 1);
+  }
+  const sorted = (m: Map<string, number>) => [...m.entries()].sort((a, b) => b[1] - a[1]);
+  return { cavern: sorted(cavern), planar: sorted(planar) };
+}
+
+/**
+ * Largeur de la barre de défilement verticale, exposée en --sbw : la scène « pleine largeur » vaut
+ * 100vw moins cette barre, sinon elle déborderait de quelques pixels à l'horizontale.
+ */
+function useScrollbarWidthVar() {
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const measure = () => root.style.setProperty('--sbw', `${Math.max(0, window.innerWidth - root.clientWidth)}px`);
+    measure();
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, []);
+}
+
+/** Anneau de qualité : piste discrète + arc de la couleur du verdict. Décoratif. */
+function QualityRing({ pct, tone, dashed }: { pct: number | null; tone: string | null; dashed: boolean }) {
+  const r = 46;
+  const len = 2 * Math.PI * r;
+  return (
+    <svg aria-hidden viewBox="0 0 100 100" className="absolute inset-0 h-full w-full -rotate-90">
+      <circle cx="50" cy="50" r={r} fill="none" strokeWidth="3" className="stroke-line-strong" strokeDasharray={dashed ? '4 5' : undefined} />
+      {pct !== null && tone && (
+        <circle
+          cx="50"
+          cy="50"
+          r={r}
+          fill="none"
+          strokeWidth="4"
+          strokeLinecap="round"
+          stroke="currentColor"
+          className={tone}
+          strokeDasharray={`${(Math.min(100, Math.max(0, pct)) / 100) * len} ${len}`}
+        />
+      )}
+    </svg>
+  );
+}
+
+function RelicOrb({
   slot,
   relic,
   score,
-  ticks,
   active,
+  side,
   onOpen,
 }: {
   slot: RelicSlot;
   relic: Relic | undefined;
   score: RelicScore | undefined;
-  ticks: readonly number[];
   active: boolean;
+  /** Côté de l'écran : sur grand écran, la pièce est tournée vers le perso et le texte vers l'extérieur. */
+  side: 'left' | 'right';
   onOpen: (slot: RelicSlot) => void;
 }) {
   const label = SLOT_LABEL_FR[slot];
   const verdict = score ? VERDICT_META[score.verdict] : null;
   const pct = score ? Math.round(score.basisPerfection) : null;
   const wrongMain = score?.mainStatStatus === 'wrong';
+  const end = side === 'left' && 'lg:justify-end';
   return (
     <button
       type="button"
@@ -75,61 +129,49 @@ function RelicTile({
       aria-expanded={active}
       aria-controls="relic-editor"
       className={cx(
-        'flex w-full min-w-0 flex-col gap-2 rounded-md border p-3 text-left transition-colors',
-        relic ? 'bg-surface/90 hover:bg-surface-2' : 'border-dashed bg-surface/60 hover:bg-surface-2',
-        active ? 'border-accent' : relic ? 'border-line-strong hover:border-ink-faint' : 'border-line-strong',
+        'group flex w-full min-w-0 items-center gap-3 rounded-lg p-2 text-left transition-colors hover:bg-surface/60 active:bg-surface/80',
+        side === 'left' && 'lg:flex-row-reverse lg:text-right',
+        active && 'bg-surface/70 ring-2 ring-accent',
       )}
     >
-      <span className="flex min-w-0 items-center gap-2.5">
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-surface-2">
+      <span className="relative flex size-[60px] shrink-0 sm:size-[76px] items-center justify-center lg:size-[clamp(76px,10.5vh,104px)]">
+        <QualityRing pct={pct} tone={verdict?.text ?? null} dashed={!relic} />
+        <span className="flex size-[78%] items-center justify-center rounded-full bg-bg/80 transition-colors group-hover:bg-surface-2">
           {relic ? (
-            <GameImg src={setPieceIconUrl(relic.setId, slot)} width={40} height={40} fallback={<span className="text-[11px] text-ink-faint">{label}</span>} />
+            <GameImg src={setPieceIconUrl(relic.setId, slot)} width={64} height={64} className="size-[78%]" fallback={<span className="text-[11px] text-ink-faint">{label}</span>} />
           ) : (
-            <span aria-hidden className="text-[20px] text-ink-faint">
+            <span aria-hidden className="text-[24px] text-ink-faint">
               +
             </span>
           )}
         </span>
-        <span className="min-w-0">
-          <span className="block text-[12px] text-ink-faint">{label}</span>
-          {relic ? (
-            <span className={cx('flex min-w-0 items-center gap-1.5 text-[14px] font-medium', wrongMain && 'text-fail')}>
-              <StatIcon stat={relic.main} size={14} />
+      </span>
+      {/* Ombre portée du texte : il passe parfois au-dessus des bords de l'art. */}
+      <span className="min-w-0 flex-1 [text-shadow:0_1px_3px_rgb(0_0_0/0.85)]">
+        <span className="block text-[12px] text-ink-muted">{label}</span>
+        {relic ? (
+          <>
+            <span className={cx('flex min-w-0 items-center gap-1.5 text-[15px] font-semibold', end, wrongMain && 'text-fail')}>
+              <StatIcon stat={relic.main} size={15} />
               <span className="truncate">{shortStat(relic.main)}</span>
             </span>
-          ) : (
-            <span className="block text-[14px] font-medium">Saisir la pièce</span>
-          )}
-        </span>
-      </span>
-
-      {relic && (
-        <span className="block truncate text-[12px] text-ink-muted" title={setName(relic.setId)}>
-          {setName(relic.setId)} · <Num>niv. {relic.level}</Num>
-        </span>
-      )}
-
-      {verdict && pct !== null && score && (
-        <>
-          <span className="flex items-baseline justify-between gap-2 text-[13px]">
-            <span className={cx('inline-flex items-center gap-1.5 font-semibold', verdict.text)}>
-              <span aria-hidden className={cx('h-2 w-2 rounded-full', verdict.fill)} />
-              {verdict.label}
+            <span className="line-clamp-2 text-[12px] text-ink-muted" title={setName(relic.setId)}>
+              {setName(relic.setId)} · <Num>+{relic.level}</Num>
             </span>
+          </>
+        ) : (
+          <span className="block text-[15px] font-semibold">Saisir la pièce</span>
+        )}
+        {verdict && pct !== null && score && (
+          <span className={cx('mt-0.5 flex flex-wrap items-baseline gap-x-2 text-[13px] whitespace-nowrap', end)}>
+            <span className={cx('font-semibold', verdict.text)}>{verdict.label}</span>
             <Num className="text-ink-muted">
               {pct} %{score.basis === 'projected' && <span className="sr-only"> (projeté au niveau 15)</span>}
             </Num>
           </span>
-          {/* Jauge décorative : le verdict et le pourcentage au-dessus portent l'information. */}
-          <span aria-hidden className="rail block">
-            <span className={cx('rail-fill block', verdict.fill)} style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
-            {ticks.map((t) => (
-              <span key={t} className="rail-tick block" style={{ left: `${t * 100}%` }} />
-            ))}
-          </span>
-          {wrongMain && <span className="text-[12px] text-fail">Stat principale à changer</span>}
-        </>
-      )}
+        )}
+        {wrongMain && <span className="block text-[12px] font-medium text-fail">Stat principale à changer</span>}
+      </span>
     </button>
   );
 }
@@ -138,21 +180,27 @@ export function RelicStage({
   profileId,
   relics,
   scores,
-  ticks,
   activeSlot,
   onOpen,
-  children,
+  topBar,
+  identity,
+  status,
 }: {
   profileId: string;
   relics: Partial<Record<RelicSlot, Relic>>;
   scores: Partial<Record<RelicSlot, RelicScore>>;
-  ticks: readonly number[];
   activeSlot: RelicSlot | null;
   onOpen: (slot: RelicSlot) => void;
-  /** Bloc d'identité sous l'art (nom, Voie, statut). */
-  children: ReactNode;
+  /** Fil d'Ariane et persos voisins, en haut de la scène. */
+  topBar: ReactNode;
+  /** Nom, Voie, élément, rôle (en bas à gauche). */
+  identity: ReactNode;
+  /** Statut et avancement (en bas à droite). */
+  status: ReactNode;
 }) {
-  // Navigation « télécommande » : les flèches déplacent le focus d'une tuile à sa voisine.
+  useScrollbarWidthVar();
+
+  // Navigation « télécommande » : les flèches déplacent le focus d'une relique à sa voisine.
   const onKeyDown = useCallback((e: KeyboardEvent<HTMLElement>) => {
     if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
     const from = e.target instanceof HTMLElement ? (e.target.closest('[data-slot]') as HTMLElement | null) : null;
@@ -164,26 +212,98 @@ export function RelicStage({
     if (next) e.currentTarget.querySelector<HTMLElement>(`[data-slot="${next}"]`)?.focus();
   }, []);
 
-  const column = (slots: readonly RelicSlot[], position: string) => (
-    <ul className={cx('flex min-w-0 flex-col gap-3', position)}>
-      {slots.map((slot) => (
-        <li key={slot}>
-          <RelicTile slot={slot} relic={relics[slot]} score={scores[slot]} ticks={ticks} active={activeSlot === slot} onOpen={onOpen} />
+  const sets = equippedSets(relics);
+  const setLine = (title: string, list: [string, number][]) =>
+    list.length > 0 && (
+      <p className="min-w-0">
+        <span className="block text-[12px] text-ink-muted">{title}</span>
+        <span className="block truncate text-[15px] font-semibold">
+          {list.map(([id, n], i) => (
+            <span key={id}>
+              {i > 0 && ' · '}
+              {setName(id)} <Num className="font-normal text-ink-muted">({n})</Num>
+            </span>
+          ))}
+        </span>
+      </p>
+    );
+
+  // Arc : sur grand écran, la ligne du milieu s'écarte du perso, celles du haut et du bas s'en rapprochent.
+  const ARC = ['lg:translate-x-[var(--arc)]', '', 'lg:translate-x-[var(--arc)]'];
+  const column = (slots: readonly RelicSlot[], side: 'left' | 'right') => (
+    <ul
+      className={cx('flex min-w-0 flex-col gap-2 lg:gap-[clamp(8px,4vh,48px)]', side === 'left' ? 'lg:[--arc:2.5rem]' : 'lg:[--arc:-2.5rem]')}
+      aria-label={side === 'left' ? 'Reliques de caverne : tête, mains, corps' : 'Pieds et ornements planaires'}
+    >
+      {slots.map((slot, i) => (
+        <li key={slot} className={ARC[i]}>
+          <RelicOrb slot={slot} relic={relics[slot]} score={scores[slot]} active={activeSlot === slot} side={side} onOpen={onOpen} />
         </li>
       ))}
     </ul>
   );
 
+  const portrait = characterPortraitUrl(profileId);
+  const preview = characterArtUrl(profileId);
+
   return (
-    <Stage aria-label="Vitrine : le personnage et ses six reliques" data-arrow-nav onKeyDown={onKeyDown} backdropProfileId={profileId}>
-      <div className="grid grid-cols-2 gap-3 p-4 sm:gap-4 sm:p-6 lg:grid-cols-[minmax(0,1fr)_minmax(260px,340px)_minmax(0,1fr)] lg:items-center lg:gap-8 lg:p-8">
-        <div className="col-span-2 min-w-0 lg:col-span-1 lg:col-start-2 lg:row-start-1">
-          <CharArt profileId={profileId} width={376} height={512} priority className="mx-auto aspect-[3/4] w-full max-w-[240px] rounded-lg lg:max-w-none" />
-          <div className="mt-5 text-center">{children}</div>
+    <section
+      aria-label="Vitrine : le personnage et ses six reliques"
+      data-arrow-nav
+      onKeyDown={onKeyDown}
+      className="stage relative isolate -mt-8 overflow-hidden border-b border-line-strong bg-bg text-ink lg:-mt-10"
+      // Pleine largeur : sort du conteneur centré de la page (largeur de la fenêtre moins la barre de défilement).
+      style={{ width: 'calc(100vw - var(--sbw, 0px))', marginInline: 'calc(50% - (50vw - var(--sbw, 0px) / 2))' }}
+    >
+      {/* Ambiance : l'art du perso très flou, dosé et voilé pour que le texte le plus pâle reste lisible (AA, DESIGN.md). */}
+      <GameImg src={preview} width={376} height={512} className="absolute inset-0 -z-20 h-full w-full scale-125 object-cover opacity-35 blur-3xl" />
+      <div aria-hidden className="absolute inset-0 -z-20 bg-gradient-to-b from-bg/55 via-bg/65 to-bg/90" />
+
+      <div className="mx-auto flex max-w-[1680px] flex-col px-4 sm:px-6 lg:h-[calc(100dvh-65px)] lg:min-h-[680px] lg:px-10">
+        <div className="relative z-10 py-2">{topBar}</div>
+
+        {/* Scène : l'art au centre, les reliques sur les côtés. */}
+        <div className="relative grid min-h-0 flex-1 grid-cols-2 gap-x-2 gap-y-3 lg:grid-cols-[minmax(240px,1fr)_minmax(0,2.4fr)_minmax(240px,1fr)] lg:gap-x-4">
+          <div className="relative col-span-2 aspect-square max-h-[56vh] w-full lg:col-span-1 lg:col-start-2 lg:row-start-1 lg:aspect-auto lg:max-h-none">
+            {/* Art en pied : point focal de l'écran, chargé en priorité. Repli sur l'art carte s'il manque. */}
+            <GameImg
+              src={portrait}
+              width={2048}
+              height={2048}
+              priority
+              className="absolute inset-0 h-full w-full object-contain lg:scale-[1.18]"
+              fallback={<GameImg src={preview} width={376} height={512} priority className="absolute inset-0 h-full w-full object-contain" />}
+            />
+          </div>
+          <div className="relative z-10 min-w-0 lg:col-start-1 lg:row-start-1 lg:flex lg:flex-col lg:justify-center">{column(STAGE_COLUMNS[0]!, 'left')}</div>
+          <div className="relative z-10 min-w-0 lg:col-start-3 lg:row-start-1 lg:flex lg:flex-col lg:justify-center">{column(STAGE_COLUMNS[1]!, 'right')}</div>
         </div>
-        {column(STAGE_COLUMNS[0]!, 'lg:col-start-1 lg:row-start-1')}
-        {column(STAGE_COLUMNS[1]!, 'lg:col-start-3 lg:row-start-1')}
+
+        {/* Bas de scène : identité, sets portés, avancement. Un voile assure la lecture par-dessus l'art. */}
+        <div className="relative z-10 -mx-4 mt-3 bg-gradient-to-t from-bg via-bg/90 to-bg/0 px-4 pt-6 pb-4 sm:-mx-6 sm:px-6 lg:-mx-10 lg:mt-0 lg:px-10">
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)_minmax(260px,340px)] lg:items-end lg:gap-10">
+            <div className="min-w-0">{identity}</div>
+            <div className="min-w-0 space-y-2">
+              {setLine('Set de caverne porté', sets.cavern)}
+              {setLine('Ornement planaire porté', sets.planar)}
+              {sets.cavern.length === 0 && sets.planar.length === 0 && <p className="text-[14px] text-ink-muted">Aucune relique saisie pour l’instant.</p>}
+            </div>
+            <div className="min-w-0">{status}</div>
+          </div>
+          {/* Aide clavier : seulement les raccourcis qui existent vraiment, et seulement sur grand écran. */}
+          <p className="mt-4 hidden flex-wrap gap-x-6 gap-y-1 border-t border-line pt-3 text-[13px] text-ink-muted lg:flex">
+            <span>
+              <kbd className="kbd">↑</kbd> <kbd className="kbd">↓</kbd> <kbd className="kbd">←</kbd> <kbd className="kbd">→</kbd> passer d’une relique à l’autre
+            </span>
+            <span>
+              <kbd className="kbd">Entrée</kbd> modifier la pièce
+            </span>
+            <span>
+              Hors des reliques, <kbd className="kbd">←</kbd> <kbd className="kbd">→</kbd> perso précédent ou suivant
+            </span>
+          </p>
+        </div>
       </div>
-    </Stage>
+    </section>
   );
 }

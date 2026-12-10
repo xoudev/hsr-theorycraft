@@ -28,6 +28,12 @@ export const GenCharacter = z.object({
   icon: AssetPath,
   /** Art du perso (376×512 ~250 Ko). Optionnel : les anciens snapshots n'en ont pas. */
   preview: AssetPath.optional(),
+  /**
+   * Art en pied plein format (StarRailRes `image/character_portrait`, PNG détouré, plusieurs Mo).
+   * Sert à la vitrine plein écran ; jamais téléchargé par `sync-data:icons` (trop lourd), donc
+   * toujours lu sur le CDN. Optionnel : l'UI retombe sur `preview` s'il manque.
+   */
+  portrait: AssetPath.optional(),
 });
 export type GenCharacter = z.infer<typeof GenCharacter>;
 

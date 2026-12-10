@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { matches, normalize } from '../search';
 import { DEFAULT_UI_PREFS, UI_PREFS_KEY, loadUiPrefs, pushRecent } from '../../store/uiPrefs';
 import { cleanGameText, relicSets } from '../../data/gameData';
+import { equippedSets, stageNeighbour } from '../components/RelicStage';
+import type { Relic } from '../../domain/types';
 
 const storageWith = (value: string | null) => ({ getItem: (k: string) => (k === UI_PREFS_KEY ? value : null) });
 
@@ -61,5 +63,26 @@ describe('texte du jeu', () => {
   });
   it('aucun nom de set affiché ne garde de balise', () => {
     expect(Object.values(relicSets).filter((s) => /[{}#]/.test(s.name))).toEqual([]);
+  });
+});
+
+describe('vitrine plein écran', () => {
+  const r = (slot: Relic['slot'], setId: string): Relic => ({ setId, slot, level: 15, main: 'HPDelta', subs: [] });
+  it('compte les sets portés, cavernes et ornements séparés, du plus porté au moins porté', () => {
+    const s = equippedSets({ HEAD: r('HEAD', '101'), HAND: r('HAND', '102'), BODY: r('BODY', '102'), FOOT: r('FOOT', '102'), NECK: r('NECK', '301'), OBJECT: r('OBJECT', '301') });
+    expect(s.cavern).toEqual([
+      ['102', 3],
+      ['101', 1],
+    ]);
+    expect(s.planar).toEqual([['301', 2]]);
+  });
+  it('ne déduit rien quand aucune pièce n’est saisie', () => {
+    expect(equippedSets({})).toEqual({ cavern: [], planar: [] });
+  });
+  it('les flèches restent dans la vitrine et s’arrêtent au bord', () => {
+    expect(stageNeighbour('HEAD', 'ArrowRight')).toBe('FOOT');
+    expect(stageNeighbour('HAND', 'ArrowDown')).toBe('BODY');
+    expect(stageNeighbour('HEAD', 'ArrowLeft')).toBeNull();
+    expect(stageNeighbour('OBJECT', 'ArrowDown')).toBeNull();
   });
 });

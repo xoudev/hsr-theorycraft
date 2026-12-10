@@ -30,6 +30,7 @@ const RawCharacter = z.looseObject({
   element: z.string(),
   icon: z.string(),
   preview: z.string().optional(),
+  portrait: z.string().optional(),
 });
 const RawLightCone = z.looseObject({ id: z.string(), name: z.string(), rarity: z.number(), path: z.string(), icon: z.string(), preview: z.string().optional() });
 const RawRelicSet = z.looseObject({ id: z.string(), name: z.string(), desc: z.array(z.string()), icon: z.string() });
@@ -123,6 +124,7 @@ export function buildGeneratedData(raw: RawSources, requiredCharacterIds: readon
       element: c.element,
       icon: c.icon,
       preview: safeAsset(c.preview),
+      portrait: safeAsset(c.portrait),
     };
     const r = GenCharacter.safeParse(candidate);
     if (r.success) characters[id] = r.data;

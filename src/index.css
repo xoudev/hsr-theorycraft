@@ -250,6 +250,22 @@
   scrollbar-color: var(--line-strong) transparent;
 }
 
+/* Touche de clavier dans l'aide de la vitrine : une touche dessinée, pas un badge décoratif. */
+.kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 0.4em;
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 12px;
+  line-height: 1.6;
+  text-align: center;
+}
+
 /* Entrée sélectionnée de la recherche : vrai état, pas une décoration. */
 .cmd-option[aria-selected="true"] {
   background: var(--surface-2);

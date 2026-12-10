@@ -258,8 +258,8 @@ export function CharacterView({ profileId }: { profileId: string }) {
     </div>
   );
 
-  return (
-    <div className="space-y-10">
+  // Fil d'Ariane et persos voisins : en haut de la vitrine, ou au-dessus de la fiche classique.
+  const crumbs = (
       <nav aria-label="Fil d’Ariane et personnages voisins" className="flex flex-wrap items-center justify-between gap-3 text-[14px]">
         <ol className="flex items-center gap-2 text-ink-muted">
           <li>
@@ -295,14 +295,23 @@ export function CharacterView({ profileId }: { profileId: string }) {
           </a>
         </span>
       </nav>
+  );
 
+  return (
+    <div className="space-y-10">
       {layout === 'stage' ? (
-        /* Vitrine : le perso au centre, ses reliques autour ; le détail (phrase, actions) suit la scène. */
+        /* Vitrine plein écran : l'art au centre, les reliques sur les côtés ; le détail (phrase, actions) suit la scène. */
         <>
-          <RelicStage profileId={profileId} relics={ch?.relics ?? {}} scores={report.relicScores} ticks={ticks} activeSlot={editingSlot} onOpen={openSlot}>
-            {identity(true)}
-            <div className="mx-auto mt-4 max-w-[320px]">{progress}</div>
-          </RelicStage>
+          <RelicStage
+            profileId={profileId}
+            relics={ch?.relics ?? {}}
+            scores={report.relicScores}
+            activeSlot={editingSlot}
+            onOpen={openSlot}
+            topBar={crumbs}
+            identity={identity(false)}
+            status={progress}
+          />
           <section aria-label={`Résumé de ${name}`} className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-start">
             <div className="min-w-0 space-y-6">
               {summary}
@@ -314,6 +323,8 @@ export function CharacterView({ profileId }: { profileId: string }) {
         </>
       ) : (
         /* Classique : l'art est le point focal visuel, la phrase de statut le point focal de décision. */
+        <>
+        {crumbs}
         <section className="grid items-start gap-8 md:grid-cols-[minmax(200px,280px)_minmax(0,1fr)]">
           <CharArt profileId={profileId} width={376} height={512} priority className="mx-auto aspect-[3/4] w-full max-w-[260px] rounded-lg border border-line md:max-w-none" />
           <div className="min-w-0 space-y-6">
@@ -327,6 +338,7 @@ export function CharacterView({ profileId }: { profileId: string }) {
             <CharLayoutChoice />
           </div>
         </section>
+        </>
       )}
 
       {editingBuild && (

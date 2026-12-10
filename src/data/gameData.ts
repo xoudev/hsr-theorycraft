@@ -122,7 +122,16 @@ export const pathIconUrl = (path: PathId) => maybeUrl(labels.pathIcons?.[path]);
 export const elementIconUrl = (el: ElementId) => maybeUrl(labels.elementIcons?.[el]);
 export const statIconUrl = (stat: string) => maybeUrl(labels.propertyIcons?.[stat]);
 export const characterArtUrl = (id: string) => maybeUrl(characters[id]?.preview);
-export const coneArtUrl = (id: string) => maybeUrl(lightCones[id]?.preview);
+/**
+ * Art en pied (plusieurs Mo) : toujours lu sur jsDelivr, le seul hôte d'images autorisé par la CSP.
+ * Le chemin est validé par AssetPath au chargement, comme pour les autres images.
+ */
+const PORTRAIT_BASE_URL = 'https://cdn.jsdelivr.net/gh/Mar-7th/StarRailRes@master/';
+export const characterPortraitUrl = (id: string) => {
+  const p = characters[id]?.portrait;
+  return p ? `${PORTRAIT_BASE_URL}${p}` : undefined;
+};
+export const coneArtUrl =(id: string) => maybeUrl(lightCones[id]?.preview);
 export const coneIconUrl = (id: string) => maybeUrl(lightCones[id]?.icon);
 export const setIconUrl = (id: string) => maybeUrl(relicSets[id]?.icon);
 export const setPieceIconUrl = (id: string, slot: RelicSlot) => maybeUrl(relicSets[id]?.pieceIcons?.[slot]) ?? setIconUrl(id);

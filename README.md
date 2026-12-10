@@ -66,7 +66,7 @@ Quatre pages, chacune répond à une question :
 | Page | Question | Contenu |
 |---|---|---|
 | Mes personnages (`#/box`) | Par qui commencer ? | héros « À faire ensuite » (le perso le plus urgent et sa prochaine action, la suite dessous), puis toute la box en rangées d'affiches par statut, en grille ou en liste ; recherche par nom, filtres par statut, « Plus de filtres et tri » |
-| Fiche perso (`#/char/:id`) | Ce perso est-il prêt ? | vitrine : le perso au centre et ses 6 reliques autour (clic ou Entrée pour saisir une pièce) ; puis onglets À faire, Stats à atteindre, Reliques, Build conseillé, Stats et traces. Affichage « Classique » au choix |
+| Fiche perso (`#/char/:id`) | Ce perso est-il prêt ? | vitrine plein écran : l'art en pied du perso au centre, ses 6 reliques flottantes sur les côtés avec un anneau de qualité (clic ou Entrée pour saisir une pièce) ; puis onglets À faire, Stats à atteindre, Reliques, Build conseillé, Stats et traces. Affichage « Classique » au choix |
 | Tester une relique (`#/drop`) | Je garde cette pièce ? | 1. Pour qui ? (avec les persos récents en un clic) 2. La pièce ; verdict « À garder » ou « À recycler » en grand, puis les persos qui en voudraient en affiches |
 | Équipes (`#/plan`) | Quoi farmer ? | combinaison d'équipes, les 3 équipes (membres en affiches), sets à farmer dans l'ordre |
 | Import et réglages (`#/data`) | Où sont mes données ? | menu de catégories ; import de la vitrine, sauvegarde, thème et affichage de la fiche, seuils de qualité, provenance des données |
