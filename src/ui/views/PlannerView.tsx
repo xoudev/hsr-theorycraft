@@ -2,7 +2,7 @@
  * Planificateur 3 équipes Endgame + optimiseur de farm.
  */
 import { useMemo, useState } from 'react';
-import { BOX, getLightCone, profileDisplayName } from '../../data/gameData';
+import { BOX, coneIconUrl, getLightCone, profileDisplayName, setIconUrl } from '../../data/gameData';
 import { TEAMS } from '../../data/teams';
 import { rankFarmTargets } from '../../engine/farmPlanner';
 import { rankTeamCombos, type PlannerMemberInfo } from '../../engine/teamPlanner';
@@ -10,7 +10,7 @@ import { useAccount } from '../../store/AccountStore';
 import { setName, useDerived } from '../../store/useDerived';
 import { SLOT_LABEL_FR } from '../../domain/stats';
 import { href } from '../router';
-import { Bar, CharIcon, Num, Panel, PercentBar, cx } from '../components/primitives';
+import { CharArt, GameImg, Num, Panel, Rail, TiltCard, cx } from '../components/primitives';
 
 const nameOf = (id: string) => {
   const p = BOX.find((b) => b.id === id);
@@ -58,7 +58,7 @@ export function PlannerView() {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-lg font-semibold">Équipes & Farm</h1>
+        <h1 className="text-[30px] leading-tight font-bold">Équipes & Farm</h1>
         <p className="text-ink-muted">3 équipes simultanées sans doublon de personnage ni de cône (1 exemplaire supposé par cône), sustains attribués selon les swaps de la spec.</p>
       </header>
 
@@ -71,16 +71,16 @@ export function PlannerView() {
                   type="button"
                   onClick={() => setSelected(i)}
                   aria-pressed={i === selected}
-                  className={cx('w-full rounded-sm border px-2.5 py-2 text-left', i === selected ? 'border-accent bg-surface-2' : 'border-line hover:border-line-strong')}
+                  className={cx('w-full rounded-sm border px-2.5 py-2 text-left active:bg-surface-3', i === selected ? 'border-accent bg-surface-2' : 'border-line hover:border-line-strong')}
                 >
                   <span className="block text-[13px]">{c.assignments.map((a) => a.team.name.split(' (')[0]).join(' + ')}</span>
-                  <span className={cx('text-[11px]', c.feasible ? 'text-valid' : 'text-garbage')}>
+                  <span className={cx('text-[12px]', c.feasible ? 'text-valid' : 'text-garbage-ink')}>
                     {c.feasible ? 'Faisable' : 'Impossible'}
                     {c.readiness !== null && c.feasible && (
-                      <Num className="text-ink-faint">
+                      <span className="text-ink-faint">
                         {' '}
-                        · préparation {Math.round(c.readiness * 100)}% · {c.coverage.withData}/{c.coverage.total} renseignés
-                      </Num>
+                        · préparation <Num>{Math.round(c.readiness * 100)}%</Num> · <Num>{c.coverage.withData}/{c.coverage.total}</Num> renseignés
+                      </span>
                     )}
                   </span>
                 </button>
@@ -92,39 +92,49 @@ export function PlannerView() {
         {plan && (
           <div className="space-y-5">
             {!plan.feasible && (
-              <div role="alert" className="rounded-sm border border-garbage/50 bg-garbage/10 px-3 py-2 text-garbage">
+              <div role="alert" className="rounded-sm border border-garbage/50 bg-garbage/10 px-3 py-2 text-garbage-ink">
                 {plan.issues.map((i) => (
                   <p key={i}>{i}</p>
                 ))}
               </div>
             )}
-            <div className="grid gap-3 lg:grid-cols-3">
+            <div className="space-y-3">
               {plan.assignments.map((a) => (
-                <Panel key={a.team.id} title={a.team.name}>
-                  <ul className="space-y-2">
+                <Panel key={a.team.id} title={a.team.name} bodyClassName="p-3">
+                  <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                     {a.members.map((id) => {
                       const alloc = plan.cones.find((c) => c.profileId === id);
+                      const completion = reports.get(id)?.completion.overall ?? null;
                       return (
-                        <li key={id} className="flex items-start gap-2.5">
-                          <CharIcon profileId={id} size={32} />
-                          <div className="min-w-0 flex-1">
-                            <a href={href({ name: 'char', profileId: id })} className="block truncate text-[13px] hover:text-accent">
-                              {nameOf(id)}
-                              {a.sustain === id && <span className="text-[11px] text-ink-faint"> · sustain</span>}
+                        <li key={id} className="min-w-0">
+                          <TiltCard max={5}>
+                            <a href={href({ name: 'char', profileId: id })} className="tilt-lift block overflow-hidden rounded-md border border-line bg-surface-2">
+                              <CharArt profileId={id} width={376} height={512} layered className="aspect-[4/3]" />
+                              <span className="tilt-layer-plate block space-y-1 px-2 pt-1.5 pb-2">
+                                <span className="block truncate font-display text-[15px] font-semibold">
+                                  {nameOf(id)}
+                                  {a.sustain === id && <span className="font-sans text-[12px] font-normal text-ink-faint"> · sustain</span>}
+                                </span>
+                                <span className="flex items-center gap-1.5 text-[12px] text-ink-faint">
+                                  {alloc?.coneId && <GameImg src={coneIconUrl(alloc.coneId)} width={20} height={20} className="shrink-0" />}
+                                  <span className="truncate">{alloc?.coneId ? getLightCone(alloc.coneId)?.name : 'Cône : non fourni'}</span>
+                                </span>
+                                {alloc?.downgradedFrom && <span className="block text-[12px] text-transition">1er choix de cône pris ailleurs</span>}
+                                <span className="flex items-center gap-2">
+                                  <Rail className="flex-1" progress={completion ?? 0} tone={completion === null ? 'neutral' : completion >= 0.85 ? 'ok' : 'warn'} label={`Complétion de ${nameOf(id)}`} />
+                                  <Num className="w-12 text-right text-[12px] text-ink-muted">{completion === null ? 'n.r.' : `${Math.round(completion * 100)}%`}</Num>
+                                </span>
+                              </span>
                             </a>
-                            <p className="truncate text-[11px] text-ink-faint">
-                              {alloc?.coneId ? getLightCone(alloc.coneId)?.name : 'Cône : non fourni'}
-                              {alloc?.downgradedFrom && <span className="text-transition"> (1er choix pris ailleurs)</span>}
-                            </p>
-                            <PercentBar value={reports.get(id)?.completion.overall ?? null} />
-                          </div>
+                          </TiltCard>
                         </li>
                       );
                     })}
                   </ul>
-                  {a.team.notes.length > 0 && <p className="mt-3 text-[11px] text-ink-faint">{a.team.notes.join(' ')}</p>}
+                  {a.team.notes.length > 0 && <p className="mt-2 text-[12px] text-ink-faint">{a.team.notes.join(' ')}</p>}
                 </Panel>
               ))}
+              <p className="text-[12px] text-ink-faint">n.r. = perso non renseigné (aucune donnée importée ni saisie).</p>
             </div>
 
             <Panel title="Où farmer en priorité">
@@ -138,15 +148,20 @@ export function PlannerView() {
               ) : (
                 <ol className="space-y-2.5">
                   {farm.targets.map((f, i) => (
-                    <li key={f.setId}>
+                    <li key={f.setId} className="flex gap-3">
+                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-bg">
+                        <GameImg src={setIconUrl(f.setId)} width={40} height={40} />
+                      </span>
+                      <div className="min-w-0 flex-1">
                       <div className="flex items-baseline justify-between gap-3">
                         <span>
-                          <Num className="text-ink-faint">{i + 1}.</Num> {setName(f.setId)} <span className="text-[11px] text-ink-faint">{f.kind === 'cavern' ? 'Caverne' : 'Planaire'}</span>
+                          <Num className="text-ink-faint">{i + 1}.</Num> {setName(f.setId)} <span className="text-[12px] text-ink-faint">{f.kind === 'cavern' ? 'Caverne' : 'Planaire'}</span>
                         </span>
                         <Num className="text-ink-muted">{f.demand.toFixed(2)}</Num>
                       </div>
-                      <Bar progress={f.demand / maxDemand} tone="neutral" label={`Demande ${setName(f.setId)}`} />
-                      <p className="mt-0.5 text-[11px] text-ink-faint">{f.needs.map((n) => `${nameOf(n.profileId)} (${n.slots.map((s) => SLOT_LABEL_FR[s]).join(', ')})`).join(' · ')}</p>
+                      <Rail className="mt-1" progress={f.demand / maxDemand} tone={i === 0 ? 'accent' : 'neutral'} label={`Demande ${setName(f.setId)}`} />
+                      <p className="mt-1 text-[12px] text-ink-faint">{f.needs.map((n) => `${nameOf(n.profileId)} (${n.slots.map((s) => SLOT_LABEL_FR[s]).join(', ')})`).join(' · ')}</p>
+                      </div>
                     </li>
                   ))}
                 </ol>

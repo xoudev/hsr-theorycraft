@@ -1,6 +1,7 @@
 /**
  * npm run sync-data            -> régénère src/data/generated/*.json
- * npm run sync-data:icons      -> idem + télécharge les icônes dans public/game-assets/
+ * npm run sync-data:icons      -> idem + télécharge icônes et arts (persos de la box, cônes recommandés)
+ *                                 dans public/game-assets/ pour un usage hors-ligne (~40 Mo)
  *
  * Sources (dépôts GitHub publics, lus via raw.githubusercontent.com — zéro CORS au runtime) :
  *  - Mar-7th/StarRailRes  : noms FR/EN, IDs officiels, icônes, valeurs exactes des affixes de reliques
@@ -15,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { fetchResource, parseJson, type FetchedResource } from './lib/http';
 import { buildGeneratedData, type RawSources } from './lib/transform';
 import { BOX_PROFILES } from '../src/data/box';
+import { VERIFIED_BUILDS } from '../src/data/verified-builds';
 import { GenMeta, AssetPath } from '../src/data/generatedSchema';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -84,10 +86,17 @@ async function main(): Promise<void> {
   let iconsLocal = false;
   if (withIcons) {
     const boxIds = new Set(required);
+    // Arts lourds (~200 Ko) limités aux persos de la box et aux cônes cités par les builds vérifiés.
+    const recommendedCones = new Set(VERIFIED_BUILDS.flatMap((b) => b.lightCones.map((l) => l.id)));
+    const boxChars = Object.values(data.characters).filter((c) => boxIds.has(c.id));
     const icons = [
-      ...Object.values(data.characters).filter((c) => boxIds.has(c.id)).map((c) => c.icon),
-      ...Object.values(data.relicSets).map((s) => s.icon),
+      ...boxChars.flatMap((c) => [c.icon, ...(c.preview ? [c.preview] : [])]),
+      ...Object.values(data.relicSets).flatMap((s) => [s.icon, ...Object.values(s.pieceIcons ?? {})]),
       ...Object.values(data.lightCones).filter((l) => l.rarity >= 4).map((l) => l.icon),
+      ...Object.values(data.lightCones).filter((l) => recommendedCones.has(l.id) && l.preview).map((l) => l.preview as string),
+      ...Object.values(data.labels.pathIcons ?? {}),
+      ...Object.values(data.labels.elementIcons ?? {}),
+      ...Object.values(data.labels.propertyIcons ?? {}),
     ];
     const n = await downloadIcons(icons);
     iconsLocal = true;

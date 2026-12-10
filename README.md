@@ -23,7 +23,7 @@ npm run dev        # http://127.0.0.1:5173 (proxy Mihomo actif)
 | Commande | Rôle |
 |---|---|
 | `npm run sync-data` | Régénère `src/data/generated/*.json` depuis les sources ouvertes |
-| `npm run sync-data:icons` | Idem + télécharge les icônes dans `public/game-assets/` (ignoré par git) |
+| `npm run sync-data:icons` | Idem + télécharge les images dans `public/game-assets/` (~40 Mo, ignoré par git) : art des 49 persos, pièces de reliques, cônes, icônes de Voie / élément / stat |
 | `npm run import-fribbels -- <fichier.json>` | Convertit un export local du ScoringMetadata de Fribbels |
 | `npm test` | Vitest (moteur de scoring, paliers, cross-box, planner, imports, proxy, intégrité des données) |
 | `npm run typecheck` / `npm run lint` | TypeScript strict / ESLint (règles de sécurité incluses) |
@@ -53,8 +53,29 @@ src/
     buildResolver.ts       fusion CUSTOM > vérifié > Fribbels > StarRailScore
   import/                ImportAdapter + Mihomo, export natif, scoring Fribbels, fusion
   store/                 État du compte, schémas Zod, persistance localStorage, démo
-  ui/                    Vues (Box, Fiche perso, Testeur de drop, Équipes & Farm, Données)
+  ui/                    Vues (Box, Fiche perso, Testeur de drop, Équipes & Farm, Données),
+                         components/ (Logo, StarMap 3D, CommandPalette, primitives), toasts, préférences d'UI
 ```
+
+## Interface
+
+Choix visuels et règles de design : voir [`DESIGN.md`](DESIGN.md).
+
+- **Images** : art des personnages et des cônes, icônes de pièces de reliques, de Voie, d'élément et de stat, issues de StarRailRes (jsDelivr, ou local après `sync-data:icons`). Chaque image a une taille fixée et un repli (initiales ou abréviation) si elle ne charge pas.
+- **Carte stellaire 3D** (Ma Box) : chaque perso est une étoile sur l'anneau de sa Voie, colorée par statut, plus lumineuse quand le build est complet. Survol : nom et statut ; clic : fiche. Rotation lente avec bouton pause (mémorisé), désactivée si le système demande moins d'animations. three.js est chargé à part (~141 Ko gzip) uniquement sur cette vue ; sans WebGL, un message remplace la carte et la grille garde toutes les informations.
+- **Cartes en relief** : les cartes perso s'inclinent légèrement sous la souris (CSS 3D, aucune librairie). Désactivé au tactile et en mouvement réduit.
+
+### Raccourcis et confort
+
+| Action | Comment |
+|---|---|
+| Aller à un perso ou à une vue | `Ctrl K` / `⌘ K` ou `/`, puis ↑ ↓ et Entrée (recherche sans accents) |
+| Perso précédent / suivant | ← / → sur une fiche (ordre alphabétique) |
+| Annuler une action | bouton « Annuler » du message en bas d'écran (relique enregistrée ou vidée, critères CUSTOM, import, effacement) |
+| Retrouver un perso | « Consultés récemment » dans la barre latérale |
+| Testeur de drop | « Pièce suivante » garde l'emplacement et le set ; les sets récents sont proposés en un clic |
+
+Tri, filtres et mode d'affichage de la box, perso cible du testeur et état de la rotation sont mémorisés dans `localStorage` (`hsr-tc:ui:v1`, validé par Zod, réinitialisé proprement s'il est corrompu).
 
 ## Pipeline de données (`sync-data`)
 
@@ -91,4 +112,5 @@ Pour une relique et un profil de build :
 
 - L'adaptateur Mihomo a été écrit d'après le schéma documenté de `sr_info_parsed` et testé sur une fixture construite, pas sur une réponse réelle : à valider au premier import.
 - Les sources ouvertes n'indiquent pas quels sets partagent une même Caverne : le planificateur de farm classe donc des sets, pas des domaines.
-- Les icônes viennent de jsDelivr ; si le CDN est bloqué, l'interface affiche les initiales. `npm run sync-data:icons` permet de les servir en local.
+- Les images viennent de jsDelivr ; si le CDN est bloqué, l'interface affiche les initiales. `npm run sync-data:icons` permet de les servir en local. Un art de personnage pèse ~250 Ko : la grille les charge au défilement (`loading="lazy"`), seul l'art de la fiche ouverte est prioritaire.
+- Les couleurs de texte des statuts sont éclaircies par rapport à la palette d'origine (#F87171, #C084FC) pour atteindre le contraste AA ; les barres et pastilles gardent les couleurs d'origine.

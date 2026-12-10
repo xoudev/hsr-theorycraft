@@ -5,7 +5,7 @@ import { Num, VerdictTag, cx } from './primitives';
 export function NegativeBanner({ messages }: { messages: string[] }) {
   if (messages.length === 0) return null;
   return (
-    <div role="alert" className="rounded-sm border border-garbage/50 bg-garbage/10 px-3 py-2 text-[13px] text-garbage">
+    <div role="alert" className="rounded-sm border border-garbage/50 bg-garbage/10 px-3 py-2 text-[13px] text-garbage-ink">
       {[...new Set(messages)].map((m) => (
         <p key={m}>{m}</p>
       ))}
@@ -32,14 +32,14 @@ export function RelicScoreView({ score, compact = false }: { score: RelicScore; 
           </span>
         )}
         {score.malus > 0 && (
-          <span className="text-garbage">
+          <span className="text-garbage-ink">
             Malus <Num>−{score.malus.toFixed(2)}</Num>
           </span>
         )}
       </div>
       <NegativeBanner messages={score.negativeHits.map((r) => r.message)} />
       {score.reasons.filter((r) => !score.negativeHits.some((n) => n.message === r)).length > 0 && (
-        <ul className="space-y-0.5 text-[13px] text-garbage">
+        <ul className="space-y-0.5 text-[13px] text-garbage-ink">
           {score.reasons
             .filter((r) => !score.negativeHits.some((n) => n.message === r))
             .map((r) => (
@@ -60,7 +60,7 @@ export function RelicScoreView({ score, compact = false }: { score: RelicScore; 
           </thead>
           <tbody>
             {score.lines.map((l) => (
-              <tr key={l.stat} className={cx('border-t border-line', l.forbidden && 'text-garbage')}>
+              <tr key={l.stat} className={cx('border-t border-line', l.forbidden && 'text-garbage-ink')}>
                 <td className="py-1">{shortStat(l.stat)}</td>
                 <td className="py-1 text-right">
                   <Num>{fmtStatValue(l.stat, l.value)}</Num>

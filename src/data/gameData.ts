@@ -25,6 +25,8 @@ import {
   type GenCharacter,
   type GenLightCone,
   type GenRelicSet,
+  type PathId,
+  type ElementId,
 } from './generatedSchema';
 import { PERCENT_STATS, SUBSTAT_KEYS, type RelicSlot, type RelicStatKey, type SubstatKey } from '../domain/stats';
 import { BOX_PROFILES, type BoxProfile } from './box';
@@ -102,6 +104,22 @@ export function iconUrl(assetPath: string): string {
   // assetPath est validé par regex (AssetPath) au chargement : pas d'URL arbitraire possible.
   return `${meta.iconBaseUrl}${assetPath}`;
 }
+
+/*
+ * Accesseurs d'images. Tous renvoient `undefined` quand l'asset n'existe pas dans le snapshot
+ * (ancien snapshot, entrée sans image) : l'UI affiche alors un repli texte, jamais une image cassée.
+ */
+const maybeUrl = (p: string | undefined) => (p ? iconUrl(p) : undefined);
+export const pathIconUrl = (path: PathId) => maybeUrl(labels.pathIcons?.[path]);
+export const elementIconUrl = (el: ElementId) => maybeUrl(labels.elementIcons?.[el]);
+export const statIconUrl = (stat: string) => maybeUrl(labels.propertyIcons?.[stat]);
+export const characterArtUrl = (id: string) => maybeUrl(characters[id]?.preview);
+export const coneArtUrl = (id: string) => maybeUrl(lightCones[id]?.preview);
+export const coneIconUrl = (id: string) => maybeUrl(lightCones[id]?.icon);
+export const setIconUrl = (id: string) => maybeUrl(relicSets[id]?.icon);
+export const setPieceIconUrl = (id: string, slot: RelicSlot) => maybeUrl(relicSets[id]?.pieceIcons?.[slot]) ?? setIconUrl(id);
+/** Couleur officielle de l'élément (elements.json), utilisée pour teinter le fond des arts. */
+export const elementColor = (el: ElementId) => labels.elements[el]?.color ?? '#9AA2B5';
 
 export function getCharacter(id: string): GenCharacter | undefined {
   return characters[id];

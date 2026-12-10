@@ -8,7 +8,13 @@
    "Augmente les soins prodigués de 10%.",
    "Récupère immédiatement 1 point de compétence en début de combat."
   ],
-  "icon": "icon/relic/101.png"
+  "icon": "icon/relic/101.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/101_0.png",
+   "HAND": "icon/relic/101_1.png",
+   "BODY": "icon/relic/101_2.png",
+   "FOOT": "icon/relic/101_3.png"
+  }
  },
  "102": {
   "id": "102",
@@ -19,7 +25,13 @@
    "Augmente l'ATQ de 12%.",
    "Augmente la VIT du porteur de 6% et les DGT infligés par son ATQ normale de 10%."
   ],
-  "icon": "icon/relic/102.png"
+  "icon": "icon/relic/102.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/102_0.png",
+   "HAND": "icon/relic/102_1.png",
+   "BODY": "icon/relic/102_2.png",
+   "FOOT": "icon/relic/102_3.png"
+  }
  },
  "103": {
   "id": "103",
@@ -30,7 +42,13 @@
    "Augmente la DÉF de 15%.",
    "Augmente les DGT max absorbés par le bouclier créé par le porteur de 20%."
   ],
-  "icon": "icon/relic/103.png"
+  "icon": "icon/relic/103.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/103_0.png",
+   "HAND": "icon/relic/103_1.png",
+   "BODY": "icon/relic/103_2.png",
+   "FOOT": "icon/relic/103_3.png"
+  }
  },
  "104": {
   "id": "104",
@@ -41,7 +59,13 @@
    "Augmente les DGT de glace de 10%.",
    "Après que le porteur utilise son ultime, ses DGT critiques augmentent de 25% pendant 2 tours."
   ],
-  "icon": "icon/relic/104.png"
+  "icon": "icon/relic/104.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/104_0.png",
+   "HAND": "icon/relic/104_1.png",
+   "BODY": "icon/relic/104_2.png",
+   "FOOT": "icon/relic/104_3.png"
+  }
  },
  "105": {
   "id": "105",
@@ -52,7 +76,13 @@
    "Augmente les DGT physiques de 10%.",
    "Lorsque le porteur attaque ou est touché, son ATQ augmente de 5% pour le reste du combat. Cet effet est cumulable 5 fois."
   ],
-  "icon": "icon/relic/105.png"
+  "icon": "icon/relic/105.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/105_0.png",
+   "HAND": "icon/relic/105_1.png",
+   "BODY": "icon/relic/105_2.png",
+   "FOOT": "icon/relic/105_3.png"
+  }
  },
  "106": {
   "id": "106",
@@ -63,7 +93,13 @@
    "Réduit les DGT subis de 8%.",
    "Au début du tour, si les PV du porteur sont inférieurs ou égaux à 50%, restaure une quantité de PV équivalente à 8% de ses PV max et régénère 5 points d'énergie."
   ],
-  "icon": "icon/relic/106.png"
+  "icon": "icon/relic/106.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/106_0.png",
+   "HAND": "icon/relic/106_1.png",
+   "BODY": "icon/relic/106_2.png",
+   "FOOT": "icon/relic/106_3.png"
+  }
  },
  "107": {
   "id": "107",
@@ -74,7 +110,13 @@
    "Augmente les DGT de feu de 10%.",
    "Augmente les DGT infligés par la compétence du porteur de 12%. D'autre part, augmente les DGT de feu du porteur de 12% lors de l'attaque qui suit le lancement de l'ultime."
   ],
-  "icon": "icon/relic/107.png"
+  "icon": "icon/relic/107.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/107_0.png",
+   "HAND": "icon/relic/107_1.png",
+   "BODY": "icon/relic/107_2.png",
+   "FOOT": "icon/relic/107_3.png"
+  }
  },
  "108": {
   "id": "108",
@@ -85,7 +127,13 @@
    "Augmente les DGT quantiques de 10%.",
    "Lorsque le porteur inflige des DGT à une cible ennemie, il ignore 10% de sa DÉF. Si la cible ennemie présente une Faiblesse quantique, il ignore 10% supplémentaires de sa DÉF."
   ],
-  "icon": "icon/relic/108.png"
+  "icon": "icon/relic/108.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/108_0.png",
+   "HAND": "icon/relic/108_1.png",
+   "BODY": "icon/relic/108_2.png",
+   "FOOT": "icon/relic/108_3.png"
+  }
  },
  "109": {
   "id": "109",
@@ -96,7 +144,13 @@
    "Augmente les DGT de foudre de 10%.",
    "Lorsque le porteur utilise sa compétence, son ATQ augmente de 20% pendant 1 tour."
   ],
-  "icon": "icon/relic/109.png"
+  "icon": "icon/relic/109.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/109_0.png",
+   "HAND": "icon/relic/109_1.png",
+   "BODY": "icon/relic/109_2.png",
+   "FOOT": "icon/relic/109_3.png"
+  }
  },
  "110": {
   "id": "110",
@@ -107,7 +161,13 @@
    "Augmente les DGT de vent de 10%.",
    "Après que le porteur utilise son ultime, son action est avancée de 25%."
   ],
-  "icon": "icon/relic/110.png"
+  "icon": "icon/relic/110.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/110_0.png",
+   "HAND": "icon/relic/110_1.png",
+   "BODY": "icon/relic/110_2.png",
+   "FOOT": "icon/relic/110_3.png"
+  }
  },
  "111": {
   "id": "111",
@@ -118,7 +178,13 @@
    "Augmente l'effet de Rupture de 16%.",
    "Augmente l'effet de Rupture du porteur de 16%. Ce dernier régénère 3 points d'énergie lorsqu'il inflige une Rupture de faiblesse à un ennemi."
   ],
-  "icon": "icon/relic/111.png"
+  "icon": "icon/relic/111.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/111_0.png",
+   "HAND": "icon/relic/111_1.png",
+   "BODY": "icon/relic/111_2.png",
+   "FOOT": "icon/relic/111_3.png"
+  }
  },
  "112": {
   "id": "112",
@@ -129,7 +195,13 @@
    "Augmente les DGT imaginaires de 10%.",
    "Les chances de coup critique du porteur augmentent de 10% quand celui-ci inflige des DGT aux cibles ennemies subissant des malus, et ses DGT critiques augmentent de 20% quand il inflige des DGT aux cibles ennemies emprisonnées."
   ],
-  "icon": "icon/relic/112.png"
+  "icon": "icon/relic/112.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/112_0.png",
+   "HAND": "icon/relic/112_1.png",
+   "BODY": "icon/relic/112_2.png",
+   "FOOT": "icon/relic/112_3.png"
+  }
  },
  "113": {
   "id": "113",
@@ -140,7 +212,13 @@
    "Augmente les PV max de 12%.",
    "Lorsque le porteur est touché ou que ses PV sont consommés par un allié ou par lui-même, ses chances de coup critique augmentent de 8% pendant 2 tours, avec un maximum de 2 cumuls."
   ],
-  "icon": "icon/relic/113.png"
+  "icon": "icon/relic/113.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/113_0.png",
+   "HAND": "icon/relic/113_1.png",
+   "BODY": "icon/relic/113_2.png",
+   "FOOT": "icon/relic/113_3.png"
+  }
  },
  "114": {
   "id": "114",
@@ -151,7 +229,13 @@
    "Augmente la VIT de 6%.",
    "Lorsque le porteur utilise son ultime sur un allié, la VIT de tous les alliés augmente de 12% pendant 1 tour. Cet effet n'est pas cumulable."
   ],
-  "icon": "icon/relic/114.png"
+  "icon": "icon/relic/114.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/114_0.png",
+   "HAND": "icon/relic/114_1.png",
+   "BODY": "icon/relic/114_2.png",
+   "FOOT": "icon/relic/114_3.png"
+  }
  },
  "115": {
   "id": "115",
@@ -162,7 +246,13 @@
    "Augmente les DGT infligés par les ATQ de suivi de 20%.",
    "Augmente l'ATQ du porteur de 6% chaque fois que ses ATQ de suivi infligent des DGT. Cet effet est cumulable jusqu'à 8 fois pour une durée de 3 tours. Cet effet est supprimé à la prochaine ATQ de suivi lancée par le porteur."
   ],
-  "icon": "icon/relic/115.png"
+  "icon": "icon/relic/115.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/115_0.png",
+   "HAND": "icon/relic/115_1.png",
+   "BODY": "icon/relic/115_2.png",
+   "FOOT": "icon/relic/115_3.png"
+  }
  },
  "116": {
   "id": "116",
@@ -173,7 +263,13 @@
    "Augmente l'ATQ de 12%.",
    "Lorsque le porteur inflige des DGT à une cible ennemie, il ignore 6% de sa DÉF pour chaque dégât sur la durée dont elle souffre. Cet effet s'applique avec un maximum de 3 dégâts sur la durée."
   ],
-  "icon": "icon/relic/116.png"
+  "icon": "icon/relic/116.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/116_0.png",
+   "HAND": "icon/relic/116_1.png",
+   "BODY": "icon/relic/116_2.png",
+   "FOOT": "icon/relic/116_3.png"
+  }
  },
  "117": {
   "id": "117",
@@ -184,7 +280,13 @@
    "Augmente les DGT infligés aux ennemis qui subissent des malus de 12%.",
    "Augmente les chances de coup critique de 4%. Les DGT critiques infligés par le porteur aux ennemis affectés par au moins 2/3 malus augmentent de 8%/12%. Lorsque le porteur inflige un malus aux cibles ennemies, augmente les effets susnommés de 100 %. Dure 1 tour."
   ],
-  "icon": "icon/relic/117.png"
+  "icon": "icon/relic/117.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/117_0.png",
+   "HAND": "icon/relic/117_1.png",
+   "BODY": "icon/relic/117_2.png",
+   "FOOT": "icon/relic/117_3.png"
+  }
  },
  "118": {
   "id": "118",
@@ -195,7 +297,13 @@
    "Augmente l'effet de Rupture de 16%.",
    "Lorsque le porteur utilise son ultime sur un allié, l'effet de Rupture de tous les alliés augmente de 30% pendant 2 tours. Cet effet n'est pas cumulable."
   ],
-  "icon": "icon/relic/118.png"
+  "icon": "icon/relic/118.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/118_0.png",
+   "HAND": "icon/relic/118_1.png",
+   "BODY": "icon/relic/118_2.png",
+   "FOOT": "icon/relic/118_3.png"
+  }
  },
  "119": {
   "id": "119",
@@ -206,7 +314,13 @@
    "Augmente l'effet de Rupture de 16%.",
    "Si l'effet de Rupture du porteur est supérieur ou égal à 150%, les DGT de rupture infligés ignorent 10% de la DÉF de la cible ennemie. Lorsque l'effet de Rupture du porteur est supérieur ou égal à 250%, les DGT de rupture extrême qu'il inflige aux cibles ennemies ignorent 15% supplémentaires de la DÉF ennemie."
   ],
-  "icon": "icon/relic/119.png"
+  "icon": "icon/relic/119.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/119_0.png",
+   "HAND": "icon/relic/119_1.png",
+   "BODY": "icon/relic/119_2.png",
+   "FOOT": "icon/relic/119_3.png"
+  }
  },
  "120": {
   "id": "120",
@@ -217,7 +331,13 @@
    "Augmente l'ATQ de 12%.",
    "Augmente les chances de coup critique du porteur de 6%. Après que le porteur a utilisé une ATQ de suivi, augmente les DGT infligés par l'ultime de 36%, durant 1 tour."
   ],
-  "icon": "icon/relic/120.png"
+  "icon": "icon/relic/120.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/120_0.png",
+   "HAND": "icon/relic/120_1.png",
+   "BODY": "icon/relic/120_2.png",
+   "FOOT": "icon/relic/120_3.png"
+  }
  },
  "121": {
   "id": "121",
@@ -228,7 +348,13 @@
    "Augmente la VIT de 6%.",
    "Après avoir utilisé une compétence ou un ultime sur une cible alliée, augmente les DGT critiques de la capacité de la cible de 18% pendant 2 tours. Cet effet peut être cumulé jusqu'à 2 fois."
   ],
-  "icon": "icon/relic/121.png"
+  "icon": "icon/relic/121.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/121_0.png",
+   "HAND": "icon/relic/121_1.png",
+   "BODY": "icon/relic/121_2.png",
+   "FOOT": "icon/relic/121_3.png"
+  }
  },
  "122": {
   "id": "122",
@@ -239,7 +365,13 @@
    "Augmente les chances de coup critique de 8%.",
    "Augmente les DGT infligés par l'ultime et la compétence de 20%. Après avoir utilisé l'ultime, augmente en plus les DGT infligés par la prochaine compétence de 25%."
   ],
-  "icon": "icon/relic/122.png"
+  "icon": "icon/relic/122.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/122_0.png",
+   "HAND": "icon/relic/122_1.png",
+   "BODY": "icon/relic/122_2.png",
+   "FOOT": "icon/relic/122_3.png"
+  }
  },
  "123": {
   "id": "123",
@@ -250,7 +382,13 @@
    "Augmente l'ATQ de 12%.",
    "Augmente la VIT du porteur de 6% tant que son mnémesprit est sur le champ de bataille. Lorsque le mnémesprit du porteur attaque, ses DGT critiques ainsi que ceux du porteur augmentent de 30% pendant 2 tours."
   ],
-  "icon": "icon/relic/123.png"
+  "icon": "icon/relic/123.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/123_0.png",
+   "HAND": "icon/relic/123_1.png",
+   "BODY": "icon/relic/123_2.png",
+   "FOOT": "icon/relic/123_3.png"
+  }
  },
  "124": {
   "id": "124",
@@ -261,7 +399,13 @@
    "Augmente les DGT quantiques infligés de 10%.",
    "Réduit la VIT du porteur de 8%. Si sa VIT est inférieure à 110/95 en entrant en combat, ses chances de coup critique augmentent de 20%/32%. Cet effet s'applique également au mnémesprit du porteur au même moment."
   ],
-  "icon": "icon/relic/124.png"
+  "icon": "icon/relic/124.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/124_0.png",
+   "HAND": "icon/relic/124_1.png",
+   "BODY": "icon/relic/124_2.png",
+   "FOOT": "icon/relic/124_3.png"
+  }
  },
  "125": {
   "id": "125",
@@ -272,7 +416,13 @@
    "Augmente la VIT de 6%.",
    "Lorsque le porteur ou son mnémesprit soigne tout autre cible alliée, accorde Bruine au porteur. Cet effet peut être déclenché 1 fois par tour, et dure 2 tours. Lorsque le porteur bénéficie de Bruine, sa VIT augmente de 6% et les DGT critiques de tous les alliés augmentent de 15%. Cet effet ne peut pas être cumulé."
   ],
-  "icon": "icon/relic/125.png"
+  "icon": "icon/relic/125.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/125_0.png",
+   "HAND": "icon/relic/125_1.png",
+   "BODY": "icon/relic/125_2.png",
+   "FOOT": "icon/relic/125_3.png"
+  }
  },
  "126": {
   "id": "126",
@@ -283,7 +433,13 @@
    "Augmente les DGT critiques de 16%.",
    "Lorsque le porteur est la cible d'une capacité alliée, il gagne 1 cumul d'Aide, jusqu'à un maximum de 2 cumuls. Lorsque le porteur utilise un ultime et qu'il bénéficie de 2 cumuls d'Aide, consomme tous les cumuls pour augmenter son ATQ de 48% pendant 1 tour."
   ],
-  "icon": "icon/relic/126.png"
+  "icon": "icon/relic/126.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/126_0.png",
+   "HAND": "icon/relic/126_1.png",
+   "BODY": "icon/relic/126_2.png",
+   "FOOT": "icon/relic/126_3.png"
+  }
  },
  "127": {
   "id": "127",
@@ -294,7 +450,13 @@
    "Augmente les chances de coup critique de 8%.",
    "Après que le porteur a utilisé une ATQ normale ou une compétence, si son mnémesprit est sur le champ de bataille, augmente les PV max du porteur et de son mnémesprit de 24% et augmente les DGT infligés par tous les alliés de 15%. Cet effet dure jusqu'à la prochaine ATQ normale ou compétence du porteur."
   ],
-  "icon": "icon/relic/127.png"
+  "icon": "icon/relic/127.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/127_0.png",
+   "HAND": "icon/relic/127_1.png",
+   "BODY": "icon/relic/127_2.png",
+   "FOOT": "icon/relic/127_3.png"
+  }
  },
  "128": {
   "id": "128",
@@ -305,7 +467,13 @@
    "Augmente la valeur de bouclier accordée de 10%.",
    "Augmente la valeur de bouclier accordée par le porteur de 12%. Lorsqu'une cible alliée bénéficie d'un bouclier accordé par le porteur, augmente les DGT critiques qu'elle inflige de 15%."
   ],
-  "icon": "icon/relic/128.png"
+  "icon": "icon/relic/128.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/128_0.png",
+   "HAND": "icon/relic/128_1.png",
+   "BODY": "icon/relic/128_2.png",
+   "FOOT": "icon/relic/128_3.png"
+  }
  },
  "129": {
   "id": "129",
@@ -316,7 +484,13 @@
    "Augmente les DGT critiques de 16%.",
    "Les comidégâts infligés par le porteur et son mnémesprit ignorent 10% de la DÉF des cibles. Pour chaque tranche de 5 points de Panache accumulés par les alliés, les comidégâts infligés ignorent 1% supplémentaire de la DÉF des cibles, cumulable jusqu'à 10 fois."
   ],
-  "icon": "icon/relic/129.png"
+  "icon": "icon/relic/129.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/129_0.png",
+   "HAND": "icon/relic/129_1.png",
+   "BODY": "icon/relic/129_2.png",
+   "FOOT": "icon/relic/129_3.png"
+  }
  },
  "130": {
   "id": "130",
@@ -327,7 +501,13 @@
    "Augmente la VIT de 6%.",
    "Avant le combat, si la VIT du porteur est supérieure ou égale à 120/160, augmente ses chances de coup critique de 10%/18%. Lorsque le porteur utilise sa comicompétence pour la première fois dans chaque combat, renforce l'Allégresse de tous les alliés de 10%. Cet effet n'est pas cumulable."
   ],
-  "icon": "icon/relic/130.png"
+  "icon": "icon/relic/130.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/130_0.png",
+   "HAND": "icon/relic/130_1.png",
+   "BODY": "icon/relic/130_2.png",
+   "FOOT": "icon/relic/130_3.png"
+  }
  },
  "131": {
   "id": "131",
@@ -338,7 +518,13 @@
    "Augmente l'ATQ de 12%.",
    "Lorsque le porteur entre en combat ou utilise sa compétence, les DGT infligés par sa compétence et son ultime augmentent de 18%, cumulable jusqu'à 3 fois. Au début du tour du porteur ou après l'utilisation de l'ultime, supprime 1 cumul de cet effet."
   ],
-  "icon": "icon/relic/131.png"
+  "icon": "icon/relic/131.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/131_0.png",
+   "HAND": "icon/relic/131_1.png",
+   "BODY": "icon/relic/131_2.png",
+   "FOOT": "icon/relic/131_3.png"
+  }
  },
  "132": {
   "id": "132",
@@ -349,7 +535,13 @@
    "Augmente les PV max de 12%.",
    "Augmente de 28% les DGT critiques infligés par le porteur aux cibles ennemies avec une réduction de DÉF. Lorsque le porteur applique une réduction de DÉF à une cible ennemie, applique l'effet Comburant à tous les alliés pour une durée de 2 tours. Cet effet n'est pas cumulable. Les DGT infligés par les cibles alliées avec Comburant augmentent de 15%. Cet effet peut se déclencher à nouveau après une attaque du porteur."
   ],
-  "icon": "icon/relic/132.png"
+  "icon": "icon/relic/132.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/132_0.png",
+   "HAND": "icon/relic/132_1.png",
+   "BODY": "icon/relic/132_2.png",
+   "FOOT": "icon/relic/132_3.png"
+  }
  },
  "133": {
   "id": "133",
@@ -360,7 +552,13 @@
    "Augmente la VIT de 6%.",
    "Lorsque le porteur lance sa compétence ou son ultime sur une autre cible alliée, l'Allégresse de la cible de la capacité augmente de 16% pour une durée de 3 tours. Si le porteur bénéficie d'au moins 10 points de Banger absolu, augmente également les DGT critiques de toutes les cibles alliées de 12% pour une durée de 3 tours."
   ],
-  "icon": "icon/relic/133.png"
+  "icon": "icon/relic/133.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/133_0.png",
+   "HAND": "icon/relic/133_1.png",
+   "BODY": "icon/relic/133_2.png",
+   "FOOT": "icon/relic/133_3.png"
+  }
  },
  "134": {
   "id": "134",
@@ -371,7 +569,13 @@
    "Augmente les DGT critiques de 16%.",
    "Augmente les DGT infligés par l'ATQ normale du porteur de 36%. Lorsque le porteur lance une ATQ normale, son ATQ augmente de 20% pour une durée de 2 tours."
   ],
-  "icon": "icon/relic/134.png"
+  "icon": "icon/relic/134.png",
+  "pieceIcons": {
+   "HEAD": "icon/relic/134_0.png",
+   "HAND": "icon/relic/134_1.png",
+   "BODY": "icon/relic/134_2.png",
+   "FOOT": "icon/relic/134_3.png"
+  }
  },
  "301": {
   "id": "301",
@@ -381,7 +585,11 @@
   "desc": [
    "Augmente l'ATQ du porteur de 12%. Lorsque sa VIT est supérieure ou égale à 120, son ATQ augmente encore de 12%."
   ],
-  "icon": "icon/relic/301.png"
+  "icon": "icon/relic/301.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/301_0.png",
+   "OBJECT": "icon/relic/301_1.png"
+  }
  },
  "302": {
   "id": "302",
@@ -391,7 +599,11 @@
   "desc": [
    "Augmente les PV max du porteur de 12%. Lorsque sa VIT est supérieure ou égale à 120, l'ATQ de tous les alliés augmente de 8%."
   ],
-  "icon": "icon/relic/302.png"
+  "icon": "icon/relic/302.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/302_0.png",
+   "OBJECT": "icon/relic/302_1.png"
+  }
  },
  "303": {
   "id": "303",
@@ -401,7 +613,11 @@
   "desc": [
    "Augmente les chances d'appliquer des effets du porteur de 10%. D'autre part, son ATQ augmente d'un montant équivalent à 25% de ses chances d'appliquer des effets actuelles, jusqu'à une augmentation maximum de 25%."
   ],
-  "icon": "icon/relic/303.png"
+  "icon": "icon/relic/303.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/303_0.png",
+   "OBJECT": "icon/relic/303_1.png"
+  }
  },
  "304": {
   "id": "304",
@@ -411,7 +627,11 @@
   "desc": [
    "Augmente la DÉF du porteur de 15%. Lorsque ses chances d'appliquer des effets sont d'au moins 50%, il obtient 15% de DÉF supplémentaire."
   ],
-  "icon": "icon/relic/304.png"
+  "icon": "icon/relic/304.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/304_0.png",
+   "OBJECT": "icon/relic/304_1.png"
+  }
  },
  "305": {
   "id": "305",
@@ -421,7 +641,11 @@
   "desc": [
    "Augmente les DGT critiques du porteur de 16%. Lorsque les DGT critiques du porteur atteignent 120% ou plus, ses chances de coup critique augmentent de 60% dès l'entrée en combat et ce jusqu'à la fin de sa première attaque."
   ],
-  "icon": "icon/relic/305.png"
+  "icon": "icon/relic/305.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/305_0.png",
+   "OBJECT": "icon/relic/305_1.png"
+  }
  },
  "306": {
   "id": "306",
@@ -431,7 +655,11 @@
   "desc": [
    "Augmente les chances de coup critique du porteur de 8%. Lorsque ses chances de coup critique actuelles atteignent au moins 50%, les DGT infligés par son ultime et son ATQ de suivi augmentent de 15%."
   ],
-  "icon": "icon/relic/306.png"
+  "icon": "icon/relic/306.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/306_0.png",
+   "OBJECT": "icon/relic/306_1.png"
+  }
  },
  "307": {
   "id": "307",
@@ -441,7 +669,11 @@
   "desc": [
    "Augmente l'effet de Rupture du porteur de 16%. Lorsque sa VIT est supérieure ou égale à 145, son effet de Rupture augmente de 20% supplémentaires."
   ],
-  "icon": "icon/relic/307.png"
+  "icon": "icon/relic/307.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/307_0.png",
+   "OBJECT": "icon/relic/307_1.png"
+  }
  },
  "308": {
   "id": "308",
@@ -451,7 +683,11 @@
   "desc": [
    "Augmente le taux de régénération d'énergie du porteur de 5%. Lorsque sa VIT est supérieure ou égale à 120, son action est avancée de 40% dès l'entrée en combat."
   ],
-  "icon": "icon/relic/308.png"
+  "icon": "icon/relic/308.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/308_0.png",
+   "OBJECT": "icon/relic/308_1.png"
+  }
  },
  "309": {
   "id": "309",
@@ -461,7 +697,11 @@
   "desc": [
    "Augmente les chances de coup critique du porteur de 8%. Lorsque ses chances de coup critique atteignent 70% ou plus, les DGT infligés par son ATQ normale et sa compétence augmentent de 20%."
   ],
-  "icon": "icon/relic/309.png"
+  "icon": "icon/relic/309.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/309_0.png",
+   "OBJECT": "icon/relic/309_1.png"
+  }
  },
  "310": {
   "id": "310",
@@ -471,7 +711,11 @@
   "desc": [
    "Augmente la RÉS aux effets du porteur de 10%. Lorsque sa RÉS aux effets est supérieure ou égale à 30%, les DGT critiques de tous les alliés augmentent de 10%."
   ],
-  "icon": "icon/relic/310.png"
+  "icon": "icon/relic/310.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/310_0.png",
+   "OBJECT": "icon/relic/310_1.png"
+  }
  },
  "311": {
   "id": "311",
@@ -481,7 +725,11 @@
   "desc": [
    "Augmente l'ATQ du porteur de 12%. Lorsque sa VIT est supérieure ou égale à 135/160, le porteur inflige 12%/18% de DGT supplémentaires."
   ],
-  "icon": "icon/relic/311.png"
+  "icon": "icon/relic/311.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/311_0.png",
+   "OBJECT": "icon/relic/311_1.png"
+  }
  },
  "312": {
   "id": "312",
@@ -491,7 +739,11 @@
   "desc": [
    "Augmente le taux de régénération d'énergie du porteur de 5%. Augmente les DGT des alliés du même type que le porteur de 10%."
   ],
-  "icon": "icon/relic/312.png"
+  "icon": "icon/relic/312.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/312_0.png",
+   "OBJECT": "icon/relic/312_1.png"
+  }
  },
  "313": {
   "id": "313",
@@ -501,7 +753,11 @@
   "desc": [
    "Augmente les chances de coup critique du porteur de 4%. Les DGT critiques du porteur augmentent de 4%, jusqu'à un maximum de 10 fois, lorsque des cibles ennemies sont éliminées."
   ],
-  "icon": "icon/relic/313.png"
+  "icon": "icon/relic/313.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/313_0.png",
+   "OBJECT": "icon/relic/313_1.png"
+  }
  },
  "314": {
   "id": "314",
@@ -511,7 +767,11 @@
   "desc": [
    "Augmente l'ATQ du porteur de 12%. Si au moins un autre coéquipier suit la même Voie que le porteur en entrant en combat, les chances de coup critique du porteur augmentent de 12%."
   ],
-  "icon": "icon/relic/314.png"
+  "icon": "icon/relic/314.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/314_0.png",
+   "OBJECT": "icon/relic/314_1.png"
+  }
  },
  "315": {
   "id": "315",
@@ -521,7 +781,11 @@
   "desc": [
    "Lorsqu'un personnage allié utilise une ATQ de suivi, le porteur gagne 1 cumul de Mérite, cumulable jusqu'à 5 fois. Chaque cumul de Mérite augmente les DGT infligés par les ATQ de suivi du porteur de 5%. À 5 cumuls, les DGT critiques du porteur augmentent de 25%."
   ],
-  "icon": "icon/relic/315.png"
+  "icon": "icon/relic/315.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/315_0.png",
+   "OBJECT": "icon/relic/315_1.png"
+  }
  },
  "316": {
   "id": "316",
@@ -531,7 +795,11 @@
   "desc": [
    "Augmente la VIT du porteur de 6%. Lorsque le porteur touche une cible ennemie qui a une Faiblesse au feu, l'effet de Rupture du porteur augmente de 40% pendant 1 tour."
   ],
-  "icon": "icon/relic/316.png"
+  "icon": "icon/relic/316.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/316_0.png",
+   "OBJECT": "icon/relic/316_1.png"
+  }
  },
  "317": {
   "id": "317",
@@ -541,7 +809,11 @@
   "desc": [
    "Augmente le taux de régénération d'énergie du porteur de 5%. Augmente l'ATQ du premier personnage de la composition d'équipe de 12% si le porteur n'est pas le premier personnage de la composition d'équipe."
   ],
-  "icon": "icon/relic/317.png"
+  "icon": "icon/relic/317.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/317_0.png",
+   "OBJECT": "icon/relic/317_1.png"
+  }
  },
  "318": {
   "id": "318",
@@ -551,7 +823,11 @@
   "desc": [
    "Augmente les DGT critiques du porteur de 16%. Lorsqu'une cible invoquée par le porteur est sur le champ de bataille, augmente les DGT critiques de 32% supplémentaires."
   ],
-  "icon": "icon/relic/318.png"
+  "icon": "icon/relic/318.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/318_0.png",
+   "OBJECT": "icon/relic/318_1.png"
+  }
  },
  "319": {
   "id": "319",
@@ -561,7 +837,11 @@
   "desc": [
    "Augmente les PV max du porteur de 12%. Lorsque les PV max du porteur sont supérieurs ou égaux à 5000, les DGT critiques du porteur et de son mnémesprit augmentent de 28%."
   ],
-  "icon": "icon/relic/319.png"
+  "icon": "icon/relic/319.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/319_0.png",
+   "OBJECT": "icon/relic/319_1.png"
+  }
  },
  "320": {
   "id": "320",
@@ -571,7 +851,11 @@
   "desc": [
    "La VIT du porteur augmente de 6%. Lorsque la VIT du porteur est de 135/180 ou plus, les soins prodigués par le porteur et son mnémesprit augmentent de 12%/20%."
   ],
-  "icon": "icon/relic/320.png"
+  "icon": "icon/relic/320.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/320_0.png",
+   "OBJECT": "icon/relic/320_1.png"
+  }
  },
  "321": {
   "id": "321",
@@ -581,7 +865,11 @@
   "desc": [
    "Lorsque le nombre d'alliés sur le champ de bataille n'est pas égal 4, pour chaque allié en plus/en moins, les DGT infligés par le porteur et son mnémesprit augmentent de 9%/12%, cumulable jusqu'à 4/3 fois."
   ],
-  "icon": "icon/relic/321.png"
+  "icon": "icon/relic/321.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/321_0.png",
+   "OBJECT": "icon/relic/321_1.png"
+  }
  },
  "322": {
   "id": "322",
@@ -591,7 +879,11 @@
   "desc": [
    "Augmente l'ATQ du porteur de 12%. Lorsque l'ATQ du porteur est supérieure ou égale à 2400/3600, augmente les dégâts sur la durée infligés de 12%/24%."
   ],
-  "icon": "icon/relic/322.png"
+  "icon": "icon/relic/322.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/322_0.png",
+   "OBJECT": "icon/relic/322_1.png"
+  }
  },
  "323": {
   "id": "323",
@@ -601,7 +893,11 @@
   "desc": [
    "Augmente les chances de coup critique du porteur de 8%. Lorsque le mnémesprit du porteur est sur le champ de bataille, la VIT de tous les alliés augmente de 8%. Cet effet n'est pas cumulable."
   ],
-  "icon": "icon/relic/323.png"
+  "icon": "icon/relic/323.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/323_0.png",
+   "OBJECT": "icon/relic/323_1.png"
+  }
  },
  "324": {
   "id": "324",
@@ -611,7 +907,11 @@
   "desc": [
    "Augmente les DGT critiques du porteur de 16%. Lorsque 3 points de compétence ou plus sont consommés dans un même tour, les DGT critiques du porteur augmentent de 32% pendant 3 tours."
   ],
-  "icon": "icon/relic/324.png"
+  "icon": "icon/relic/324.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/324_0.png",
+   "OBJECT": "icon/relic/324_1.png"
+  }
  },
  "325": {
   "id": "325",
@@ -621,7 +921,11 @@
   "desc": [
    "Augmente l'Allégresse du porteur de 8%. Lorsque l'Allégresse atteint 40%/80% pour la première fois en combat, augmente les DGT critiques du porteur de 20%/32%."
   ],
-  "icon": "icon/relic/325.png"
+  "icon": "icon/relic/325.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/325_0.png",
+   "OBJECT": "icon/relic/325_1.png"
+  }
  },
  "326": {
   "id": "326",
@@ -631,7 +935,11 @@
   "desc": [
    "Lorsque le porteur utilise une ATQ de suivi, augmente son ATQ de 24% pendant 2 tours. Lorsqu'une cible ennemie est éliminée, augmente les DGT critiques de tous les alliés de 12% au cours du combat. Cet effet ne peut pas se cumuler."
   ],
-  "icon": "icon/relic/326.png"
+  "icon": "icon/relic/326.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/326_0.png",
+   "OBJECT": "icon/relic/326_1.png"
+  }
  },
  "327": {
   "id": "327",
@@ -641,7 +949,11 @@
   "desc": [
    "Augmente les chances de coup critique du porteur de 8%. Lors de l'entrée en combat, si le porteur et un autre coéquipier sont des personnages des Compagnons pionniers, augmente les DGT critiques du porteur de 32%."
   ],
-  "icon": "icon/relic/327.png"
+  "icon": "icon/relic/327.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/327_0.png",
+   "OBJECT": "icon/relic/327_1.png"
+  }
  },
  "328": {
   "id": "328",
@@ -651,7 +963,11 @@
   "desc": [
    "Au début d'un combat, si l'énergie max du porteur est supérieure ou égale à 200, augmente les DGT infligés par le porteur de 0.2% par point en excédent, jusqu'à un maximum de 32%."
   ],
-  "icon": "icon/relic/328.png"
+  "icon": "icon/relic/328.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/328_0.png",
+   "OBJECT": "icon/relic/328_1.png"
+  }
  },
  "329": {
   "id": "329",
@@ -661,7 +977,11 @@
   "desc": [
    "Augmente la VIT du porteur de 6%. Lorsque l'Allégresse du porteur est supérieure ou égale à 40%, son action avance immédiatement de 40% au début du combat."
   ],
-  "icon": "icon/relic/329.png"
+  "icon": "icon/relic/329.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/329_0.png",
+   "OBJECT": "icon/relic/329_1.png"
+  }
  },
  "330": {
   "id": "330",
@@ -671,6 +991,10 @@
   "desc": [
    "Augmente la VIT du porteur de 6%. Lorsque la VIT du porteur est supérieure ou égale à 145, augmente l'effet de Rupture de tous les alliés de 18% après l'entrée en combat. Cet effet ne peut pas être cumulé."
   ],
-  "icon": "icon/relic/330.png"
+  "icon": "icon/relic/330.png",
+  "pieceIcons": {
+   "NECK": "icon/relic/330_0.png",
+   "OBJECT": "icon/relic/330_1.png"
+  }
  }
 }

@@ -179,7 +179,7 @@ export function analyzeCharacter(
   // ---- Paliers bloquants ----
   for (const c of thresholds) {
     if (c.status === 'fail' && c.threshold.blocking) {
-      const msg = `Palier critique non atteint : ${formatThreshold(c)}${c.threshold.note ? ` — ${c.threshold.note}` : ''}`;
+      const msg = `Palier critique non atteint : ${formatThreshold(c)}${c.threshold.note ? ` (${c.threshold.note})` : ''}`;
       alerts.push(msg);
       todo.push({ priority: 1, kind: 'alert', message: msg });
     }

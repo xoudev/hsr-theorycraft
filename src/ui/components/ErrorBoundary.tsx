@@ -24,7 +24,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, State> {
     if (this.state.message === null) return this.props.children;
     return (
       <div role="alert" className="mx-auto mt-24 max-w-lg rounded-md border border-line bg-surface p-6">
-        <h1 className="text-base font-semibold text-garbage">Affichage interrompu</h1>
+        <h1 className="text-base font-semibold text-garbage-ink">Affichage interrompu</h1>
         <p className="mt-2 text-ink-muted">{this.state.message}</p>
         <button type="button" className="mt-4 rounded-sm border border-line px-3 py-1.5 hover:border-line-strong" onClick={() => this.setState({ message: null })}>
           Réessayer

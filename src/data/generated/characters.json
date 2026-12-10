@@ -7,7 +7,8 @@
   "rarity": 4,
   "path": "Knight",
   "element": "Ice",
-  "icon": "icon/character/1001.png"
+  "icon": "icon/character/1001.png",
+  "preview": "image/character_preview/1001.png"
  },
  "1002": {
   "id": "1002",
@@ -17,7 +18,8 @@
   "rarity": 4,
   "path": "Rogue",
   "element": "Wind",
-  "icon": "icon/character/1002.png"
+  "icon": "icon/character/1002.png",
+  "preview": "image/character_preview/1002.png"
  },
  "1003": {
   "id": "1003",
@@ -27,7 +29,8 @@
   "rarity": 5,
   "path": "Mage",
   "element": "Fire",
-  "icon": "icon/character/1003.png"
+  "icon": "icon/character/1003.png",
+  "preview": "image/character_preview/1003.png"
  },
  "1004": {
   "id": "1004",
@@ -37,7 +40,8 @@
   "rarity": 5,
   "path": "Warlock",
   "element": "Imaginary",
-  "icon": "icon/character/1004.png"
+  "icon": "icon/character/1004.png",
+  "preview": "image/character_preview/1004.png"
  },
  "1005": {
   "id": "1005",
@@ -47,7 +51,8 @@
   "rarity": 5,
   "path": "Warlock",
   "element": "Thunder",
-  "icon": "icon/character/1005.png"
+  "icon": "icon/character/1005.png",
+  "preview": "image/character_preview/1005.png"
  },
  "1006": {
   "id": "1006",
@@ -57,7 +62,8 @@
   "rarity": 5,
   "path": "Warlock",
   "element": "Quantum",
-  "icon": "icon/character/1006.png"
+  "icon": "icon/character/1006.png",
+  "preview": "image/character_preview/1006.png"
  },
  "1008": {
   "id": "1008",
@@ -67,7 +73,8 @@
   "rarity": 4,
   "path": "Warrior",
   "element": "Thunder",
-  "icon": "icon/character/1008.png"
+  "icon": "icon/character/1008.png",
+  "preview": "image/character_preview/1008.png"
  },
  "1009": {
   "id": "1009",
@@ -77,7 +84,8 @@
   "rarity": 4,
   "path": "Shaman",
   "element": "Fire",
-  "icon": "icon/character/1009.png"
+  "icon": "icon/character/1009.png",
+  "preview": "image/character_preview/1009.png"
  },
  "1013": {
   "id": "1013",
@@ -87,7 +95,8 @@
   "rarity": 4,
   "path": "Mage",
   "element": "Ice",
-  "icon": "icon/character/1013.png"
+  "icon": "icon/character/1013.png",
+  "preview": "image/character_preview/1013.png"
  },
  "1014": {
   "id": "1014",
@@ -97,7 +106,8 @@
   "rarity": 5,
   "path": "Warrior",
   "element": "Wind",
-  "icon": "icon/character/1014.png"
+  "icon": "icon/character/1014.png",
+  "preview": "image/character_preview/1014.png"
  },
  "1015": {
   "id": "1015",
@@ -107,7 +117,8 @@
   "rarity": 5,
   "path": "Rogue",
   "element": "Quantum",
-  "icon": "icon/character/1015.png"
+  "icon": "icon/character/1015.png",
+  "preview": "image/character_preview/1015.png"
  },
  "1101": {
   "id": "1101",
@@ -117,7 +128,8 @@
   "rarity": 5,
   "path": "Shaman",
   "element": "Wind",
-  "icon": "icon/character/1101.png"
+  "icon": "icon/character/1101.png",
+  "preview": "image/character_preview/1101.png"
  },
  "1102": {
   "id": "1102",
@@ -127,7 +139,8 @@
   "rarity": 5,
   "path": "Rogue",
   "element": "Quantum",
-  "icon": "icon/character/1102.png"
+  "icon": "icon/character/1102.png",
+  "preview": "image/character_preview/1102.png"
  },
  "1103": {
   "id": "1103",
@@ -137,7 +150,8 @@
   "rarity": 4,
   "path": "Mage",
   "element": "Thunder",
-  "icon": "icon/character/1103.png"
+  "icon": "icon/character/1103.png",
+  "preview": "image/character_preview/1103.png"
  },
  "1104": {
   "id": "1104",
@@ -147,7 +161,8 @@
   "rarity": 5,
   "path": "Knight",
   "element": "Ice",
-  "icon": "icon/character/1104.png"
+  "icon": "icon/character/1104.png",
+  "preview": "image/character_preview/1104.png"
  },
  "1105": {
   "id": "1105",
@@ -157,7 +172,8 @@
   "rarity": 4,
   "path": "Priest",
   "element": "Physical",
-  "icon": "icon/character/1105.png"
+  "icon": "icon/character/1105.png",
+  "preview": "image/character_preview/1105.png"
  },
  "1106": {
   "id": "1106",
@@ -167,7 +183,8 @@
   "rarity": 4,
   "path": "Warlock",
   "element": "Ice",
-  "icon": "icon/character/1106.png"
+  "icon": "icon/character/1106.png",
+  "preview": "image/character_preview/1106.png"
  },
  "1107": {
   "id": "1107",
@@ -177,7 +194,8 @@
   "rarity": 5,
   "path": "Warrior",
   "element": "Physical",
-  "icon": "icon/character/1107.png"
+  "icon": "icon/character/1107.png",
+  "preview": "image/character_preview/1107.png"
  },
  "1108": {
   "id": "1108",
@@ -187,7 +205,8 @@
   "rarity": 4,
   "path": "Warlock",
   "element": "Wind",
-  "icon": "icon/character/1108.png"
+  "icon": "icon/character/1108.png",
+  "preview": "image/character_preview/1108.png"
  },
  "1109": {
   "id": "1109",
@@ -197,7 +216,8 @@
   "rarity": 4,
   "path": "Warrior",
   "element": "Fire",
-  "icon": "icon/character/1109.png"
+  "icon": "icon/character/1109.png",
+  "preview": "image/character_preview/1109.png"
  },
  "1110": {
   "id": "1110",
@@ -207,7 +227,8 @@
   "rarity": 4,
   "path": "Priest",
   "element": "Quantum",
-  "icon": "icon/character/1110.png"
+  "icon": "icon/character/1110.png",
+  "preview": "image/character_preview/1110.png"
  },
  "1111": {
   "id": "1111",
@@ -217,7 +238,8 @@
   "rarity": 4,
   "path": "Warlock",
   "element": "Physical",
-  "icon": "icon/character/1111.png"
+  "icon": "icon/character/1111.png",
+  "preview": "image/character_preview/1111.png"
  },
  "1112": {
   "id": "1112",
@@ -227,7 +249,8 @@
   "rarity": 5,
   "path": "Rogue",
   "element": "Fire",
-  "icon": "icon/character/1112.png"
+  "icon": "icon/character/1112.png",
+  "preview": "image/character_preview/1112.png"
  },
  "1201": {
   "id": "1201",
@@ -237,7 +260,8 @@
   "rarity": 4,
   "path": "Mage",
   "element": "Quantum",
-  "icon": "icon/character/1201.png"
+  "icon": "icon/character/1201.png",
+  "preview": "image/character_preview/1201.png"
  },
  "1202": {
   "id": "1202",
@@ -247,7 +271,8 @@
   "rarity": 4,
   "path": "Shaman",
   "element": "Thunder",
-  "icon": "icon/character/1202.png"
+  "icon": "icon/character/1202.png",
+  "preview": "image/character_preview/1202.png"
  },
  "1203": {
   "id": "1203",
@@ -257,7 +282,8 @@
   "rarity": 5,
   "path": "Priest",
   "element": "Imaginary",
-  "icon": "icon/character/1203.png"
+  "icon": "icon/character/1203.png",
+  "preview": "image/character_preview/1203.png"
  },
  "1204": {
   "id": "1204",
@@ -267,7 +293,8 @@
   "rarity": 5,
   "path": "Mage",
   "element": "Thunder",
-  "icon": "icon/character/1204.png"
+  "icon": "icon/character/1204.png",
+  "preview": "image/character_preview/1204.png"
  },
  "1205": {
   "id": "1205",
@@ -277,7 +304,8 @@
   "rarity": 5,
   "path": "Warrior",
   "element": "Wind",
-  "icon": "icon/character/1205.png"
+  "icon": "icon/character/1205.png",
+  "preview": "image/character_preview/1205.png"
  },
  "1206": {
   "id": "1206",
@@ -287,7 +315,8 @@
   "rarity": 4,
   "path": "Rogue",
   "element": "Physical",
-  "icon": "icon/character/1206.png"
+  "icon": "icon/character/1206.png",
+  "preview": "image/character_preview/1206.png"
  },
  "1207": {
   "id": "1207",
@@ -297,7 +326,8 @@
   "rarity": 4,
   "path": "Shaman",
   "element": "Imaginary",
-  "icon": "icon/character/1207.png"
+  "icon": "icon/character/1207.png",
+  "preview": "image/character_preview/1207.png"
  },
  "1208": {
   "id": "1208",
@@ -307,7 +337,8 @@
   "rarity": 5,
   "path": "Knight",
   "element": "Quantum",
-  "icon": "icon/character/1208.png"
+  "icon": "icon/character/1208.png",
+  "preview": "image/character_preview/1208.png"
  },
  "1209": {
   "id": "1209",
@@ -317,7 +348,8 @@
   "rarity": 5,
   "path": "Rogue",
   "element": "Ice",
-  "icon": "icon/character/1209.png"
+  "icon": "icon/character/1209.png",
+  "preview": "image/character_preview/1209.png"
  },
  "1210": {
   "id": "1210",
@@ -327,7 +359,8 @@
   "rarity": 4,
   "path": "Warlock",
   "element": "Fire",
-  "icon": "icon/character/1210.png"
+  "icon": "icon/character/1210.png",
+  "preview": "image/character_preview/1210.png"
  },
  "1211": {
   "id": "1211",
@@ -337,7 +370,8 @@
   "rarity": 5,
   "path": "Priest",
   "element": "Thunder",
-  "icon": "icon/character/1211.png"
+  "icon": "icon/character/1211.png",
+  "preview": "image/character_preview/1211.png"
  },
  "1212": {
   "id": "1212",
@@ -347,7 +381,8 @@
   "rarity": 5,
   "path": "Warrior",
   "element": "Ice",
-  "icon": "icon/character/1212.png"
+  "icon": "icon/character/1212.png",
+  "preview": "image/character_preview/1212.png"
  },
  "1213": {
   "id": "1213",
@@ -357,7 +392,8 @@
   "rarity": 5,
   "path": "Warrior",
   "element": "Imaginary",
-  "icon": "icon/character/1213.png"
+  "icon": "icon/character/1213.png",
+  "preview": "image/character_preview/1213.png"
  },
  "1214": {
   "id": "1214",
@@ -367,7 +403,8 @@
   "rarity": 4,
   "path": "Warrior",
   "element": "Quantum",
-  "icon": "icon/character/1214.png"
+  "icon": "icon/character/1214.png",
+  "preview": "image/character_preview/1214.png"
  },
  "1215": {
   "id": "1215",
@@ -377,7 +414,8 @@
   "rarity": 4,
   "path": "Shaman",
   "element": "Physical",
-  "icon": "icon/character/1215.png"
+  "icon": "icon/character/1215.png",
+  "preview": "image/character_preview/1215.png"
  },
  "1217": {
   "id": "1217",
@@ -387,7 +425,8 @@
   "rarity": 5,
   "path": "Priest",
   "element": "Wind",
-  "icon": "icon/character/1217.png"
+  "icon": "icon/character/1217.png",
+  "preview": "image/character_preview/1217.png"
  },
  "1218": {
   "id": "1218",
@@ -397,7 +436,8 @@
   "rarity": 5,
   "path": "Warlock",
   "element": "Fire",
-  "icon": "icon/character/1218.png"
+  "icon": "icon/character/1218.png",
+  "preview": "image/character_preview/1218.png"
  },
  "1220": {
   "id": "1220",
@@ -407,7 +447,8 @@
   "rarity": 5,
   "path": "Rogue",
   "element": "Wind",
-  "icon": "icon/character/1220.png"
+  "icon": "icon/character/1220.png",
+  "preview": "image/character_preview/1220.png"
  },
  "1221": {
   "id": "1221",
@@ -417,7 +458,8 @@
   "rarity": 5,
   "path": "Warrior",
   "element": "Physical",
-  "icon": "icon/character/1221.png"
+  "icon": "icon/character/1221.png",
+  "preview": "image/character_preview/1221.png"
  },
  "1222": {
   "id": "1222",
@@ -427,7 +469,8 @@
   "rarity": 5,
   "path": "Priest",
   "element": "Fire",
-  "icon": "icon/character/1222.png"
+  "icon": "icon/character/1222.png",
+  "preview": "image/character_preview/1222.png"
  },
  "1223": {
   "id": "1223",
@@ -437,7 +480,8 @@
   "rarity": 4,
   "path": "Rogue",
   "element": "Thunder",
-  "icon": "icon/character/1223.png"
+  "icon": "icon/character/1223.png",
+  "preview": "image/character_preview/1223.png"
  },
  "1224": {
   "id": "1224",
@@ -447,7 +491,8 @@
   "rarity": 4,
   "path": "Rogue",
   "element": "Imaginary",
-  "icon": "icon/character/1224.png"
+  "icon": "icon/character/1224.png",
+  "preview": "image/character_preview/1224.png"
  },
  "1225": {
   "id": "1225",
@@ -457,7 +502,8 @@
   "rarity": 5,
   "path": "Warlock",
   "element": "Fire",
-  "icon": "icon/character/1225.png"
+  "icon": "icon/character/1225.png",
+  "preview": "image/character_preview/1225.png"
  },
  "1301": {
   "id": "1301",
@@ -467,7 +513,8 @@
   "rarity": 4,
   "path": "Priest",
   "element": "Fire",
-  "icon": "icon/character/1301.png"
+  "icon": "icon/character/1301.png",
+  "preview": "image/character_preview/1301.png"
  },
  "1302": {
   "id": "1302",
@@ -477,7 +524,8 @@
   "rarity": 5,
   "path": "Mage",
   "element": "Physical",
-  "icon": "icon/character/1302.png"
+  "icon": "icon/character/1302.png",
+  "preview": "image/character_preview/1302.png"
  },
  "1303": {
   "id": "1303",
@@ -487,7 +535,8 @@
   "rarity": 5,
   "path": "Shaman",
   "element": "Ice",
-  "icon": "icon/character/1303.png"
+  "icon": "icon/character/1303.png",
+  "preview": "image/character_preview/1303.png"
  },
  "1304": {
   "id": "1304",
@@ -497,7 +546,8 @@
   "rarity": 5,
   "path": "Knight",
   "element": "Imaginary",
-  "icon": "icon/character/1304.png"
+  "icon": "icon/character/1304.png",
+  "preview": "image/character_preview/1304.png"
  },
  "1305": {
   "id": "1305",
@@ -507,7 +557,8 @@
   "rarity": 5,
   "path": "Rogue",
   "element": "Imaginary",
-  "icon": "icon/character/1305.png"
+  "icon": "icon/character/1305.png",
+  "preview": "image/character_preview/1305.png"
  },
  "1306": {
   "id": "1306",
@@ -517,7 +568,8 @@
   "rarity": 5,
   "path": "Shaman",
   "element": "Quantum",
-  "icon": "icon/character/1306.png"
+  "icon": "icon/character/1306.png",
+  "preview": "image/character_preview/1306.png"
  },
  "1307": {
   "id": "1307",
@@ -527,7 +579,8 @@
   "rarity": 5,
   "path": "Warlock",
   "element": "Wind",
-  "icon": "icon/character/1307.png"
+  "icon": "icon/character/1307.png",
+  "preview": "image/character_preview/1307.png"
  },
  "1308": {
   "id": "1308",
@@ -537,7 +590,8 @@
   "rarity": 5,
   "path": "Warlock",
   "element": "Thunder",
-  "icon": "icon/character/1308.png"
+  "icon": "icon/character/1308.png",
+  "preview": "image/character_preview/1308.png"
  },
  "1309": {
   "id": "1309",
@@ -547,7 +601,8 @@
   "rarity": 5,
   "path": "Shaman",
   "element": "Physical",
-  "icon": "icon/character/1309.png"
+  "icon": "icon/character/1309.png",
+  "preview": "image/character_preview/1309.png"
  },
  "1310": {
   "id": "1310",
@@ -557,7 +612,8 @@
   "rarity": 5,
   "path": "Warrior",
   "element": "Fire",
-  "icon": "icon/character/1310.png"
+  "icon": "icon/character/1310.png",
+  "preview": "image/character_preview/1310.png"
  },
  "1312": {
   "id": "1312",
@@ -567,7 +623,8 @@
   "rarity": 4,
   "path": "Warrior",
   "element": "Ice",
-  "icon": "icon/character/1312.png"
+  "icon": "icon/character/1312.png",
+  "preview": "image/character_preview/1312.png"
  },
  "1313": {
   "id": "1313",
@@ -577,7 +634,8 @@
   "rarity": 5,
   "path": "Shaman",
   "element": "Imaginary",
-  "icon": "icon/character/1313.png"
+  "icon": "icon/character/1313.png",
+  "preview": "image/character_preview/1313.png"
  },
  "1314": {
   "id": "1314",
@@ -587,7 +645,8 @@
   "rarity": 5,
   "path": "Mage",
   "element": "Quantum",
-  "icon": "icon/character/1314.png"
+  "icon": "icon/character/1314.png",
+  "preview": "image/character_preview/1314.png"
  },
  "1315": {
   "id": "1315",
@@ -597,7 +656,8 @@
   "rarity": 5,
   "path": "Rogue",
   "element": "Physical",
-  "icon": "icon/character/1315.png"
+  "icon": "icon/character/1315.png",
+  "preview": "image/character_preview/1315.png"
  },
  "1317": {
   "id": "1317",
@@ -607,7 +667,8 @@
   "rarity": 5,
   "path": "Mage",
   "element": "Imaginary",
-  "icon": "icon/character/1317.png"
+  "icon": "icon/character/1317.png",
+  "preview": "image/character_preview/1317.png"
  },
  "1321": {
   "id": "1321",
@@ -617,7 +678,8 @@
   "rarity": 5,
   "path": "Warlock",
   "element": "Fire",
-  "icon": "icon/character/1321.png"
+  "icon": "icon/character/1321.png",
+  "preview": "image/character_preview/1321.png"
  },
  "1401": {
   "id": "1401",
@@ -627,7 +689,8 @@
   "rarity": 5,
   "path": "Mage",
   "element": "Ice",
-  "icon": "icon/character/1401.png"
+  "icon": "icon/character/1401.png",
+  "preview": "image/character_preview/1401.png"
  },
  "1402": {
   "id": "1402",
@@ -637,7 +700,8 @@
   "rarity": 5,
   "path": "Memory",
   "element": "Thunder",
-  "icon": "icon/character/1402.png"
+  "icon": "icon/character/1402.png",
+  "preview": "image/character_preview/1402.png"
  },
  "1403": {
   "id": "1403",
@@ -647,7 +711,8 @@
   "rarity": 5,
   "path": "Shaman",
   "element": "Quantum",
-  "icon": "icon/character/1403.png"
+  "icon": "icon/character/1403.png",
+  "preview": "image/character_preview/1403.png"
  },
  "1404": {
   "id": "1404",
@@ -657,7 +722,8 @@
   "rarity": 5,
   "path": "Warrior",
   "element": "Imaginary",
-  "icon": "icon/character/1404.png"
+  "icon": "icon/character/1404.png",
+  "preview": "image/character_preview/1404.png"
  },
  "1405": {
   "id": "1405",
@@ -667,7 +733,8 @@
   "rarity": 5,
   "path": "Mage",
   "element": "Wind",
-  "icon": "icon/character/1405.png"
+  "icon": "icon/character/1405.png",
+  "preview": "image/character_preview/1405.png"
  },
  "1406": {
   "id": "1406",
@@ -677,7 +744,8 @@
   "rarity": 5,
   "path": "Warlock",
   "element": "Quantum",
-  "icon": "icon/character/1406.png"
+  "icon": "icon/character/1406.png",
+  "preview": "image/character_preview/1406.png"
  },
  "1407": {
   "id": "1407",
@@ -687,7 +755,8 @@
   "rarity": 5,
   "path": "Memory",
   "element": "Quantum",
-  "icon": "icon/character/1407.png"
+  "icon": "icon/character/1407.png",
+  "preview": "image/character_preview/1407.png"
  },
  "1408": {
   "id": "1408",
@@ -697,7 +766,8 @@
   "rarity": 5,
   "path": "Warrior",
   "element": "Physical",
-  "icon": "icon/character/1408.png"
+  "icon": "icon/character/1408.png",
+  "preview": "image/character_preview/1408.png"
  },
  "1409": {
   "id": "1409",
@@ -707,7 +777,8 @@
   "rarity": 5,
   "path": "Memory",
   "element": "Wind",
-  "icon": "icon/character/1409.png"
+  "icon": "icon/character/1409.png",
+  "preview": "image/character_preview/1409.png"
  },
  "1410": {
   "id": "1410",
@@ -717,7 +788,8 @@
   "rarity": 5,
   "path": "Warlock",
   "element": "Physical",
-  "icon": "icon/character/1410.png"
+  "icon": "icon/character/1410.png",
+  "preview": "image/character_preview/1410.png"
  },
  "1412": {
   "id": "1412",
@@ -727,7 +799,8 @@
   "rarity": 5,
   "path": "Shaman",
   "element": "Wind",
-  "icon": "icon/character/1412.png"
+  "icon": "icon/character/1412.png",
+  "preview": "image/character_preview/1412.png"
  },
  "1413": {
   "id": "1413",
@@ -737,7 +810,8 @@
   "rarity": 5,
   "path": "Memory",
   "element": "Ice",
-  "icon": "icon/character/1413.png"
+  "icon": "icon/character/1413.png",
+  "preview": "image/character_preview/1413.png"
  },
  "1414": {
   "id": "1414",
@@ -747,7 +821,8 @@
   "rarity": 5,
   "path": "Knight",
   "element": "Physical",
-  "icon": "icon/character/1414.png"
+  "icon": "icon/character/1414.png",
+  "preview": "image/character_preview/1414.png"
  },
  "1415": {
   "id": "1415",
@@ -757,7 +832,8 @@
   "rarity": 5,
   "path": "Memory",
   "element": "Ice",
-  "icon": "icon/character/1415.png"
+  "icon": "icon/character/1415.png",
+  "preview": "image/character_preview/1415.png"
  },
  "1501": {
   "id": "1501",
@@ -767,7 +843,8 @@
   "rarity": 5,
   "path": "Elation",
   "element": "Fire",
-  "icon": "icon/character/1501.png"
+  "icon": "icon/character/1501.png",
+  "preview": "image/character_preview/1501.png"
  },
  "1502": {
   "id": "1502",
@@ -777,7 +854,8 @@
   "rarity": 5,
   "path": "Elation",
   "element": "Physical",
-  "icon": "icon/character/1502.png"
+  "icon": "icon/character/1502.png",
+  "preview": "image/character_preview/1502.png"
  },
  "1503": {
   "id": "1503",
@@ -787,7 +865,8 @@
   "rarity": 5,
   "path": "Elation",
   "element": "Ice",
-  "icon": "icon/character/1503.png"
+  "icon": "icon/character/1503.png",
+  "preview": "image/character_preview/1503.png"
  },
  "1504": {
   "id": "1504",
@@ -797,7 +876,8 @@
   "rarity": 5,
   "path": "Rogue",
   "element": "Thunder",
-  "icon": "icon/character/1504.png"
+  "icon": "icon/character/1504.png",
+  "preview": "image/character_preview/1504.png"
  },
  "1505": {
   "id": "1505",
@@ -807,7 +887,8 @@
   "rarity": 5,
   "path": "Elation",
   "element": "Physical",
-  "icon": "icon/character/1505.png"
+  "icon": "icon/character/1505.png",
+  "preview": "image/character_preview/1505.png"
  },
  "1506": {
   "id": "1506",
@@ -817,7 +898,8 @@
   "rarity": 5,
   "path": "Elation",
   "element": "Imaginary",
-  "icon": "icon/character/1506.png"
+  "icon": "icon/character/1506.png",
+  "preview": "image/character_preview/1506.png"
  },
  "1507": {
   "id": "1507",
@@ -827,7 +909,8 @@
   "rarity": 5,
   "path": "Warlock",
   "element": "Fire",
-  "icon": "icon/character/1507.png"
+  "icon": "icon/character/1507.png",
+  "preview": "image/character_preview/1507.png"
  },
  "1508": {
   "id": "1508",
@@ -837,7 +920,8 @@
   "rarity": 5,
   "path": "Mage",
   "element": "Quantum",
-  "icon": "icon/character/1508.png"
+  "icon": "icon/character/1508.png",
+  "preview": "image/character_preview/1508.png"
  },
  "1509": {
   "id": "1509",
@@ -847,7 +931,8 @@
   "rarity": 5,
   "path": "Warrior",
   "element": "Thunder",
-  "icon": "icon/character/1509.png"
+  "icon": "icon/character/1509.png",
+  "preview": "image/character_preview/1509.png"
  },
  "1510": {
   "id": "1510",
@@ -857,7 +942,8 @@
   "rarity": 5,
   "path": "Mage",
   "element": "Fire",
-  "icon": "icon/character/1510.png"
+  "icon": "icon/character/1510.png",
+  "preview": "image/character_preview/1510.png"
  },
  "1511": {
   "id": "1511",
@@ -867,7 +953,8 @@
   "rarity": 5,
   "path": "Elation",
   "element": "Quantum",
-  "icon": "icon/character/1511.png"
+  "icon": "icon/character/1511.png",
+  "preview": "image/character_preview/1511.png"
  },
  "1512": {
   "id": "1512",
@@ -877,7 +964,8 @@
   "rarity": 5,
   "path": "Memory",
   "element": "Wind",
-  "icon": "icon/character/1512.png"
+  "icon": "icon/character/1512.png",
+  "preview": "image/character_preview/1512.png"
  },
  "1513": {
   "id": "1513",
@@ -887,7 +975,8 @@
   "rarity": 5,
   "path": "Elation",
   "element": "Quantum",
-  "icon": "icon/character/1513.png"
+  "icon": "icon/character/1513.png",
+  "preview": "image/character_preview/1513.png"
  },
  "8001": {
   "id": "8001",
@@ -897,7 +986,8 @@
   "rarity": 5,
   "path": "Warrior",
   "element": "Physical",
-  "icon": "icon/character/8001.png"
+  "icon": "icon/character/8001.png",
+  "preview": "image/character_preview/8001.png"
  },
  "8002": {
   "id": "8002",
@@ -907,7 +997,8 @@
   "rarity": 5,
   "path": "Warrior",
   "element": "Physical",
-  "icon": "icon/character/8002.png"
+  "icon": "icon/character/8002.png",
+  "preview": "image/character_preview/8002.png"
  },
  "8003": {
   "id": "8003",
@@ -917,7 +1008,8 @@
   "rarity": 5,
   "path": "Knight",
   "element": "Fire",
-  "icon": "icon/character/8003.png"
+  "icon": "icon/character/8003.png",
+  "preview": "image/character_preview/8003.png"
  },
  "8004": {
   "id": "8004",
@@ -927,7 +1019,8 @@
   "rarity": 5,
   "path": "Knight",
   "element": "Fire",
-  "icon": "icon/character/8004.png"
+  "icon": "icon/character/8004.png",
+  "preview": "image/character_preview/8004.png"
  },
  "8005": {
   "id": "8005",
@@ -937,7 +1030,8 @@
   "rarity": 5,
   "path": "Shaman",
   "element": "Imaginary",
-  "icon": "icon/character/8005.png"
+  "icon": "icon/character/8005.png",
+  "preview": "image/character_preview/8005.png"
  },
  "8006": {
   "id": "8006",
@@ -947,7 +1041,8 @@
   "rarity": 5,
   "path": "Shaman",
   "element": "Imaginary",
-  "icon": "icon/character/8006.png"
+  "icon": "icon/character/8006.png",
+  "preview": "image/character_preview/8006.png"
  },
  "8007": {
   "id": "8007",
@@ -957,7 +1052,8 @@
   "rarity": 5,
   "path": "Memory",
   "element": "Ice",
-  "icon": "icon/character/8007.png"
+  "icon": "icon/character/8007.png",
+  "preview": "image/character_preview/8007.png"
  },
  "8008": {
   "id": "8008",
@@ -967,7 +1063,8 @@
   "rarity": 5,
   "path": "Memory",
   "element": "Ice",
-  "icon": "icon/character/8008.png"
+  "icon": "icon/character/8008.png",
+  "preview": "image/character_preview/8008.png"
  },
  "8009": {
   "id": "8009",
@@ -977,7 +1074,8 @@
   "rarity": 5,
   "path": "Elation",
   "element": "Thunder",
-  "icon": "icon/character/8009.png"
+  "icon": "icon/character/8009.png",
+  "preview": "image/character_preview/8009.png"
  },
  "8010": {
   "id": "8010",
@@ -987,6 +1085,7 @@
   "rarity": 5,
   "path": "Elation",
   "element": "Thunder",
-  "icon": "icon/character/8010.png"
+  "icon": "icon/character/8010.png",
+  "preview": "image/character_preview/8010.png"
  }
 }

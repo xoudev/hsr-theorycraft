@@ -12,6 +12,7 @@ import { useAccount } from '../../store/AccountStore';
 import { shortStat } from '../format';
 import { SLOT_LABEL_FR } from '../../domain/stats';
 import { Button, Label, Num, cx } from './primitives';
+import { useToast } from '../toast';
 
 const STEPS = [0, 0.25, 0.5, 0.75, 1] as const;
 const EDITABLE_SUBSTATS = SUBSTAT_KEYS.filter((k) => !FLAT_TO_PERCENT[k]);
@@ -19,6 +20,7 @@ const snap = (w: number) => STEPS.reduce((best, s) => (Math.abs(s - w) < Math.ab
 
 export function BuildEditor({ build, onClose }: { build: ResolvedBuild; onClose: () => void }) {
   const { state, dispatch } = useAccount();
+  const toast = useToast();
   const existing = state.customBuilds[build.profileId];
   const [weights, setWeights] = useState<Record<SubstatKey, number>>(() => ({ ...build.weights }));
   const [mainStats, setMainStats] = useState<Record<VariableSlot, RelicStatKey[]>>(
@@ -48,7 +50,9 @@ export function BuildEditor({ build, onClose }: { build: ResolvedBuild; onClose:
       setError(`Critère invalide (${i?.path.join('.') ?? ''}) : ${i?.message ?? ''}`);
       return;
     }
+    const previous = state.customBuilds[build.profileId];
     dispatch({ type: 'setCustomBuild', profileId: build.profileId, override: r.data as CustomBuildOverride });
+    toast({ message: 'Critères CUSTOM enregistrés.', tone: 'success', undo: () => dispatch({ type: 'setCustomBuild', profileId: build.profileId, override: previous }) });
     onClose();
   };
 
@@ -195,7 +199,7 @@ export function BuildEditor({ build, onClose }: { build: ResolvedBuild; onClose:
       </section>
 
       {error && (
-        <p role="alert" className="text-garbage">
+        <p role="alert" className="text-garbage-ink">
           {error}
         </p>
       )}
@@ -208,7 +212,9 @@ export function BuildEditor({ build, onClose }: { build: ResolvedBuild; onClose:
           <Button
             variant="danger"
             onClick={() => {
+              const previous = state.customBuilds[build.profileId];
               dispatch({ type: 'setCustomBuild', profileId: build.profileId, override: undefined });
+              toast({ message: 'Critères CUSTOM supprimés.', undo: () => dispatch({ type: 'setCustomBuild', profileId: build.profileId, override: previous }) });
               onClose();
             }}
           >

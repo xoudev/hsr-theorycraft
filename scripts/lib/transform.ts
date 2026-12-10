@@ -9,6 +9,7 @@
  */
 import { z } from 'zod';
 import {
+  AssetPath,
   GenCharacter,
   GenLightCone,
   GenRelicSet,
@@ -28,8 +29,9 @@ const RawCharacter = z.looseObject({
   path: z.string(),
   element: z.string(),
   icon: z.string(),
+  preview: z.string().optional(),
 });
-const RawLightCone = z.looseObject({ id: z.string(), name: z.string(), rarity: z.number(), path: z.string(), icon: z.string() });
+const RawLightCone = z.looseObject({ id: z.string(), name: z.string(), rarity: z.number(), path: z.string(), icon: z.string(), preview: z.string().optional() });
 const RawRelicSet = z.looseObject({ id: z.string(), name: z.string(), desc: z.array(z.string()), icon: z.string() });
 const RawRelic = z.looseObject({
   id: z.string(),
@@ -38,12 +40,18 @@ const RawRelic = z.looseObject({
   type: z.string(),
   main_affix_id: z.string(),
   sub_affix_id: z.string(),
+  icon: z.string().optional(),
 });
 const RawAffix = z.looseObject({ property: z.string(), base: z.number(), step: z.number(), step_num: z.number().optional() });
 const RawAffixGroup = z.looseObject({ id: z.string(), affixes: z.record(z.string(), RawAffix) });
-const RawPath = z.looseObject({ id: z.string(), name: z.string() });
-const RawElement = z.looseObject({ id: z.string(), name: z.string(), color: z.string() });
-const RawProperty = z.looseObject({ type: z.string(), name: z.string() });
+const RawPath = z.looseObject({ id: z.string(), name: z.string(), icon: z.string().optional() });
+const RawElement = z.looseObject({ id: z.string(), name: z.string(), color: z.string(), icon: z.string().optional() });
+const RawProperty = z.looseObject({ type: z.string(), name: z.string(), icon: z.string().optional() });
+
+/** Ne garde un chemin d'image que s'il respecte le format d'asset attendu (sinon : pas d'image, pas d'échec). */
+function safeAsset(p: string | undefined): string | undefined {
+  return p !== undefined && AssetPath.safeParse(p).success ? p : undefined;
+}
 
 export interface RawSources {
   charactersFr: unknown;
@@ -114,6 +122,7 @@ export function buildGeneratedData(raw: RawSources, requiredCharacterIds: readon
       path: c.path,
       element: c.element,
       icon: c.icon,
+      preview: safeAsset(c.preview),
     };
     const r = GenCharacter.safeParse(candidate);
     if (r.success) characters[id] = r.data;
@@ -127,7 +136,7 @@ export function buildGeneratedData(raw: RawSources, requiredCharacterIds: readon
   const lcEn = recordOf(RawLightCone, raw.lightConesEn, 'light_cones(en)');
   const lightCones: Record<string, GenLightCone> = {};
   for (const [id, lc] of Object.entries(lcFr)) {
-    const r = GenLightCone.safeParse({ id: lc.id, name: lc.name, nameEn: lcEn[id]?.name ?? lc.name, rarity: lc.rarity, path: lc.path, icon: lc.icon });
+    const r = GenLightCone.safeParse({ id: lc.id, name: lc.name, nameEn: lcEn[id]?.name ?? lc.name, rarity: lc.rarity, path: lc.path, icon: lc.icon, preview: safeAsset(lc.preview) });
     if (r.success) lightCones[id] = r.data;
     else warnings.push(`Cône ${id} ignoré : ${r.error.issues[0]?.message ?? 'invalide'}`);
   }
@@ -136,6 +145,7 @@ export function buildGeneratedData(raw: RawSources, requiredCharacterIds: readon
   const relics = recordOf(RawRelic, raw.relics, 'relics');
   const relicPieces: Record<string, { setId: string; slot: RelicSlot }> = {};
   const planarSetIds = new Set<string>();
+  const pieceIconsBySet = new Map<string, Partial<Record<RelicSlot, string>>>();
   const mainGroupBySlot = new Map<RelicSlot, string>();
   let subGroupId: string | undefined;
   for (const r of Object.values(relics)) {
@@ -146,6 +156,8 @@ export function buildGeneratedData(raw: RawSources, requiredCharacterIds: readon
       continue;
     }
     relicPieces[r.id] = { setId: r.set_id, slot };
+    const pieceIcon = safeAsset(r.icon);
+    if (pieceIcon) pieceIconsBySet.set(r.set_id, { ...pieceIconsBySet.get(r.set_id), [slot]: pieceIcon });
     if (slot === 'NECK' || slot === 'OBJECT') planarSetIds.add(r.set_id);
     // Toutes les pièces 5★ d'un emplacement partagent le même groupe d'affixes : on le vérifie.
     const known = mainGroupBySlot.get(slot);
@@ -167,6 +179,7 @@ export function buildGeneratedData(raw: RawSources, requiredCharacterIds: readon
       kind: planarSetIds.has(id) ? 'planar' : 'cavern',
       desc: s.desc.slice(0, 2),
       icon: s.icon,
+      pieceIcons: pieceIconsBySet.get(id),
     });
     if (r.success) relicSets[id] = r.data;
     else warnings.push(`Set ${id} ignoré : ${r.error.issues[0]?.message ?? 'invalide'}`);
@@ -199,6 +212,11 @@ export function buildGeneratedData(raw: RawSources, requiredCharacterIds: readon
     paths: Object.fromEntries(Object.values(paths).map((p) => [p.id, p.name])),
     elements: Object.fromEntries(Object.values(elements).map((e) => [e.id, { name: e.name, color: e.color }])),
     properties: Object.fromEntries(Object.values(props).filter((p) => p.name.length > 0 && /^[A-Za-z]+$/.test(p.type)).map((p) => [p.type, p.name])),
+    pathIcons: Object.fromEntries(Object.values(paths).flatMap((p) => (safeAsset(p.icon) ? [[p.id, p.icon]] : []))),
+    elementIcons: Object.fromEntries(Object.values(elements).flatMap((e) => (safeAsset(e.icon) ? [[e.id, e.icon]] : []))),
+    propertyIcons: Object.fromEntries(
+      Object.values(props).flatMap((p) => (/^[A-Za-z]+$/.test(p.type) && safeAsset(p.icon) ? [[p.type, p.icon]] : [])),
+    ),
   });
 
   // ---------- Poids communautaires StarRailScore ----------

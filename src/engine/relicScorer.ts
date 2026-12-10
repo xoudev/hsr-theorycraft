@@ -222,7 +222,7 @@ export function scoreRelic(relic: Relic, target: ScoringTarget, table: RollTable
     else if (allowed.includes(relic.main)) mainStatStatus = 'ok';
     else {
       mainStatStatus = 'wrong';
-      reasons.push(`Mauvaise main stat (${relic.main}) — attendu : ${allowed.join(' / ')}.`);
+      reasons.push(`Mauvaise main stat (${relic.main}), attendu : ${allowed.join(' / ')}.`);
     }
   }
 

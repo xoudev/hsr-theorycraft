@@ -26,6 +26,8 @@ export const GenCharacter = z.object({
   path: PathId,
   element: ElementId,
   icon: AssetPath,
+  /** Art du perso (376×512 ~250 Ko). Optionnel : les anciens snapshots n'en ont pas. */
+  preview: AssetPath.optional(),
 });
 export type GenCharacter = z.infer<typeof GenCharacter>;
 
@@ -36,6 +38,8 @@ export const GenLightCone = z.object({
   rarity: z.number().int().min(3).max(5),
   path: PathId,
   icon: AssetPath,
+  /** Art du cône (348×408 ~180 Ko). */
+  preview: AssetPath.optional(),
 });
 export type GenLightCone = z.infer<typeof GenLightCone>;
 
@@ -46,6 +50,8 @@ export const GenRelicSet = z.object({
   kind: z.enum(['cavern', 'planar']),
   desc: z.array(z.string().max(1000)).max(2),
   icon: AssetPath,
+  /** Icône de chaque pièce 5★ du set (lue dans relics.json, pas déduite d'une convention de nommage). */
+  pieceIcons: z.partialRecord(z.enum(RELIC_SLOTS), AssetPath).optional(),
 });
 export type GenRelicSet = z.infer<typeof GenRelicSet>;
 
@@ -66,6 +72,9 @@ export const GenLabels = z.object({
   paths: z.record(PathId, z.string()),
   elements: z.record(ElementId, z.object({ name: z.string(), color: z.string().regex(/^#[0-9A-Fa-f]{6}$/) })),
   properties: z.record(z.string().regex(/^[A-Za-z]+$/), z.string().max(80)),
+  pathIcons: z.partialRecord(PathId, AssetPath).optional(),
+  elementIcons: z.partialRecord(ElementId, AssetPath).optional(),
+  propertyIcons: z.record(z.string().regex(/^[A-Za-z]+$/), AssetPath).optional(),
 });
 export type GenLabels = z.infer<typeof GenLabels>;
 

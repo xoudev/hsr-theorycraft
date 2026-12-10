@@ -1,15 +1,19 @@
 /**
  * Saisie rapide d'une relique (objectif : < 5 s).
- * Boutons L / M / H : ajoutent un roll low / mid / high à la ligne (valeurs exactes du jeu).
+ * - emplacement en un clic (boutons avec l'icône de la pièce du set choisi) ;
+ * - sets récents en un clic (mémorisés), icône du set affichée à côté du sélecteur ;
+ * - boutons L / M / H : ajoutent un roll low / mid / high à la ligne (valeurs exactes du jeu).
  * Toute pièce impossible dans le jeu est signalée et non évaluée.
  */
 import { useId, useMemo } from 'react';
+import { pushRecent, useUiPrefs } from '../../store/uiPrefs';
+import { setIconUrl, setPieceIconUrl } from '../../data/gameData';
 import { CAVERN_SLOTS, RELIC_SLOTS, SLOT_LABEL_FR, SUBSTAT_KEYS, type RelicSlot, type RelicStatKey, type SubstatKey } from '../../domain/stats';
 import type { Relic } from '../../domain/types';
 import { ROLL_TABLE, mainStatPool, relicSets } from '../../data/gameData';
 import { inferRollCount, relicInputErrors } from '../../engine/relicScorer';
 import { shortStat } from '../format';
-import { Label, Num, cx } from './primitives';
+import { GameImg, Label, Num, StatIcon, cx } from './primitives';
 
 export interface RelicDraft {
   setId: string;
@@ -52,6 +56,12 @@ export function RelicForm({ draft, onChange, lockSlot = false }: { draft: RelicD
   );
   const mains = mainStatPool(draft.slot);
   const used = new Set(draft.subs.map((s) => s.stat).filter(Boolean));
+  const { prefs, update } = useUiPrefs();
+  const recentSets = prefs.recentSets.filter((sid) => sets.some((x) => x.id === sid)).slice(0, 6);
+  const chooseSet = (setId: string) => {
+    onChange({ ...draft, setId });
+    if (setId) update((p) => ({ recentSets: pushRecent(p.recentSets, setId) }));
+  };
 
   const setSlot = (slot: RelicSlot) => {
     const pool = mainStatPool(slot);
@@ -69,27 +79,49 @@ export function RelicForm({ draft, onChange, lockSlot = false }: { draft: RelicD
 
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        <div>
-          <Label htmlFor={`${id}-slot`}>Emplacement</Label>
-          <select id={`${id}-slot`} className="field w-full" value={draft.slot} disabled={lockSlot} onChange={(e) => setSlot(e.target.value as RelicSlot)}>
-            {RELIC_SLOTS.map((s) => (
-              <option key={s} value={s}>
-                {SLOT_LABEL_FR[s]}
-              </option>
-            ))}
-          </select>
+      <fieldset>
+        <legend className="mb-1 text-[12px] font-medium text-ink-muted">Emplacement</legend>
+        <div className="grid grid-cols-3 gap-1.5 sm:grid-cols-6">
+          {RELIC_SLOTS.map((sl) => {
+            const selected = draft.slot === sl;
+            return (
+              <button
+                key={sl}
+                type="button"
+                aria-pressed={selected}
+                disabled={lockSlot && !selected}
+                onClick={() => setSlot(sl)}
+                className={cx(
+                  'flex min-h-14 flex-col items-center justify-center gap-0.5 rounded-sm border px-1 py-1 text-[12px]',
+                  selected ? 'border-accent bg-surface-3 font-semibold text-ink' : 'border-line text-ink-muted hover:border-line-strong hover:text-ink active:bg-surface-3',
+                )}
+              >
+                {draft.setId && (CAVERN_SLOTS as readonly string[]).includes(sl) === isCavern ? (
+                  <GameImg src={setPieceIconUrl(draft.setId, sl)} width={24} height={24} className="shrink-0" />
+                ) : null}
+                <span className="max-w-full truncate">{SLOT_LABEL_FR[sl]}</span>
+              </button>
+            );
+          })}
         </div>
+      </fieldset>
+
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)]">
         <div className="col-span-2 sm:col-span-1">
-          <Label htmlFor={`${id}-set`}>Set</Label>
-          <select id={`${id}-set`} className="field w-full" value={draft.setId} onChange={(e) => onChange({ ...draft, setId: e.target.value })}>
-            <option value="">Choisir…</option>
-            {sets.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
+          <Label htmlFor={`${id}-set`}>Set {isCavern ? '(Caverne)' : '(Planaire)'}</Label>
+          <div className="flex items-center gap-2">
+            <span className={cx('flex h-9 w-9 shrink-0 items-center justify-center rounded-sm bg-bg', !draft.setId && 'border border-dashed border-line')} aria-hidden="true">
+              <GameImg src={draft.setId ? setIconUrl(draft.setId) : undefined} width={32} height={32} />
+            </span>
+            <select id={`${id}-set`} className="field w-full" value={draft.setId} onChange={(e) => chooseSet(e.target.value)}>
+              <option value="">Choisir…</option>
+              {sets.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
         <div>
           <Label htmlFor={`${id}-main`}>Main stat</Label>
@@ -121,22 +153,46 @@ export function RelicForm({ draft, onChange, lockSlot = false }: { draft: RelicD
           />
         </div>
       </div>
+      {recentSets.length > 0 && (
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="text-[12px] text-ink-faint">Récents :</span>
+          {recentSets.map((sid) => {
+            const set = sets.find((x) => x.id === sid);
+            return (
+              <button
+                key={sid}
+                type="button"
+                aria-pressed={draft.setId === sid}
+                onClick={() => chooseSet(sid)}
+                className={cx(
+                  'flex min-h-9 max-w-[220px] items-center gap-1.5 rounded-sm border px-1.5 text-[12px]',
+                  draft.setId === sid ? 'border-accent text-ink' : 'border-line text-ink-muted hover:border-line-strong hover:text-ink',
+                )}
+              >
+                <GameImg src={setIconUrl(sid)} width={22} height={22} className="shrink-0" />
+                <span className="truncate">{set?.name ?? sid}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       <fieldset>
-        <legend className="mb-1 text-[11px] font-medium text-ink-muted">Sous-stats (valeurs affichées en jeu ; décimales exactes si connues)</legend>
+        <legend className="mb-1 text-[12px] font-medium text-ink-muted">Sous-stats (valeurs affichées en jeu ; décimales exactes si connues)</legend>
         <div className="space-y-1.5">
           {draft.subs.map((s, i) => {
             const v = Number(s.value.replace(',', '.'));
             const rolls = s.stat && v > 0 ? inferRollCount(s.stat, v, ROLL_TABLE) : null;
             return (
               <div key={i} className="flex flex-wrap items-center gap-1.5">
+                <span className="flex w-4 justify-center">{s.stat && <StatIcon stat={s.stat} size={16} />}</span>
                 <select
                   aria-label={`Sous-stat ${i + 1}`}
                   className="field w-28"
                   value={s.stat}
                   onChange={(e) => setSub(i, { stat: e.target.value as SubstatKey | '', value: '' })}
                 >
-                  <option value="">—</option>
+                  <option value="">Aucune</option>
                   {SUBSTAT_KEYS.filter((k) => k !== draft.main && (k === s.stat || !used.has(k))).map((k) => (
                     <option key={k} value={k}>
                       {shortStat(k)}
@@ -158,7 +214,7 @@ export function RelicForm({ draft, onChange, lockSlot = false }: { draft: RelicD
                     disabled={!s.stat}
                     onClick={() => addRoll(i, q)}
                     title={s.stat ? `Ajouter un roll ${q} (+${ROLL_TABLE[s.stat][q].toFixed(3)})` : undefined}
-                    className="min-h-8 w-8 rounded-sm border border-line text-[11px] text-ink-muted hover:border-line-strong hover:text-ink disabled:opacity-40"
+                    className="min-h-9 w-9 rounded-sm border border-line text-[12px] text-ink-muted hover:border-line-strong hover:text-ink active:bg-surface-3 disabled:opacity-40"
                   >
                     {q === 'low' ? 'L' : q === 'mid' ? 'M' : 'H'}
                   </button>
@@ -167,11 +223,11 @@ export function RelicForm({ draft, onChange, lockSlot = false }: { draft: RelicD
                   type="button"
                   aria-label={`Effacer la sous-stat ${i + 1}`}
                   onClick={() => setSub(i, { stat: '', value: '' })}
-                  className="min-h-8 rounded-sm px-2 text-[11px] text-ink-faint hover:text-ink"
+                  className="min-h-9 rounded-sm px-2 text-[12px] text-ink-faint hover:text-ink active:bg-surface-3"
                 >
                   Effacer
                 </button>
-                <Num className={cx('text-[11px]', rolls === null && s.stat && v > 0 ? 'text-garbage' : 'text-ink-faint')}>
+                <Num className={cx('text-[11px]', rolls === null && s.stat && v > 0 ? 'text-garbage-ink' : 'text-ink-faint')}>
                   {s.stat && v > 0 ? (rolls === null ? 'valeur impossible' : `${rolls} roll${rolls > 1 ? 's' : ''}`) : ''}
                 </Num>
               </div>

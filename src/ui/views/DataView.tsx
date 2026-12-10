@@ -11,6 +11,7 @@ import { parseAccountExport, serializeAccount } from '../../import/nativeAdapter
 import { useAccount, emptyAccount } from '../../store/AccountStore';
 import { MAX_IMPORT_BYTES, SettingsSchema } from '../../store/schemas';
 import { Button, Label, Num, Panel } from '../components/primitives';
+import { useToast } from '../toast';
 
 const mihomo = createMihomoAdapter((id) => relicPieces[id]?.slot);
 const FETCH_TIMEOUT_MS = 20_000;
@@ -32,10 +33,15 @@ export function DataView() {
   const [pasted, setPasted] = useState('');
   const [lastResult, setLastResult] = useState<ImportResult | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const toast = useToast();
+  /** Annulation des opérations qui remplacent tout le compte : on restaure l'instantané d'avant. */
+  const undoTo = (snapshot: typeof state) => () => dispatch({ type: 'replace', state: snapshot });
 
   const applyMihomo = (raw: unknown) => {
     const result = mihomo.parse(raw);
+    const before = state;
     dispatch({ type: 'applyImport', result });
+    toast({ message: `Vitrine importée : ${result.characters.length} perso(s) mis à jour.`, tone: 'success', undo: undoTo(before) });
     setLastResult(result);
     setMessage({
       tone: 'ok',
@@ -86,6 +92,7 @@ export function DataView() {
     a.download = `hsr-theorycraft-${state.uid}-${new Date().toISOString().slice(0, 10)}.json`;
     a.click();
     URL.revokeObjectURL(url);
+    toast({ message: `Export téléchargé (${Object.keys(state.characters).length} perso(s)).`, tone: 'success' });
   };
 
   const importAccount = async (file: File) => {
@@ -93,8 +100,10 @@ export function DataView() {
       if (file.size > MAX_IMPORT_BYTES) throw new ImportError('Fichier trop volumineux (3 Mo max).');
       const account = parseAccountExport(safeJsonParse(await file.text()));
       if (!window.confirm(`Remplacer le compte actuel par ce fichier (${Object.keys(account.characters).length} personnages) ?`)) return;
+      const before = state;
       dispatch({ type: 'replace', state: account });
       setMessage({ tone: 'ok', text: 'Compte importé.' });
+      toast({ message: 'Compte remplacé par le fichier importé.', tone: 'success', undo: undoTo(before) });
     } catch (err) {
       setMessage({ tone: 'err', text: err instanceof ImportError ? err.message : 'Fichier illisible.' });
     } finally {
@@ -112,11 +121,11 @@ export function DataView() {
   return (
     <div className="space-y-5">
       <header>
-        <h1 className="text-lg font-semibold">Import, export & réglages</h1>
+        <h1 className="text-[30px] leading-tight font-bold">Import, export & réglages</h1>
       </header>
 
       {message && (
-        <div role={message.tone === 'err' ? 'alert' : 'status'} className={`rounded-sm border px-3 py-2 ${message.tone === 'err' ? 'border-garbage/50 bg-garbage/10 text-garbage' : 'border-valid/50 bg-valid/10 text-valid'}`}>
+        <div role={message.tone === 'err' ? 'alert' : 'status'} className={`rounded-sm border px-3 py-2 ${message.tone === 'err' ? 'border-garbage/50 bg-garbage/10 text-garbage-ink' : 'border-valid/50 bg-valid/10 text-valid'}`}>
           {message.text}
         </div>
       )}
@@ -177,11 +186,21 @@ export function DataView() {
             <Button onClick={exportAccount}>Exporter en JSON</Button>
             <Button onClick={() => fileRef.current?.click()}>Importer un export</Button>
             <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => e.target.files?.[0] && void importAccount(e.target.files[0])} />
-            <Button onClick={() => dispatch({ type: 'loadDemo' })}>Charger la démo (2 persos)</Button>
+            <Button
+              onClick={() => {
+                dispatch({ type: 'loadDemo' });
+                toast({ message: 'Démo chargée (Castorice et La Grande Herta), sans écraser tes persos existants.', tone: 'success' });
+              }}
+            >
+              Charger la démo (2 persos)
+            </Button>
             <Button
               variant="danger"
               onClick={() => {
-                if (window.confirm('Effacer toutes les données locales (personnages + builds CUSTOM) ? Exporte d\'abord si besoin.')) dispatch({ type: 'replace', state: emptyAccount() });
+                if (!window.confirm('Effacer toutes les données locales (personnages + builds CUSTOM) ? Exporte d\'abord si besoin.')) return;
+                const before = state;
+                dispatch({ type: 'replace', state: emptyAccount() });
+                toast({ message: 'Données locales effacées.', undo: undoTo(before) });
               }}
             >
               Tout effacer

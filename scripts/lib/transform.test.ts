@@ -46,4 +46,20 @@ describe('transform sync-data', () => {
     (raw.charactersFr as Record<string, { icon: string }>)['1407']!.icon = '../../etc/passwd';
     expect(() => buildGeneratedData(raw, ['1407'])).toThrow();
   });
+  it('conserve les images valides et écarte silencieusement un chemin d\'image invalide', () => {
+    const raw = minimal();
+    const ch = (raw.charactersFr as Record<string, Record<string, unknown>>)['1407']!;
+    ch.preview = 'image/character_preview/1407.png';
+    const relics = raw.relics as Record<string, Record<string, unknown>>;
+    relics['61241']!.icon = 'icon/relic/124_0.png';
+    relics['63195']!.icon = 'https://evil.example/x.png';
+    const paths = raw.paths as Record<string, Record<string, unknown>>;
+    paths.Memory!.icon = 'icon/path/Memory.png';
+    paths.Rogue!.icon = '../../secret.png';
+    const d = buildGeneratedData(raw, ['1407']);
+    expect(d.characters['1407']?.preview).toBe('image/character_preview/1407.png');
+    expect(d.relicSets['124']?.pieceIcons).toEqual({ HEAD: 'icon/relic/124_0.png' });
+    expect(d.relicSets['319']?.pieceIcons).toBeUndefined();
+    expect(d.labels.pathIcons).toEqual({ Memory: 'icon/path/Memory.png' });
+  });
 });
