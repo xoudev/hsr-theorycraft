@@ -65,13 +65,15 @@ Quatre pages, chacune répond à une question :
 
 | Page | Question | Contenu |
 |---|---|---|
-| Mes personnages (`#/box`) | Par qui commencer ? | héros « À faire ensuite » (le perso le plus urgent et sa prochaine action, la suite dessous), puis toute la box en rangées d'affiches par statut, en grille ou en liste ; recherche par nom, filtres par statut, « Plus de filtres et tri » |
-| Fiche perso (`#/char/:id`) | Ce perso est-il prêt ? | vitrine plein écran : l'art en pied du perso au centre, ses 6 reliques flottantes sur les côtés avec un anneau de qualité (clic ou Entrée pour saisir une pièce) ; puis onglets À faire, Stats à atteindre, Reliques, Build conseillé, Stats et traces. Affichage « Classique » au choix |
+| Mes personnages (`#/box`) | Par qui commencer ? | bandeau en haut (le perso le plus urgent, ou celui qui a le focus : art, statut, prochaine action), puis toute la box en rangées d'affiches par statut, en grille ou en liste ; recherche par nom, filtres par statut, « Filtres et tri » |
+| Fiche perso (`#/char/:id`) | Ce perso est-il prêt ? | panneau à gauche (nom, avancement, résumé, menu des sections, actions, sets portés) et, au centre, la vitrine : l'art en pied du perso, ses 6 reliques flottantes autour avec un anneau de qualité (clic, Entrée ou A pour saisir une pièce dans un tiroir latéral). Le menu affiche une section à la fois : Vitrine, À faire, Détail des reliques, Build conseillé, Stats et traces |
 | Tester une relique (`#/drop`) | Je garde cette pièce ? | 1. Pour qui ? (avec les persos récents en un clic) 2. La pièce ; verdict « À garder » ou « À recycler » en grand, puis les persos qui en voudraient en affiches |
 | Équipes (`#/plan`) | Quoi farmer ? | combinaison d'équipes, les 3 équipes (membres en affiches), sets à farmer dans l'ordre |
-| Import et réglages (`#/data`) | Où sont mes données ? | menu de catégories ; import de la vitrine, sauvegarde, thème et affichage de la fiche, seuils de qualité, provenance des données |
+| Import et réglages (`#/data`) | Où sont mes données ? | menu de catégories (une à la fois sur grand écran) ; import de la vitrine, sauvegarde, thème, seuils de qualité, provenance des données |
 
 - **Style IPTV** : scènes sombres colorées par l'art du perso, affiches en rangées, navigation aux flèches comme avec une télécommande. Détails et raisons dans `DESIGN.md`.
+- **Mode TV** (fenêtre d'au moins 1024 × 576 px) : écran fixe, la page ne défile jamais ; chaque colonne ou rangée défile seule en suivant le focus. Une barre en bas liste les commandes disponibles sur la page. En dessous de cette taille, mise en page classique.
+- **Manette** (Xbox, PlayStation ou compatible, Gamepad API) : toute l'app se pilote sans souris ni clavier. La manette est lue localement, rien n'est enregistré ni envoyé.
 - **Thème clair et sombre** : suit le système par défaut, réglable (Système / Clair / Sombre) dans le menu et dans Import et réglages, mémorisé.
 - **Libellés en clair** : statuts (Pas encore importé, À corriger, À améliorer, Prêt), qualité des pièces (À recycler, Provisoire, Bonne, Excellente) et priorités (Urgent à Plus tard). Le score chiffré reste disponible dans « Voir le calcul ».
 - **Images** : art des personnages et des cônes, icônes de pièces de reliques, de Voie, d'élément et de stat, issues de StarRailRes (jsDelivr, ou local après `sync-data:icons`). Chaque image a une taille fixée et un repli (initiales ou abréviation) si elle ne charge pas.
@@ -82,13 +84,16 @@ Quatre pages, chacune répond à une question :
 | Action | Comment |
 |---|---|
 | Aller à un perso ou à une vue | `Ctrl K` / `⌘ K` ou `/`, puis ↑ ↓ et Entrée (recherche sans accents) |
-| Perso précédent / suivant | ← / → sur une fiche (ordre alphabétique), hors vitrine et onglets |
-| Se déplacer dans la vitrine ou les rangées | ↑ ↓ ← → puis Entrée |
+| Se déplacer | ↑ ↓ ← → (ou croix / stick gauche), puis Entrée (ou A) |
+| Retour | Échap (ou B) : ferme le tiroir, puis revient à la vitrine, puis à Mes personnages |
+| Perso précédent / suivant | Page préc. / Page suiv. (ou LT / RT) sur une fiche, ordre alphabétique ; dans les réglages, catégorie précédente / suivante |
+| Rubrique précédente / suivante | LB / RB (les 4 pages, comme des chaînes) ; Start amène au menu des rubriques |
+| Recherche | `Ctrl K` (ou Y) |
 | Annuler une action | bouton « Annuler » du message en bas d'écran (relique enregistrée ou vidée, critères CUSTOM, import, effacement) |
 | Retrouver un perso | les persos consultés récemment apparaissent en tête de la recherche |
 | Tester une relique | « Pièce suivante » garde l'emplacement et le set ; les sets récents sont proposés en un clic |
 
-Tri, filtres et mode d’affichage de la box, affichage de la fiche, perso cible du testeur et thème sont mémorisés dans `localStorage` (`hsr-tc:ui:v1`, validé par Zod, réinitialisé proprement s'il est corrompu).
+Tri, filtres et mode d’affichage de la box, perso cible du testeur et thème sont mémorisés dans `localStorage` (`hsr-tc:ui:v1`, validé par Zod, réinitialisé proprement s'il est corrompu).
 
 ## Pipeline de données (`sync-data`)
 

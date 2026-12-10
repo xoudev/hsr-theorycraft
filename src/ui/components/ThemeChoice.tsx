@@ -2,7 +2,7 @@
  * Choix exclusifs courts (thème, affichage) : boutons radio natifs habillés en segment.
  * Radios natives = Tab pour entrer dans le groupe, flèches pour changer, lecture correcte du groupe.
  */
-import { CHAR_LAYOUTS, THEMES, useUiPrefs, type CharLayout } from '../../store/uiPrefs';
+import { THEMES, useUiPrefs } from '../../store/uiPrefs';
 import { THEME_LABEL } from '../nav';
 import { cx } from './primitives';
 
@@ -45,14 +45,4 @@ export function SegmentedChoice<T extends string>({
 export function ThemeChoice({ name }: { name: string }) {
   const { prefs, update } = useUiPrefs();
   return <SegmentedChoice legend="Thème" name={name} options={THEMES} labels={THEME_LABEL} value={prefs.theme} onChange={(theme) => update({ theme })} />;
-}
-
-const LAYOUT_LABEL: Record<CharLayout, string> = { stage: 'Vitrine', classic: 'Classique' };
-
-/** Affichage de la fiche perso : vitrine (perso au centre, reliques autour) ou classique. */
-export function CharLayoutChoice() {
-  const { prefs, update } = useUiPrefs();
-  return (
-    <SegmentedChoice legend="Affichage de la fiche" name="char-layout" options={CHAR_LAYOUTS} labels={LAYOUT_LABEL} value={prefs.charLayout} onChange={(charLayout) => update({ charLayout })} />
-  );
 }

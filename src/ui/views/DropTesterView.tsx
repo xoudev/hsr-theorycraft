@@ -3,6 +3,7 @@
  * Gauche : 1. pour qui (facultatif), 2. la pièce. Droite : le verdict en direct, puis les autres persos
  * de la box qui en tireraient une bonne qualité. « À recycler » n'apparaît que si AUCUN profil
  * ne dépasse le seuil « Bonne ».
+ * Mode TV : les deux colonnes tiennent dans l'écran et défilent chacune de leur côté, au rythme du focus.
  */
 import { useMemo, useState, type ReactNode } from 'react';
 import { BOX, ROLL_TABLE, profileDisplayName, setPieceIconUrl } from '../../data/gameData';
@@ -67,21 +68,22 @@ export function DropTesterView({ initialTarget }: { initialTarget?: string }) {
   const others = diagnosis ? diagnosis.keepFor.filter((k) => k.profileId !== target) : [];
 
   return (
-    <div className="space-y-10">
-      <header className="max-w-2xl">
-        <h1 className="display text-[44px] sm:text-[52px]">Tester une relique</h1>
-        <p className="mt-3 text-[16px] text-ink-muted">
+    <div className="space-y-10 tv:flex tv:h-full tv:flex-col tv:space-y-0 tv:px-8 tv:pt-5 xl:tv:px-10">
+      <header className="max-w-2xl tv:max-w-none tv:shrink-0 tv:pb-4">
+        <h1 className="display text-[44px] sm:text-[52px] tv:text-[clamp(32px,4.6vh,46px)]">Tester une relique</h1>
+        <p className="mt-3 text-[16px] text-ink-muted tv:mt-1">
           Tu viens d’obtenir une pièce ? Recopie-la : l’app te dit si elle vaut la peine d’être gardée, pour ton perso ou pour n’importe quel autre de ta box.
         </p>
       </header>
 
-      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
-        <div className="space-y-6">
+      <div className="grid items-start gap-8 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)] tv:min-h-0 tv:flex-1 tv:items-stretch">
+        {/* La marge interne garde le contour de focus entier malgré le défilement interne. */}
+        <div className="space-y-6 tv-scroll tv:-mx-3 tv:min-h-0 tv:overflow-y-auto tv:px-3 tv:pt-1 tv:pb-6">
           <Step n={1} title="Pour qui ?">
             <Label htmlFor="drop-target" hint="(facultatif)">
               Personnage
             </Label>
-            <select id="drop-target" className="field w-full" value={target} onChange={(e) => setTarget(e.target.value)}>
+            <select id="drop-target" data-tv-autofocus={prefs.recentProfiles.length === 0 || undefined} className="field w-full" value={target} onChange={(e) => setTarget(e.target.value)}>
               <option value="">Personne en particulier : vérifier toute la box</option>
               {sortedProfiles.map((p) => (
                 <option key={p.id} value={p.id}>
@@ -94,10 +96,12 @@ export function DropTesterView({ initialTarget }: { initialTarget?: string }) {
             {/* Choix rapide : les persos consultés récemment, d'un clic, sans dérouler la liste. */}
             {prefs.recentProfiles.length > 0 && (
               <div role="group" aria-label="Persos récents" className="mt-4 flex flex-wrap gap-2">
-                {prefs.recentProfiles.slice(0, 5).map((id) => (
+                {prefs.recentProfiles.slice(0, 5).map((id, i) => (
                   <button
                     key={id}
                     type="button"
+                    // Focus d'arrivée (mode TV) : un bouton, pas la liste déroulante, dont les flèches changent la valeur.
+                    data-tv-autofocus={i === 0 || undefined}
                     aria-pressed={target === id}
                     onClick={() => setTarget(target === id ? '' : id)}
                     className={cx(
@@ -138,7 +142,7 @@ export function DropTesterView({ initialTarget }: { initialTarget?: string }) {
           </Step>
         </div>
 
-        <div className="space-y-6 lg:sticky lg:top-24">
+        <div className="space-y-6 tv-scroll lg:sticky lg:top-24 tv:static tv:-mx-3 tv:min-h-0 tv:overflow-y-auto tv:px-3 tv:pt-1 tv:pb-6">
           {!diagnosis ? (
             <section aria-labelledby="verdict-wait" className="rounded-lg border border-dashed border-line-strong p-6">
               <h2 id="verdict-wait" className="text-[18px] font-semibold">

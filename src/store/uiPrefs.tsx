@@ -23,10 +23,6 @@ export type BoxView = (typeof BOX_VIEWS)[number];
 export const THEMES = ['system', 'light', 'dark'] as const;
 export type Theme = (typeof THEMES)[number];
 
-/** Affichage de la fiche perso : « stage » = vitrine (perso au centre, reliques autour), « classic » = en-tête + onglets. */
-export const CHAR_LAYOUTS = ['stage', 'classic'] as const;
-export type CharLayout = (typeof CHAR_LAYOUTS)[number];
-
 export const BoxFiltersSchema = z.object({
   q: ShortText,
   path: ShortText,
@@ -50,8 +46,7 @@ export const UiPrefsSchema = z.object({
   dropTarget: z.union([ProfileId, z.literal('')]),
   /** Thème : « system » suit prefers-color-scheme. Défaut pour les préférences enregistrées avant la v3. */
   theme: z.enum(THEMES).default('system'),
-  /** Ajouté après la v3 : les préférences déjà enregistrées reçoivent la vitrine par défaut. */
-  charLayout: z.enum(CHAR_LAYOUTS).default('stage'),
+  // « charLayout » (vitrine / classique) a disparu avec le mode TV : z.object ignore la clé si elle est encore enregistrée.
 });
 export type UiPrefs = z.infer<typeof UiPrefsSchema>;
 
@@ -64,7 +59,6 @@ export const DEFAULT_UI_PREFS: UiPrefs = {
   recentSets: [],
   dropTarget: '',
   theme: 'system',
-  charLayout: 'stage',
 };
 
 export function loadUiPrefs(storage: Pick<Storage, 'getItem'> | undefined): UiPrefs {

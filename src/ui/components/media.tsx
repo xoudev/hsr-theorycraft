@@ -4,15 +4,124 @@
  *  - CharPoster : l'affiche d'un perso (art 3:4, nom, statut, avancement), un lien vers sa fiche ;
  *  - PosterRail : une rangée d'affiches qui défile à l'horizontale, avec navigation aux flèches
  *    (gauche / droite dans la rangée, haut / bas vers la rangée voisine, comme avec une télécommande).
- * Mouvement : aucun effet de zoom ni de boucle (réglage MOUVEMENT 1) ; le défilement des boutons
- * ‹ › est fluide sauf si le système demande moins d'animations.
+ *  - Portrait : l'art en pied plein format, qui apparaît en fondu par-dessus l'art carte déjà chargé ;
+ *  - Drawer : un tiroir latéral modal (saisie d'une relique, critères), fermé par Échap ou B.
+ * La navigation aux flèches et à la manette est générale (ui/tv/spatialNav) : les rangées n'ont plus de
+ * gestion de touches propre. Mouvement : seulement des transitions courtes, coupées si le système le demande.
  */
-import { useCallback, useEffect, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
-import { characterArtUrl, getCharacter } from '../../data/gameData';
+import { useCallback, useEffect, useId, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { characterArtUrl, characterPortraitUrl, getCharacter } from '../../data/gameData';
 import type { CharacterStatus } from '../../engine/gapAnalysis';
 import { href } from '../router';
 import { useReducedMotion } from '../hooks';
 import { CharArt, ElementIcon, GameImg, Num, PathIcon, Rail, RarityMark, STATUS_META, StatusLabel, cx } from './primitives';
+
+// ------------------------------------------------------------------ Portrait
+/**
+ * Art en pied (2048 px, plusieurs Mo) : l'art carte, léger, s'affiche tout de suite ; le portrait le
+ * remplace en fondu une fois chargé. S'il échoue (absent, CDN bloqué), l'art carte reste : jamais d'image cassée.
+ */
+export function Portrait({
+  profileId,
+  className,
+  priority = false,
+  fit = 'contain',
+}: {
+  profileId: string;
+  className?: string;
+  priority?: boolean;
+  /** « contain » : le perso entier (vitrine) ; « cover » : cadré serré sur le haut du corps (bandeau d'accueil). */
+  fit?: 'contain' | 'cover';
+}) {
+  const portrait = characterPortraitUrl(profileId);
+  const preview = characterArtUrl(profileId);
+  const [loaded, setLoaded] = useState<string | null>(null);
+  const [failed, setFailed] = useState<string | null>(null);
+  const ready = portrait !== undefined && loaded === portrait && failed !== portrait;
+  const fitClass = fit === 'cover' ? 'object-cover object-[50%_18%]' : 'object-contain';
+  return (
+    <div aria-hidden className={cx('pointer-events-none', className)}>
+      <GameImg
+        src={preview}
+        width={376}
+        height={512}
+        priority={priority}
+        className={cx('absolute inset-0 h-full w-full transition-opacity duration-300 motion-reduce:transition-none', fitClass, ready ? 'opacity-0' : 'opacity-100')}
+      />
+      {portrait && failed !== portrait && (
+        <img
+          key={portrait}
+          src={portrait}
+          alt=""
+          width={2048}
+          height={2048}
+          loading={priority ? 'eager' : 'lazy'}
+          fetchPriority={priority ? 'high' : 'auto'}
+          decoding="async"
+          referrerPolicy="no-referrer"
+          draggable={false}
+          onLoad={() => setLoaded(portrait)}
+          onError={() => setFailed(portrait)}
+          className={cx('absolute inset-0 h-full w-full transition-opacity duration-300 motion-reduce:transition-none', fitClass, ready ? 'opacity-100' : 'opacity-0')}
+        />
+      )}
+    </div>
+  );
+}
+
+// ------------------------------------------------------------------ Tiroir
+/**
+ * Tiroir latéral modal : un dialogue (aria-modal) qui garde le focus, se ferme par Échap / B, un clic
+ * sur le voile ou son bouton « Fermer », et rend le focus à l'élément d'origine.
+ */
+export function Drawer({ title, onClose, children, id }: { title: ReactNode; onClose: () => void; children: ReactNode; id?: string }) {
+  const panelRef = useRef<HTMLDivElement>(null);
+  const titleId = useId();
+  useEffect(() => {
+    const opener = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    panelRef.current?.querySelector<HTMLElement>('[data-tv-autofocus], input, select, textarea, button')?.focus({ preventScroll: true });
+    return () => opener?.focus({ preventScroll: true });
+  }, []);
+  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      e.stopPropagation();
+      onClose();
+      return;
+    }
+    if (e.key !== 'Tab' || !panelRef.current) return;
+    const items = [...panelRef.current.querySelectorAll<HTMLElement>('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea, summary')];
+    const first = items[0];
+    const last = items.at(-1);
+    if (!first || !last) return;
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+  // Rendu dans <body> : au-dessus de l'en-tête et hors des scènes (isolate, overflow) ; le tiroir prend le thème de la page.
+  return createPortal(
+    <div id={id} role="dialog" aria-modal="true" aria-labelledby={titleId} className="fixed inset-0 z-40" onKeyDown={onKeyDown}>
+      <button type="button" tabIndex={-1} aria-label="Fermer le panneau" className="absolute inset-0 bg-black/55" onClick={onClose} />
+      <div ref={panelRef} className="absolute inset-y-0 right-0 flex w-full flex-col bg-surface shadow-[var(--shadow)] sm:w-[min(760px,92vw)]">
+        <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3 sm:px-6">
+          <h2 id={titleId} className="text-[18px] font-semibold">
+            {title}
+          </h2>
+          <button type="button" onClick={onClose} className="inline-flex min-h-11 items-center rounded-md px-3 text-[14px] text-ink-muted hover:bg-surface-2 hover:text-ink">
+            Fermer
+          </button>
+        </div>
+        <div className="tv-scroll min-h-0 flex-1 overflow-y-auto px-5 py-5 sm:px-6">{children}</div>
+      </div>
+    </div>,
+    document.body,
+  );
+}
 
 // ------------------------------------------------------------------ Scène
 export function Stage({ backdropProfileId, className, children, ...rest }: HTMLAttributes<HTMLElement> & { backdropProfileId?: string }) {
@@ -39,6 +148,7 @@ export function CharPoster({
   status,
   completion,
   caption,
+  autoFocus = false,
 }: {
   profileId: string;
   name: string;
@@ -46,10 +156,13 @@ export function CharPoster({
   completion: number | null;
   /** Ligne facultative sous le nom (rôle dans une équipe, par exemple). */
   caption?: ReactNode;
+  /** Premier élément focalisé de la page en mode TV (clavier ou manette). */
+  autoFocus?: boolean;
 }) {
   const c = getCharacter(profileId);
   return (
-    <a href={href({ name: 'char', profileId })} className="tv-focus group block rounded-lg">
+    // data-spot : la page d'accueil suit le perso focalisé pour mettre à jour son bandeau.
+    <a href={href({ name: 'char', profileId })} data-spot={profileId} data-tv-autofocus={autoFocus || undefined} className="tv-focus group block rounded-lg">
       <CharArt profileId={profileId} width={376} height={512} className="aspect-[3/4] rounded-lg border border-line transition-colors group-hover:border-ink-faint group-active:opacity-90" />
       <span className="mt-2.5 flex items-baseline justify-between gap-2">
         <span className="truncate font-semibold group-hover:underline group-hover:underline-offset-2">{name}</span>
@@ -71,21 +184,6 @@ export function CharPoster({
 }
 
 // ------------------------------------------------------------------ Rangée
-/** Focus de la rangée voisine (haut / bas), à l'index le plus proche, dans le même groupe de rangées. */
-function focusNeighbourRail(from: HTMLElement, list: HTMLElement, dir: -1 | 1): boolean {
-  const group = list.closest('[data-rail-group]');
-  if (!group) return false;
-  const rails = [...group.querySelectorAll<HTMLElement>('[data-rail]')];
-  const target = rails[rails.indexOf(list) + dir];
-  if (!target) return false;
-  const items = [...list.querySelectorAll<HTMLElement>('[data-rail-item]')];
-  const index = items.findIndex((li) => li.contains(from));
-  const targetItems = [...target.querySelectorAll<HTMLElement>('[data-rail-item]')];
-  const dest = targetItems[Math.min(Math.max(index, 0), targetItems.length - 1)];
-  dest?.querySelector<HTMLElement>('a, button')?.focus();
-  return Boolean(dest);
-}
-
 export function PosterRail<T>({
   id,
   title,
@@ -123,21 +221,6 @@ export function PosterRail<T>({
 
   const scrollByPage = (dir: -1 | 1) => listRef.current?.scrollBy({ left: dir * listRef.current.clientWidth * 0.85, behavior: reduced ? 'auto' : 'smooth' });
 
-  const onKeyDown = (e: KeyboardEvent<HTMLUListElement>) => {
-    if (e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !(e.target instanceof HTMLElement)) return;
-    const list = e.currentTarget;
-    const items = [...list.querySelectorAll<HTMLElement>('[data-rail-item]')];
-    const index = items.findIndex((li) => li.contains(e.target as Node));
-    if (index < 0) return;
-    let handled = true;
-    if (e.key === 'ArrowRight') items[index + 1]?.querySelector<HTMLElement>('a, button')?.focus();
-    else if (e.key === 'ArrowLeft') items[index - 1]?.querySelector<HTMLElement>('a, button')?.focus();
-    else if (e.key === 'ArrowDown') handled = focusNeighbourRail(e.target, list, 1);
-    else if (e.key === 'ArrowUp') handled = focusNeighbourRail(e.target, list, -1);
-    else handled = false;
-    if (handled) e.preventDefault();
-  };
-
   const titleId = `${id}-title`;
   return (
     <section aria-labelledby={title ? titleId : undefined} aria-label={title ? undefined : label}>
@@ -155,6 +238,7 @@ export function PosterRail<T>({
             <button
               type="button"
               aria-controls={id}
+              tabIndex={-1}
               aria-label="Faire défiler vers la gauche"
               disabled={edges.start}
               onClick={() => scrollByPage(-1)}
@@ -165,6 +249,7 @@ export function PosterRail<T>({
             <button
               type="button"
               aria-controls={id}
+              tabIndex={-1}
               aria-label="Faire défiler vers la droite"
               disabled={edges.end}
               onClick={() => scrollByPage(1)}
@@ -176,9 +261,9 @@ export function PosterRail<T>({
         )}
       </div>
       {/* Marge interne : le contour de focus (3 px + 3 px) n'est jamais rogné par le défilement. */}
-      <ul id={id} ref={listRef} data-rail data-arrow-nav onScroll={measure} onKeyDown={onKeyDown} className="rail-scroll -mx-2 flex snap-x gap-4 overflow-x-auto scroll-px-2 px-2 pt-2 pb-3">
+      <ul id={id} ref={listRef} data-rail onScroll={measure} className="rail-scroll -mx-2 flex snap-x gap-4 overflow-x-auto scroll-px-3 px-3 pt-3 pb-4">
         {items.map((item) => (
-          <li key={itemKey(item)} data-rail-item className={cx('shrink-0 snap-start', itemClassName)}>
+          <li key={itemKey(item)} data-rail-item className={cx('tv-card shrink-0 snap-start', itemClassName)}>
             {renderItem(item)}
           </li>
         ))}

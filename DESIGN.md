@@ -7,8 +7,8 @@ Application compagnon personnelle pour un seul joueur de Honkai: Star Rail. On l
 | Réglage | Valeur | Effet |
 |---|---|---|
 | ÉNERGIE | 2 (v3.1, style IPTV) | scènes sombres et art en grand ; la couleur reste réservée aux statuts, à un seul accent et à l'art des persos |
-| RYTHME | 2 | chaque vue a sa propre composition (héros + rangées d'affiches, vitrine perso + onglets, formulaire en étapes + verdict en scène, équipes en scènes + liste de farm, réglages à catégories) |
-| MOUVEMENT | 1 | changements de couleur au survol, remplissage des barres et entrée des toasts ; rien ne boucle |
+| RYTHME | 2 | chaque vue a sa propre composition (bandeau + rangées d'affiches, panneau latéral + vitrine, formulaire et verdict en deux colonnes, trois colonnes combinaisons / équipes / farm, réglages à catégories) |
+| MOUVEMENT | 2 (v3.2, mode TV) | au focus, l'affiche ou la relique grossit de 6 % en 160 ms (on voit de loin où l'on est, comme sur une télé) ; l'art en pied apparaît en fondu de 300 ms quand il est chargé. Tout est coupé si le système demande moins d'animations ; rien ne boucle |
 
 Version 3 : la v2 (nuit et or, carte stellaire WebGL, cartes inclinées) a été jugée « dashboard » et difficile à comprendre par le propriétaire. Cette refonte repart de la question que chaque écran doit trancher.
 
@@ -20,14 +20,48 @@ Demande du propriétaire : « un design style IPTV où il y aurait le personnage
 |---|---|---|
 | Scène (`Stage`, `.stage`) | héros de l'accueil, vitrine de la fiche, verdict du testeur, chaque équipe | un bloc sombre dans les deux thèmes, comme un lecteur vidéo dans une page claire : l'art des persos y ressort ; mêmes jetons que le thème sombre, donc mêmes contrastes |
 | Ambiance tirée de l'art | fond des scènes | l'art du perso, flou (opacité 35 %) sous un voile ; chaque perso colore sa propre scène. Dosage mesuré : le point le plus clair du fond reste à au moins 4,94:1 pour le texte le plus pâle (`#9a9aa3`), 6,04:1 pour le rouge |
-| Vitrine plein écran | fiche perso | toute la largeur et la hauteur sous l'en-tête : l'art en pied officiel (StarRailRes `character_portrait`, lu sur jsDelivr, repli sur l'art carte) au centre, les 6 reliques flottantes en arc sur les côtés (cavernes à gauche, Pieds / Sphère / Corde à droite). Chaque pièce porte un anneau de qualité (couleur = verdict, longueur = qualité) et ouvre la saisie. En bas : nom, sets réellement portés, avancement, aide clavier (seulement les raccourcis qui existent). Rien d'inventé de la référence (pas d'horloge, de « direct » ni de faux menu). « Classique » reste disponible |
-| Héros « À faire ensuite » | accueil | le perso le plus urgent mis en avant comme un programme, sa prochaine action et deux boutons ; la suite de la file défile dessous |
+| Vitrine plein écran | fiche perso | toute la largeur et la hauteur sous l'en-tête : l'art en pied officiel (StarRailRes `character_portrait`, lu sur jsDelivr, repli sur l'art carte) au centre, les 6 reliques flottantes en arc sur les côtés (cavernes à gauche, Pieds / Sphère / Corde à droite). Chaque pièce porte un anneau de qualité (couleur = verdict, longueur = qualité) et ouvre la saisie. En bas : nom, sets réellement portés, avancement, aide clavier (seulement les raccourcis qui existent). Rien d'inventé de la référence (pas d'horloge, de « direct » ni de faux menu). Depuis la v3.2, c'est la seule disposition de la fiche (« Classique » retiré, voir plus bas) |
+| Héros « À faire ensuite » | accueil | le perso le plus urgent mis en avant comme un programme, sa prochaine action et deux boutons ; en v3.2 il suit le focus (voir « Bandeau qui suit le focus ») |
 | Rangées d'affiches (`PosterRail`) | accueil (par statut), testeur (persos qui voudraient la pièce) | on reconnaît un perso à son art avant de lire son nom ; « Grille » et « Liste » restent disponibles |
-| Navigation « télécommande » | vitrine, rangées | flèches : haut / bas dans une colonne ou d'une rangée à l'autre, gauche / droite d'une affiche à l'autre ; au bord, rien ne se passe (jamais de changement de perso par surprise) |
+| Navigation « télécommande » | toutes les pages (v3.2) | flèches : focus vers l'élément le plus proche dans la direction ; au bord, rien ne se passe (jamais de changement de perso par surprise : le perso voisin passe par LT / RT ou Page préc. / suiv.) |
 | Focus épais (3 px) | scènes et affiches | lisible de loin, comme sur une télé |
-| Menu de catégories | Import et réglages (grand écran) | la disposition des réglages de télé : catégories à gauche, contenu à droite ; un clic amène la section et le focus clavier |
+| Menu de catégories | Import et réglages (grand écran) | la disposition des réglages de télé : catégories à gauche, une seule catégorie affichée à droite (v3.2) ; LT / RT ou Page préc. / suiv. passent à la voisine |
 
-Pas de zoom au survol ni de lecture automatique : le réglage MOUVEMENT reste à 1.
+Pas de zoom au survol ni de lecture automatique.
+
+## Mode TV et manette (v3.2)
+
+Retour du propriétaire sur la v3.1 : « le personnage au milieu n'est pas assez gros », « tout le reste en bas, alors qu'il devrait plutôt être sur le côté », « sur une IPTV, tu scrolles très rarement vers le bas », « les autres pages ne sont pas du tout adaptées », « que ça soit contrôlable à la manette ».
+
+**Quand** : fenêtre d'au moins 1024 × 576 px (variante Tailwind `tv:`). En dessous (téléphone, petite fenêtre), la mise en page classique et le défilement normal restent.
+
+| Élément | Où | Raison |
+|---|---|---|
+| Écran fixe | toute l'app | en-tête, contenu, barre des touches : la page ne défile jamais ; seules des zones internes (rangées, colonnes, panneaux) défilent, amenées par le focus |
+| Panneau latéral + scène | fiche perso | à gauche : perso voisin, nom, avancement, la phrase qui résume, menu des sections (Vitrine, À faire, Détail des reliques, Build conseillé, Stats et traces), actions, sets portés, sources. Au centre : la vitrine, l'art en pied à 118 % de la hauteur de la scène. Le menu remplace les onglets : une section à la fois, rien sous la ligne de flottaison |
+| Étiquettes des reliques | vitrine | le texte repose sur une étiquette sombre opaque à 80 % : l'art passe dessous sans jamais dégrader le contraste |
+| Tiroir latéral (`Drawer`) | saisie d'une relique, critères | la scène reste visible derrière ; modal, focus gardé dedans, Échap / B ferme et rend le focus à la relique |
+| Bandeau qui suit le focus | Mes personnages | par défaut le perso le plus urgent ; dès qu'une affiche a le focus (250 ms après, pour ne pas clignoter en parcourant une rangée), le bandeau passe à ce perso : art en pied cadré sur le haut du corps à droite, statut, prochaine action et deux boutons à gauche |
+| Colonnes | Tester une relique (2), Équipes (3), Import et réglages (menu + une catégorie) | tout est visible d'un coup, chaque colonne défile seule |
+| Barre des touches (`HintBar`) | bas de l'écran | seulement les commandes qui existent sur la page (Retour, perso précédent / suivant, réglage précédent / suivant…), en touches clavier ou en boutons de manette selon ce qui a servi en dernier |
+
+**Navigation spatiale** (`ui/tv/spatialNav.ts`) : flèches et croix déplacent le focus vers l'élément le plus proche dans la direction (même rangée ou colonne d'abord). Un élément seulement au-dessus ou au-dessous ne compte pas comme « à droite » : dans l'arc de la vitrine, Mains → droite va bien à la Sphère, pas à la Tête. Dans un tiroir ouvert, la navigation reste dedans. Les champs qui ont besoin des flèches (liste déroulante, nombre, texte) les gardent au clavier.
+
+**Manette** (`ui/tv/gamepad.ts`, Gamepad API, disposition standard Xbox / PlayStation) : lue en local à chaque image tant qu'une manette est branchée et la fenêtre active ; rien n'est stocké ni envoyé.
+
+| Bouton | Action | Clavier |
+|---|---|---|
+| Croix, stick gauche | se déplacer (répétition après 380 ms, puis toutes les 120 ms) | flèches |
+| A / Croix | valider | Entrée |
+| B / Rond | retour : ferme le tiroir, puis revient à la vitrine, puis à Mes personnages | Échap |
+| LB / RB | rubrique précédente / suivante (les 4 pages, comme des chaînes) | |
+| LT / RT | perso précédent / suivant sur une fiche, catégorie précédente / suivante dans les réglages | Page préc. / Page suiv. |
+| Y / Triangle | recherche | Ctrl K |
+| Start | aller au menu des rubriques | |
+
+Le focus est un contour d'accent de 3 px dès que le clavier ou la manette sert (`html[data-input]`), jamais à la souris.
+
+**Contraste mesuré en mode TV** : texte rendu transparent, capture du fond réel (art, voiles, étiquettes), puis pire pixel sous chaque texte visible. Sur les 5 pages et la section « À faire », dans les deux thèmes, en 1920 × 1080 et 1280 × 720 : le texte le moins contrasté est à 5,00:1 (seuil AA : 4,5:1).
 
 ## Principes et sources
 
@@ -37,7 +71,7 @@ Recherches faites avant la refonte (extraits de recherche web, les pages elles-m
 |---|---|---|
 | Réduire le bruit visuel, laisser le contenu porter la hiérarchie | pas de bordures colorées décoratives, gris neutres, une seule couleur d'accent | [Linear, refonte 2024](https://linear.app/now/behind-the-latest-design-refresh) |
 | Un état vide explique ce qui manque et propose l'action qui le remplit | « Pour commencer » avec « Importer ma vitrine » et « Essayer avec la démo » ; chaque liste vide dit pourquoi | [NN/g, empty states](https://www.nngroup.com/articles/empty-state-interface-design/) |
-| Divulgation progressive : l'essentiel d'abord, le détail à la demande | « Plus de filtres et tri », « Voir le calcul », « Comment l'avancement est calculé », solution de secours d'import repliée | [IxDF, progressive disclosure](https://www.interaction-design.org/literature/topics/progressive-disclosure) |
+| Divulgation progressive : l'essentiel d'abord, le détail à la demande | « Filtres et tri », « Voir le calcul », « Comment l'avancement est calculé », solution de secours d'import repliée | [IxDF, progressive disclosure](https://www.interaction-design.org/literature/topics/progressive-disclosure) |
 | Clarté et déférence : l'interface s'efface devant le contenu | l'art des persos est l'image la plus forte de chaque page | [Apple HIG](https://developer.apple.com/design/human-interface-guidelines/) |
 | Les guides HSR parlent en verdicts et priorités, pas en scores bruts | libellés en clair, score visible seulement dans « Voir le calcul » | [Prydwen](https://www.prydwen.gg/star-rail/), [Icy Veins](https://www.icy-veins.com/hsr/), [Mobalytics](https://mobalytics.gg/hsr) |
 

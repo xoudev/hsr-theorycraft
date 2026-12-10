@@ -1,6 +1,13 @@
 @import "tailwindcss";
 
 /*
+ * Mode TV : grand écran assez haut (1024 x 576 et plus). L'app tient alors dans la fenêtre, sans défilement
+ * de page ; seuls des panneaux internes défilent, et c'est le focus qui les fait défiler. En dessous
+ * (téléphone, petite fenêtre), la page défile normalement.
+ */
+@custom-variant tv (@media (min-width: 64rem) and (min-height: 36rem));
+
+/*
  * Design system HSR Theorycraft v3. Les choix et leurs raisons sont tracés dans DESIGN.md.
  *
  * Deux thèmes, mêmes noms de jetons :
@@ -141,9 +148,19 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
-  :focus-visible {
+  :focus-visible,
+  /* À la manette, le focus est posé par programme : on l'affiche quand même (data-input, voir TvInput). */
+  html[data-input="gamepad"] :focus {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
+  }
+  @media (min-width: 64rem) and (min-height: 36rem) {
+    html,
+    body,
+    #root {
+      height: 100%;
+      overflow: hidden;
+    }
   }
   /* R-39 : toute commande activable montre qu'elle est cliquable, les désactivées l'inverse. */
   a[href],
@@ -240,9 +257,45 @@
 
 /* Scènes et affiches : focus plus épais, lisible de loin comme sur une interface de télé (navigation aux flèches). */
 .stage :focus-visible,
-.tv-focus:focus-visible {
+.tv-focus:focus-visible,
+html[data-input="gamepad"] .stage :focus,
+html[data-input="gamepad"] .tv-focus:focus {
   outline-width: 3px;
   outline-offset: 3px;
+}
+/*
+ * Carte « TV » : l'élément focalisé grossit légèrement et passe devant ses voisins, comme une affiche
+ * sélectionnée à la télécommande. Le contour reste le signal principal ; l'agrandissement est coupé si le
+ * système demande moins d'animations.
+ */
+.tv-card {
+  transition: transform 160ms ease-out;
+}
+.tv-card:focus-visible,
+html[data-input="gamepad"] .tv-card:focus,
+.tv-card:has(:focus-visible),
+html[data-input="gamepad"] .tv-card:has(:focus) {
+  transform: scale(1.06);
+  position: relative;
+  z-index: 2;
+}
+@media (prefers-reduced-motion: reduce) {
+  .tv-card {
+    transition: none;
+  }
+  .tv-card:focus-visible,
+  html[data-input="gamepad"] .tv-card:focus,
+  .tv-card:has(:focus-visible),
+  html[data-input="gamepad"] .tv-card:has(:focus) {
+    transform: none;
+  }
+}
+/* Panneau qui défile au focus (mode TV) : pas de barre visible, la page ne bouge jamais d'elle-même. */
+.tv-scroll {
+  scrollbar-width: none;
+}
+.tv-scroll::-webkit-scrollbar {
+  display: none;
 }
 /* Rangées d'affiches : barre de défilement discrète mais présente (indice qu'il y a plus à droite). */
 .rail-scroll {

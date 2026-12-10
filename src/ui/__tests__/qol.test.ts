@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { matches, normalize } from '../search';
 import { DEFAULT_UI_PREFS, UI_PREFS_KEY, loadUiPrefs, pushRecent } from '../../store/uiPrefs';
 import { cleanGameText, relicSets } from '../../data/gameData';
-import { equippedSets, stageNeighbour } from '../components/RelicStage';
+import { equippedSets } from '../components/RelicStage';
 import type { Relic } from '../../domain/types';
 
 const storageWith = (value: string | null) => ({ getItem: (k: string) => (k === UI_PREFS_KEY ? value : null) });
@@ -40,12 +40,10 @@ describe('préférences d’interface', () => {
     expect(loaded.boxView).toBe('list');
     expect(loaded).not.toHaveProperty('starMapPaused');
   });
-  it('donne la vitrine aux préférences enregistrées avant son ajout, refuse une valeur inconnue', () => {
-    const before: Record<string, unknown> = { ...DEFAULT_UI_PREFS, theme: 'dark' };
-    delete before.charLayout;
-    expect(loadUiPrefs(storageWith(JSON.stringify(before)))).toEqual({ ...DEFAULT_UI_PREFS, theme: 'dark', charLayout: 'stage' });
-    expect(loadUiPrefs(storageWith(JSON.stringify({ ...DEFAULT_UI_PREFS, charLayout: 'tv' })))).toEqual(DEFAULT_UI_PREFS);
-    expect(loadUiPrefs(storageWith(JSON.stringify({ ...DEFAULT_UI_PREFS, charLayout: 'classic' }))).charLayout).toBe('classic');
+  it('ignore l’ancien choix d’affichage de la fiche (vitrine / classique) encore enregistré', () => {
+    const loaded = loadUiPrefs(storageWith(JSON.stringify({ ...DEFAULT_UI_PREFS, theme: 'dark', charLayout: 'classic' })));
+    expect(loaded).toEqual({ ...DEFAULT_UI_PREFS, theme: 'dark' });
+    expect(loaded).not.toHaveProperty('charLayout');
   });
   it('refuse un thème inconnu', () => {
     expect(loadUiPrefs(storageWith(JSON.stringify({ ...DEFAULT_UI_PREFS, theme: 'neon' })))).toEqual(DEFAULT_UI_PREFS);
@@ -78,11 +76,4 @@ describe('vitrine plein écran', () => {
   });
   it('ne déduit rien quand aucune pièce n’est saisie', () => {
     expect(equippedSets({})).toEqual({ cavern: [], planar: [] });
-  });
-  it('les flèches restent dans la vitrine et s’arrêtent au bord', () => {
-    expect(stageNeighbour('HEAD', 'ArrowRight')).toBe('FOOT');
-    expect(stageNeighbour('HAND', 'ArrowDown')).toBe('BODY');
-    expect(stageNeighbour('HEAD', 'ArrowLeft')).toBeNull();
-    expect(stageNeighbour('OBJECT', 'ArrowDown')).toBeNull();
-  });
-});
+  });});

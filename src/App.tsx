@@ -1,8 +1,9 @@
 /**
- * Coquille de l'application : en-tête avec navigation principale (4 destinations réelles), recherche,
- * bascule de thème ; menu en feuille sur mobile ; pied de page avec la provenance des données.
- * La navigation est en haut plutôt qu'en barre latérale : 4 entrées seulement, le contenu garde
- * toute la largeur, et l'app ne ressemble plus à un tableau de bord d'administration.
+ * Coquille de l'application, pensée comme une interface de télé (IPTV) :
+ *  - en mode TV (grand écran), l'app tient dans la fenêtre : en-tête (rubriques), contenu, barre des
+ *    touches. Pas de défilement de page ; tout se pilote aux flèches ou à la manette (voir ui/tv) ;
+ *  - sur téléphone, en-tête compact, menu en feuille et défilement normal, avec un pied de page.
+ * Les rubriques sont en haut (4 seulement) : LB / RB passent de l'une à l'autre, comme des chaînes.
  */
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { AccountProvider, useAccount } from './store/AccountStore';
@@ -21,6 +22,8 @@ import { Wordmark } from './ui/components/Logo';
 import { Button, Kbd, cx } from './ui/components/primitives';
 import { ToastProvider } from './ui/toast';
 import { useHotkey, useSystemDark } from './ui/hooks';
+import { TvInputProvider, useTv } from './ui/tv/TvInput';
+import { HintBar, PadGlyph } from './ui/tv/HintBar';
 
 /** Thème réellement affiché (résout « system » via la media query). */
 function useEffectiveTheme(): 'light' | 'dark' {
@@ -176,21 +179,43 @@ function Shell() {
     menuTriggerRef.current?.focus();
   }, []);
 
+  // Changement de rubrique : haut de page ; au clavier ou à la manette, le focus va au premier élément utile.
   useEffect(() => {
     window.scrollTo(0, 0);
+    const input = document.documentElement.dataset.input;
+    if (input !== 'keyboard' && input !== 'gamepad') return;
+    const frame = requestAnimationFrame(() => document.querySelector<HTMLElement>('#contenu [data-tv-autofocus]')?.focus({ preventScroll: true }));
+    return () => cancelAnimationFrame(frame);
   }, [route]);
 
+  const focusMenu = useCallback(() => document.querySelector<HTMLElement>('#nav-principale a[aria-current="page"]')?.focus(), []);
+  const stepMenu = useCallback(
+    (delta: -1 | 1) => {
+      const i = NAV.findIndex((n) => n.match.includes(route.name));
+      const next = NAV[(i + delta + NAV.length) % NAV.length];
+      if (next) window.location.hash = href(next.route);
+    },
+    [route.name],
+  );
+  // Retour sans action propre à la page : on remonte au menu du haut, comme sur une télé.
+  const backToMenu = useCallback(() => {
+    if (document.activeElement?.closest('#nav-principale')) return;
+    focusMenu();
+  }, [focusMenu]);
+
   return (
-    <div className="flex min-h-full flex-col">
+    <TvInputProvider onSearch={openPalette} onMenuStep={stepMenu} onMenu={focusMenu} onBackFallback={backToMenu}>
+    <div className="flex min-h-full flex-col tv:h-full">
       <a href="#contenu" className="sr-only-focusable fixed top-2 left-2 z-50 rounded-md bg-primary px-4 py-2.5 font-semibold text-on-primary">
         Aller au contenu
       </a>
-      <header className="sticky top-0 z-30 border-b border-line bg-bg">
-        <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-6 px-4 sm:px-6">
+      <header className="sticky top-0 z-30 border-b border-line bg-bg tv:static">
+        <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-6 px-4 sm:px-6 tv:max-w-none tv:px-6 xl:tv:px-10">
           <a href={href({ name: 'box' })} className="flex min-h-11 shrink-0 items-center rounded-md" aria-label="HSR Theorycraft, accueil">
             <Wordmark />
           </a>
-          <nav aria-label="Navigation principale" className="hidden lg:block">
+          <nav id="nav-principale" aria-label="Navigation principale" className="hidden items-center gap-2 lg:flex">
+            <MenuShoulder side="LB" />
             <ul className="flex items-center gap-1">
               {NAV.map((it) => {
                 const active = it.match.includes(route.name);
@@ -213,8 +238,13 @@ function Shell() {
                 );
               })}
             </ul>
+            <MenuShoulder side="RB" />
           </nav>
           <div className="ml-auto flex items-center gap-1.5">
+            <p className="mr-3 hidden text-right text-[12px] leading-tight text-ink-faint tv:block">
+              <span className="block text-[13px] font-semibold text-ink">{ACCOUNT.nickname}</span>
+              UID <span className="num">{ACCOUNT.uid}</span>
+            </p>
             <SearchButton onClick={openPalette} />
             <span className="hidden lg:inline-flex">
               <ThemeToggle />
@@ -234,9 +264,9 @@ function Shell() {
       </header>
       {menuOpen && <MobileMenu route={route} onClose={closeMenu} />}
 
-      <main id="contenu" tabIndex={-1} className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-8 outline-none sm:px-6 lg:py-10">
+      <main id="contenu" tabIndex={-1} className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-8 outline-none sm:px-6 tv:min-h-0 tv:max-w-none tv:overflow-hidden tv:p-0">
         {storageWarning && (
-          <div role="alert" className="mb-6 flex items-center justify-between gap-3 rounded-md border border-warn/40 px-4 py-3 text-warn">
+          <div role="alert" className="mb-6 flex items-center justify-between gap-3 rounded-md border border-warn/40 px-4 py-3 text-warn tv:m-4">
             <span>{storageWarning}</span>
             <Button variant="ghost" onClick={dismissWarning}>
               Compris
@@ -250,7 +280,8 @@ function Shell() {
         {route.name === 'data' && <DataView />}
       </main>
 
-      <footer className="border-t border-line">
+      <HintBar />
+      <footer className="border-t border-line tv:hidden">
         <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-6 text-[13px] text-ink-faint sm:px-6">
           <p>
             Compte {ACCOUNT.nickname} · UID <span className="num">{ACCOUNT.uid}</span> · données stockées sur cet appareil uniquement
@@ -265,7 +296,14 @@ function Shell() {
       </footer>
       {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
     </div>
+    </TvInputProvider>
   );
+}
+
+/** Gâchette affichée à côté des rubriques quand une manette est branchée (LB / RB changent de rubrique). */
+function MenuShoulder({ side }: { side: 'LB' | 'RB' }) {
+  const { gamepad } = useTv();
+  return gamepad ? <PadGlyph wide>{side}</PadGlyph> : null;
 }
 
 const buttonMenuClass =

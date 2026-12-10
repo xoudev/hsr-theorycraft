@@ -1,6 +1,8 @@
 /**
  * Import (vitrine UID via proxy local, collage JSON), export / import du compte, réglages, provenance des données.
  * Toute entrée externe est bornée en taille, parsée dans un try/catch puis validée par Zod.
+ * Mode TV : écran de réglages de télé, les catégories à gauche, une seule catégorie affichée à droite
+ * (LT / RT ou Page préc. / suiv. pour passer de l'une à l'autre). Sur téléphone, tout se suit.
  */
 import { useRef, useState } from 'react';
 import { ACCOUNT } from '../../data/box';
@@ -10,19 +12,21 @@ import { ImportError, type ImportResult } from '../../import/ImportAdapter';
 import { parseAccountExport, serializeAccount } from '../../import/nativeAdapter';
 import { useAccount, emptyAccount } from '../../store/AccountStore';
 import { MAX_IMPORT_BYTES, SettingsSchema } from '../../store/schemas';
-import { Button, Explain, Label, Num, Panel } from '../components/primitives';
-import { CharLayoutChoice, ThemeChoice } from '../components/ThemeChoice';
+import { Button, Explain, Label, Num, Panel, cx } from '../components/primitives';
+import { ThemeChoice } from '../components/ThemeChoice';
 import { useToast } from '../toast';
+import { useTvBinding } from '../tv/TvInput';
 
 const mihomo = createMihomoAdapter((id) => relicPieces[id]?.slot);
 /** Catégories du menu latéral : id du panneau, libellé. */
-const SECTIONS: readonly (readonly [string, string])[] = [
+const SECTIONS = [
   ['import', 'Importer ma vitrine'],
   ['backup', 'Sauvegarde'],
   ['appearance', 'Apparence'],
   ['thresholds', 'Seuils de qualité'],
   ['sources', 'Provenance des données'],
-];
+] as const;
+type SectionId = (typeof SECTIONS)[number][0];
 const FETCH_TIMEOUT_MS = 20_000;
 
 function safeJsonParse(text: string): unknown {
@@ -43,6 +47,13 @@ export function DataView() {
   const [lastResult, setLastResult] = useState<ImportResult | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const toast = useToast();
+  const [active, setActive] = useState<SectionId>('import');
+  const activeIdx = SECTIONS.findIndex(([id]) => id === active);
+  const step = (delta: number) => setActive(SECTIONS[(activeIdx + delta + SECTIONS.length) % SECTIONS.length]![0]);
+  useTvBinding('itemPrev', { label: 'Réglage précédent', run: () => step(-1) });
+  useTvBinding('itemNext', { label: 'Réglage suivant', run: () => step(1) });
+  /** En mode TV, seule la catégorie choisie est affichée ; ailleurs, toutes se suivent. */
+  const shown = (id: SectionId) => cx(active !== id && 'tv:hidden');
   /** Annulation des opérations qui remplacent tout le compte : on restaure l'instantané d'avant. */
   const undoTo = (snapshot: typeof state) => () => dispatch({ type: 'replace', state: snapshot });
 
@@ -128,42 +139,50 @@ export function DataView() {
   };
 
   return (
-    <div className="space-y-10">
-      <header className="max-w-3xl">
-        <h1 className="display text-[44px] sm:text-[52px]">Import et réglages</h1>
-        <p className="mt-3 text-[16px] text-ink-muted">Tes données restent sur cet appareil, dans ce navigateur. Pense à faire une sauvegarde avant de changer d’appareil.</p>
-      </header>
-
-      {/* Disposition « réglages de télé » : catégories à gauche (grand écran), contenu à droite. */}
-      <div className="lg:grid lg:grid-cols-[220px_minmax(0,1fr)] lg:items-start lg:gap-12">
-        <nav aria-label="Sections des réglages" className="hidden lg:sticky lg:top-24 lg:block">
-          <ul className="space-y-1 border-l border-line">
-            {SECTIONS.map(([id, label]) => (
-              <li key={id}>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const el = document.getElementById(id);
-                    el?.scrollIntoView({ block: 'start' });
-                    el?.focus({ preventScroll: true });
-                  }}
-                  className="-ml-px flex min-h-11 w-full items-center border-l-2 border-transparent pl-4 text-left text-[15px] text-ink-muted transition-colors hover:border-ink-faint hover:text-ink"
-                >
-                  {label}
-                </button>
-              </li>
-            ))}
+    /* Disposition « réglages de télé » : titre et catégories à gauche, la catégorie choisie à droite. */
+    <div className="space-y-10 tv:grid tv:h-full tv:grid-cols-[minmax(260px,22rem)_minmax(0,1fr)] tv:space-y-0">
+      <div className="tv:border-r tv:border-line tv:px-8 tv:py-8">
+        <header className="max-w-3xl">
+          <h1 className="display text-[44px] sm:text-[52px] tv:text-[clamp(34px,5vh,48px)]">Import et réglages</h1>
+          <p className="mt-3 text-[16px] text-ink-muted">Tes données restent sur cet appareil, dans ce navigateur. Pense à faire une sauvegarde avant de changer d’appareil.</p>
+        </header>
+        {/* Marqueur de la catégorie courante : barre + gras + couleur, pas la couleur seule. */}
+        <nav aria-label="Catégories des réglages" className="mt-8 hidden tv:block">
+          <ul className="space-y-0.5">
+            {SECTIONS.map(([id, label]) => {
+              const current = active === id;
+              return (
+                <li key={id}>
+                  <button
+                    type="button"
+                    aria-current={current ? 'true' : undefined}
+                    aria-controls={id}
+                    data-tv-autofocus={current || undefined}
+                    onClick={() => setActive(id)}
+                    className={cx(
+                      'flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left text-[15px] transition-colors hover:bg-surface-2 active:bg-surface-3',
+                      current ? 'bg-surface-2 font-semibold text-ink' : 'text-ink-muted hover:text-ink',
+                    )}
+                  >
+                    <span aria-hidden className={cx('h-4 w-[3px] shrink-0 rounded-full', current ? 'bg-accent' : 'bg-transparent')} />
+                    {label}
+                  </button>
+                </li>
+              );
+            })}
           </ul>
         </nav>
+      </div>
 
-        <div className="max-w-3xl space-y-10">
+      <div className="tv-scroll tv:min-h-0 tv:overflow-y-auto tv:px-10 tv:py-8">
+        <div className="max-w-3xl space-y-10 tv:space-y-6">
           {message && (
             <div role={message.tone === 'err' ? 'alert' : 'status'} className={`rounded-md border px-4 py-3 ${message.tone === 'err' ? 'border-fail/40 text-fail' : 'border-ok/40 text-ok'}`}>
               {message.text}
             </div>
           )}
 
-          <Panel id="import" title="Importer ma vitrine" description="Récupère les 8 personnages que tu exposes sur ton profil en jeu. Seuls ces 8 sont mis à jour, les autres ne bougent pas.">
+          <Panel id="import" className={shown('import')} title="Importer ma vitrine" description="Récupère les 8 personnages que tu exposes sur ton profil en jeu. Seuls ces 8 sont mis à jour, les autres ne bougent pas.">
             <div className="flex flex-wrap items-end gap-3">
               <div>
                 <Label htmlFor="uid" hint="(9 ou 10 chiffres)">
@@ -216,6 +235,7 @@ export function DataView() {
 
           <Panel
             id="backup"
+            className={shown('backup')}
             title="Sauvegarde"
             description={
               <>
@@ -260,14 +280,11 @@ export function DataView() {
             </div>
           </Panel>
 
-          <Panel id="appearance" title="Apparence" description="« Système » suit le réglage clair ou sombre de ton appareil. La vitrine montre le perso au centre et ses reliques autour.">
-            <div className="flex flex-wrap gap-x-8 gap-y-4">
-              <ThemeChoice name="theme-settings" />
-              <CharLayoutChoice />
-            </div>
+          <Panel id="appearance" className={shown('appearance')} title="Apparence" description="« Système » suit le réglage clair ou sombre de ton appareil. Les scènes (vitrine, équipes) restent sombres dans les deux thèmes.">
+            <ThemeChoice name="theme-settings" />
           </Panel>
 
-          <Panel id="thresholds" title="Seuils de qualité" description="À partir de quelle qualité une relique est jugée Provisoire, Bonne ou Excellente.">
+          <Panel id="thresholds" className={shown('thresholds')} title="Seuils de qualité" description="À partir de quelle qualité une relique est jugée Provisoire, Bonne ou Excellente.">
             <div className="grid gap-4 sm:grid-cols-3">
               {(
                 [
@@ -309,7 +326,7 @@ export function DataView() {
             </label>
           </Panel>
 
-          <Panel id="sources" title="Provenance des données" description="D’où viennent les stats, sets, cônes et images affichés.">
+          <Panel id="sources" className={shown('sources')} title="Provenance des données" description="D’où viennent les stats, sets, cônes et images affichés.">
             <p className="text-[14px] text-ink-muted">
               Données du jeu générées le <Num>{new Date(meta.generatedAt).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}</Num> depuis StarRailRes (stats, sets, images) et
               StarRailScore (importance des sous-stats). Images servies {meta.iconsLocal ? 'depuis ce site' : 'par jsDelivr'}.
