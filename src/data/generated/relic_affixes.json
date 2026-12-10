@@ -1,0 +1,190 @@
+{
+ "sub": {
+  "HPDelta": {
+   "base": 33.87,
+   "step": 4.23376,
+   "stepNum": 2
+  },
+  "AttackDelta": {
+   "base": 16.935,
+   "step": 2.11688,
+   "stepNum": 2
+  },
+  "DefenceDelta": {
+   "base": 16.935,
+   "step": 2.11688,
+   "stepNum": 2
+  },
+  "HPAddedRatio": {
+   "base": 0.03456,
+   "step": 0.00432,
+   "stepNum": 2
+  },
+  "AttackAddedRatio": {
+   "base": 0.03456,
+   "step": 0.00432,
+   "stepNum": 2
+  },
+  "DefenceAddedRatio": {
+   "base": 0.0432,
+   "step": 0.0054,
+   "stepNum": 2
+  },
+  "SpeedDelta": {
+   "base": 2,
+   "step": 0.3,
+   "stepNum": 2
+  },
+  "CriticalChanceBase": {
+   "base": 0.02592,
+   "step": 0.00324,
+   "stepNum": 2
+  },
+  "CriticalDamageBase": {
+   "base": 0.05184,
+   "step": 0.00648,
+   "stepNum": 2
+  },
+  "StatusProbabilityBase": {
+   "base": 0.03456,
+   "step": 0.00432,
+   "stepNum": 2
+  },
+  "StatusResistanceBase": {
+   "base": 0.03456,
+   "step": 0.00432,
+   "stepNum": 2
+  },
+  "BreakDamageAddedRatioBase": {
+   "base": 0.05184,
+   "step": 0.00648,
+   "stepNum": 2
+  }
+ },
+ "main": {
+  "HEAD": {
+   "HPDelta": {
+    "base": 112.896,
+    "step": 39.5136
+   }
+  },
+  "HAND": {
+   "AttackDelta": {
+    "base": 56.448,
+    "step": 19.7568
+   }
+  },
+  "BODY": {
+   "HPAddedRatio": {
+    "base": 0.06912,
+    "step": 0.024192
+   },
+   "AttackAddedRatio": {
+    "base": 0.06912,
+    "step": 0.024192
+   },
+   "DefenceAddedRatio": {
+    "base": 0.0864,
+    "step": 0.03024
+   },
+   "CriticalChanceBase": {
+    "base": 0.05184,
+    "step": 0.018144
+   },
+   "CriticalDamageBase": {
+    "base": 0.10368,
+    "step": 0.036288
+   },
+   "HealRatioBase": {
+    "base": 0.055296,
+    "step": 0.019354
+   },
+   "StatusProbabilityBase": {
+    "base": 0.06912,
+    "step": 0.024192
+   }
+  },
+  "FOOT": {
+   "HPAddedRatio": {
+    "base": 0.06912,
+    "step": 0.024192
+   },
+   "AttackAddedRatio": {
+    "base": 0.06912,
+    "step": 0.024192
+   },
+   "DefenceAddedRatio": {
+    "base": 0.0864,
+    "step": 0.03024
+   },
+   "SpeedDelta": {
+    "base": 4.032,
+    "step": 1.4
+   }
+  },
+  "NECK": {
+   "HPAddedRatio": {
+    "base": 0.06912,
+    "step": 0.024192
+   },
+   "AttackAddedRatio": {
+    "base": 0.06912,
+    "step": 0.024192
+   },
+   "DefenceAddedRatio": {
+    "base": 0.0864,
+    "step": 0.03024
+   },
+   "PhysicalAddedRatio": {
+    "base": 0.062208,
+    "step": 0.021773
+   },
+   "FireAddedRatio": {
+    "base": 0.062208,
+    "step": 0.021773
+   },
+   "IceAddedRatio": {
+    "base": 0.062208,
+    "step": 0.021773
+   },
+   "ThunderAddedRatio": {
+    "base": 0.062208,
+    "step": 0.021773
+   },
+   "WindAddedRatio": {
+    "base": 0.062208,
+    "step": 0.021773
+   },
+   "QuantumAddedRatio": {
+    "base": 0.062208,
+    "step": 0.021773
+   },
+   "ImaginaryAddedRatio": {
+    "base": 0.062208,
+    "step": 0.021773
+   }
+  },
+  "OBJECT": {
+   "BreakDamageAddedRatioBase": {
+    "base": 0.10368,
+    "step": 0.036288
+   },
+   "SPRatioBase": {
+    "base": 0.031104,
+    "step": 0.010886
+   },
+   "HPAddedRatio": {
+    "base": 0.06912,
+    "step": 0.024192
+   },
+   "AttackAddedRatio": {
+    "base": 0.06912,
+    "step": 0.024192
+   },
+   "DefenceAddedRatio": {
+    "base": 0.0864,
+    "step": 0.03024
+   }
+  }
+ }
+}

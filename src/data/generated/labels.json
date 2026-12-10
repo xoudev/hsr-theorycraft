@@ -1,0 +1,101 @@
+{
+ "paths": {
+  "Warrior": "La Destruction",
+  "Rogue": "La Chasse",
+  "Mage": "L'Érudition",
+  "Shaman": "L'Harmonie",
+  "Warlock": "La Nihilité",
+  "Knight": "La Préservation",
+  "Priest": "L'Abondance",
+  "Memory": "Le Souvenir",
+  "Elation": "L'Allégresse"
+ },
+ "elements": {
+  "Physical": {
+   "name": "Physique",
+   "color": "#FFFFFF"
+  },
+  "Fire": {
+   "name": "Feu",
+   "color": "#F84F36"
+  },
+  "Ice": {
+   "name": "Glace",
+   "color": "#47C7FD"
+  },
+  "Thunder": {
+   "name": "Foudre",
+   "color": "#8872F1"
+  },
+  "Wind": {
+   "name": "Vent",
+   "color": "#00FF9C"
+  },
+  "Quantum": {
+   "name": "Quantique",
+   "color": "#1C29BA"
+  },
+  "Imaginary": {
+   "name": "Imaginaire",
+   "color": "#F4D258"
+  }
+ },
+ "properties": {
+  "MaxHP": "PV",
+  "Attack": "ATQ",
+  "Defence": "DÉF",
+  "Speed": "VIT",
+  "CriticalChance": "Chances de coup critique",
+  "CriticalDamage": "DGT CRIT",
+  "BreakDamageAddedRatio": "Effet de Rupture",
+  "BreakDamageAddedRatioBase": "Effet de Rupture",
+  "HealRatio": "Augm. des soins prodigués",
+  "MaxSP": "Énergie max",
+  "SPRatio": "Taux de régénération d'énergie",
+  "StatusProbability": "Chances d'app. des effets",
+  "StatusResistance": "RÉS aux effets",
+  "CriticalChanceBase": "Chances de coup critique",
+  "CriticalDamageBase": "DGT CRIT",
+  "HealRatioBase": "Augm. des soins prodigués",
+  "SPRatioBase": "Taux de régénération d'énergie",
+  "StatusProbabilityBase": "Chances d'app. des effets",
+  "StatusResistanceBase": "RÉS aux effets",
+  "ElationDamageAddedRatio": "Allégresse",
+  "ElationDamageAddedRatioBase": "Allégresse",
+  "PhysicalAddedRatio": "Augm. des DGT physiques",
+  "PhysicalResistance": "Augm. de la RÉS physique",
+  "FireAddedRatio": "Augm. des DGT de feu",
+  "FireResistance": "Augm. de la RÉS au feu",
+  "IceAddedRatio": "Augm. des DGT de glace",
+  "IceResistance": "Augm. de la RÉS à la glace",
+  "ThunderAddedRatio": "Augm. des DGT de foudre",
+  "ThunderResistance": "Augm. de la RÉS à la foudre",
+  "WindAddedRatio": "Augm. des DGT de vent",
+  "WindResistance": "Augm. de la RÉS au vent",
+  "QuantumAddedRatio": "Augm. des DGT quantiques",
+  "QuantumResistance": "Augm. de la RÉS quantique",
+  "ImaginaryAddedRatio": "Augm. des DGT imaginaires",
+  "ImaginaryResistance": "Augm. de la RÉS imaginaire",
+  "BaseHP": "PV de base",
+  "HPDelta": "PV",
+  "HPAddedRatio": "PV",
+  "BaseAttack": "ATQ de base",
+  "AttackDelta": "ATQ",
+  "AttackAddedRatio": "ATQ",
+  "BaseDefence": "DÉF de base",
+  "DefenceDelta": "DÉF",
+  "DefenceAddedRatio": "DÉF",
+  "BaseSpeed": "VIT",
+  "HealTakenRatio": "Les soins reçus augmentent de .",
+  "PhysicalResistanceDelta": "Augm. de la RÉS physique",
+  "FireResistanceDelta": "Augm. de la RÉS au feu",
+  "IceResistanceDelta": "Augm. de la RÉS à la glace",
+  "ThunderResistanceDelta": "Augm. de la RÉS à la foudre",
+  "WindResistanceDelta": "Augm. de la RÉS au vent",
+  "QuantumResistanceDelta": "Augm. de la RÉS quantique",
+  "ImaginaryResistanceDelta": "Augm. de la RÉS imaginaire",
+  "SpeedDelta": "VIT",
+  "SpeedAddedRatio": "VIT",
+  "AllDamageTypeAddedRatio": "DGT ↑"
+ }
+}

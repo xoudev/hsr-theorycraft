@@ -1,0 +1,74 @@
+{
+ "schemaVersion": 1,
+ "generatedAt": "2026-12-10T12:54:54.702Z",
+ "language": "fr",
+ "iconsLocal": false,
+ "iconBaseUrl": "https://cdn.jsdelivr.net/gh/Mar-7th/StarRailRes@master/",
+ "sources": [
+  {
+   "url": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/fr/characters.json",
+   "sha256": "89ce2c93c7d99653cf454a403a68a1fa1e67dfb0e33b4bacc7c52ed0245ccdb8",
+   "bytes": 106621
+  },
+  {
+   "url": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/en/characters.json",
+   "sha256": "1f11ad2f0a0bdcbe5c313154acf2ed3bd52217d311660820a668de060372ad3d",
+   "bytes": 106594
+  },
+  {
+   "url": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/fr/light_cones.json",
+   "sha256": "daef054c9fabe97f540ec3af2bf1b3bf4cdfaf717ff7b23aabb43750fb9694af",
+   "bytes": 163371
+  },
+  {
+   "url": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/en/light_cones.json",
+   "sha256": "0e5998f2d95dfec3ea1fe0a1ef2e00f6205d44b234711b836426523dc3cba3dc",
+   "bytes": 150000
+  },
+  {
+   "url": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/fr/relic_sets.json",
+   "sha256": "5fa71af76f406796cc79370bc1d4debaaa9a5ac7679d24960e076543e1ed235b",
+   "bytes": 33005
+  },
+  {
+   "url": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/en/relic_sets.json",
+   "sha256": "5811aae968bd34cc96338e6ea27afc9f33bce4f7d4a8f1184b71dd3c81df26ee",
+   "bytes": 31260
+  },
+  {
+   "url": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/fr/relics.json",
+   "sha256": "8057e66cb18a5bae28a19783eebf188f93aedcb81426681b76972f2437bd1e44",
+   "bytes": 230783
+  },
+  {
+   "url": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/fr/relic_main_affixes.json",
+   "sha256": "34fdbb0976a7127476e950e366ef516dedab9ab961cb95a7b6f5cc5b5988300d",
+   "bytes": 20398
+  },
+  {
+   "url": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/fr/relic_sub_affixes.json",
+   "sha256": "798632175d21c91a67de30121b2825d90a0954a1354fa2cd908c01d9667f43fc",
+   "bytes": 10208
+  },
+  {
+   "url": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/fr/paths.json",
+   "sha256": "5bc6a4c5a935c58b427f1778049a5ae187097b3e78de9e0a721962b7a09f08a6",
+   "bytes": 3364
+  },
+  {
+   "url": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/fr/elements.json",
+   "sha256": "72974a5e533b9fc845b25232354c9059435f4bcaf1122dc343a983c2a3b6458b",
+   "bytes": 2585
+  },
+  {
+   "url": "https://raw.githubusercontent.com/Mar-7th/StarRailRes/master/index_new/fr/properties.json",
+   "sha256": "6a97599857a86a52de916a0c7c0aa5dd298b68000f9794ea3bb324a9545f825e",
+   "bytes": 16006
+  },
+  {
+   "url": "https://raw.githubusercontent.com/Mar-7th/StarRailScore/master/score.json",
+   "sha256": "c42dbaea89909249d83f787ae2e21d5719cdcdcdab11c093e640d7149c500629",
+   "bytes": 179813
+  }
+ ]
+}

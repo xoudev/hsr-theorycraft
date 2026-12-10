@@ -1,0 +1,786 @@
+{
+ "61011": {
+  "setId": "101",
+  "slot": "HEAD"
+ },
+ "61012": {
+  "setId": "101",
+  "slot": "HAND"
+ },
+ "61013": {
+  "setId": "101",
+  "slot": "BODY"
+ },
+ "61014": {
+  "setId": "101",
+  "slot": "FOOT"
+ },
+ "61021": {
+  "setId": "102",
+  "slot": "HEAD"
+ },
+ "61022": {
+  "setId": "102",
+  "slot": "HAND"
+ },
+ "61023": {
+  "setId": "102",
+  "slot": "BODY"
+ },
+ "61024": {
+  "setId": "102",
+  "slot": "FOOT"
+ },
+ "61031": {
+  "setId": "103",
+  "slot": "HEAD"
+ },
+ "61032": {
+  "setId": "103",
+  "slot": "HAND"
+ },
+ "61033": {
+  "setId": "103",
+  "slot": "BODY"
+ },
+ "61034": {
+  "setId": "103",
+  "slot": "FOOT"
+ },
+ "61041": {
+  "setId": "104",
+  "slot": "HEAD"
+ },
+ "61042": {
+  "setId": "104",
+  "slot": "HAND"
+ },
+ "61043": {
+  "setId": "104",
+  "slot": "BODY"
+ },
+ "61044": {
+  "setId": "104",
+  "slot": "FOOT"
+ },
+ "61051": {
+  "setId": "105",
+  "slot": "HEAD"
+ },
+ "61052": {
+  "setId": "105",
+  "slot": "HAND"
+ },
+ "61053": {
+  "setId": "105",
+  "slot": "BODY"
+ },
+ "61054": {
+  "setId": "105",
+  "slot": "FOOT"
+ },
+ "61061": {
+  "setId": "106",
+  "slot": "HEAD"
+ },
+ "61062": {
+  "setId": "106",
+  "slot": "HAND"
+ },
+ "61063": {
+  "setId": "106",
+  "slot": "BODY"
+ },
+ "61064": {
+  "setId": "106",
+  "slot": "FOOT"
+ },
+ "61071": {
+  "setId": "107",
+  "slot": "HEAD"
+ },
+ "61072": {
+  "setId": "107",
+  "slot": "HAND"
+ },
+ "61073": {
+  "setId": "107",
+  "slot": "BODY"
+ },
+ "61074": {
+  "setId": "107",
+  "slot": "FOOT"
+ },
+ "61081": {
+  "setId": "108",
+  "slot": "HEAD"
+ },
+ "61082": {
+  "setId": "108",
+  "slot": "HAND"
+ },
+ "61083": {
+  "setId": "108",
+  "slot": "BODY"
+ },
+ "61084": {
+  "setId": "108",
+  "slot": "FOOT"
+ },
+ "61091": {
+  "setId": "109",
+  "slot": "HEAD"
+ },
+ "61092": {
+  "setId": "109",
+  "slot": "HAND"
+ },
+ "61093": {
+  "setId": "109",
+  "slot": "BODY"
+ },
+ "61094": {
+  "setId": "109",
+  "slot": "FOOT"
+ },
+ "61101": {
+  "setId": "110",
+  "slot": "HEAD"
+ },
+ "61102": {
+  "setId": "110",
+  "slot": "HAND"
+ },
+ "61103": {
+  "setId": "110",
+  "slot": "BODY"
+ },
+ "61104": {
+  "setId": "110",
+  "slot": "FOOT"
+ },
+ "61111": {
+  "setId": "111",
+  "slot": "HEAD"
+ },
+ "61112": {
+  "setId": "111",
+  "slot": "HAND"
+ },
+ "61113": {
+  "setId": "111",
+  "slot": "BODY"
+ },
+ "61114": {
+  "setId": "111",
+  "slot": "FOOT"
+ },
+ "61121": {
+  "setId": "112",
+  "slot": "HEAD"
+ },
+ "61122": {
+  "setId": "112",
+  "slot": "HAND"
+ },
+ "61123": {
+  "setId": "112",
+  "slot": "BODY"
+ },
+ "61124": {
+  "setId": "112",
+  "slot": "FOOT"
+ },
+ "61131": {
+  "setId": "113",
+  "slot": "HEAD"
+ },
+ "61132": {
+  "setId": "113",
+  "slot": "HAND"
+ },
+ "61133": {
+  "setId": "113",
+  "slot": "BODY"
+ },
+ "61134": {
+  "setId": "113",
+  "slot": "FOOT"
+ },
+ "61141": {
+  "setId": "114",
+  "slot": "HEAD"
+ },
+ "61142": {
+  "setId": "114",
+  "slot": "HAND"
+ },
+ "61143": {
+  "setId": "114",
+  "slot": "BODY"
+ },
+ "61144": {
+  "setId": "114",
+  "slot": "FOOT"
+ },
+ "61151": {
+  "setId": "115",
+  "slot": "HEAD"
+ },
+ "61152": {
+  "setId": "115",
+  "slot": "HAND"
+ },
+ "61153": {
+  "setId": "115",
+  "slot": "BODY"
+ },
+ "61154": {
+  "setId": "115",
+  "slot": "FOOT"
+ },
+ "61161": {
+  "setId": "116",
+  "slot": "HEAD"
+ },
+ "61162": {
+  "setId": "116",
+  "slot": "HAND"
+ },
+ "61163": {
+  "setId": "116",
+  "slot": "BODY"
+ },
+ "61164": {
+  "setId": "116",
+  "slot": "FOOT"
+ },
+ "61171": {
+  "setId": "117",
+  "slot": "HEAD"
+ },
+ "61172": {
+  "setId": "117",
+  "slot": "HAND"
+ },
+ "61173": {
+  "setId": "117",
+  "slot": "BODY"
+ },
+ "61174": {
+  "setId": "117",
+  "slot": "FOOT"
+ },
+ "61181": {
+  "setId": "118",
+  "slot": "HEAD"
+ },
+ "61182": {
+  "setId": "118",
+  "slot": "HAND"
+ },
+ "61183": {
+  "setId": "118",
+  "slot": "BODY"
+ },
+ "61184": {
+  "setId": "118",
+  "slot": "FOOT"
+ },
+ "61191": {
+  "setId": "119",
+  "slot": "HEAD"
+ },
+ "61192": {
+  "setId": "119",
+  "slot": "HAND"
+ },
+ "61193": {
+  "setId": "119",
+  "slot": "BODY"
+ },
+ "61194": {
+  "setId": "119",
+  "slot": "FOOT"
+ },
+ "61201": {
+  "setId": "120",
+  "slot": "HEAD"
+ },
+ "61202": {
+  "setId": "120",
+  "slot": "HAND"
+ },
+ "61203": {
+  "setId": "120",
+  "slot": "BODY"
+ },
+ "61204": {
+  "setId": "120",
+  "slot": "FOOT"
+ },
+ "61211": {
+  "setId": "121",
+  "slot": "HEAD"
+ },
+ "61212": {
+  "setId": "121",
+  "slot": "HAND"
+ },
+ "61213": {
+  "setId": "121",
+  "slot": "BODY"
+ },
+ "61214": {
+  "setId": "121",
+  "slot": "FOOT"
+ },
+ "61221": {
+  "setId": "122",
+  "slot": "HEAD"
+ },
+ "61222": {
+  "setId": "122",
+  "slot": "HAND"
+ },
+ "61223": {
+  "setId": "122",
+  "slot": "BODY"
+ },
+ "61224": {
+  "setId": "122",
+  "slot": "FOOT"
+ },
+ "61231": {
+  "setId": "123",
+  "slot": "HEAD"
+ },
+ "61232": {
+  "setId": "123",
+  "slot": "HAND"
+ },
+ "61233": {
+  "setId": "123",
+  "slot": "BODY"
+ },
+ "61234": {
+  "setId": "123",
+  "slot": "FOOT"
+ },
+ "61241": {
+  "setId": "124",
+  "slot": "HEAD"
+ },
+ "61242": {
+  "setId": "124",
+  "slot": "HAND"
+ },
+ "61243": {
+  "setId": "124",
+  "slot": "BODY"
+ },
+ "61244": {
+  "setId": "124",
+  "slot": "FOOT"
+ },
+ "61251": {
+  "setId": "125",
+  "slot": "HEAD"
+ },
+ "61252": {
+  "setId": "125",
+  "slot": "HAND"
+ },
+ "61253": {
+  "setId": "125",
+  "slot": "BODY"
+ },
+ "61254": {
+  "setId": "125",
+  "slot": "FOOT"
+ },
+ "61261": {
+  "setId": "126",
+  "slot": "HEAD"
+ },
+ "61262": {
+  "setId": "126",
+  "slot": "HAND"
+ },
+ "61263": {
+  "setId": "126",
+  "slot": "BODY"
+ },
+ "61264": {
+  "setId": "126",
+  "slot": "FOOT"
+ },
+ "61271": {
+  "setId": "127",
+  "slot": "HEAD"
+ },
+ "61272": {
+  "setId": "127",
+  "slot": "HAND"
+ },
+ "61273": {
+  "setId": "127",
+  "slot": "BODY"
+ },
+ "61274": {
+  "setId": "127",
+  "slot": "FOOT"
+ },
+ "61281": {
+  "setId": "128",
+  "slot": "HEAD"
+ },
+ "61282": {
+  "setId": "128",
+  "slot": "HAND"
+ },
+ "61283": {
+  "setId": "128",
+  "slot": "BODY"
+ },
+ "61284": {
+  "setId": "128",
+  "slot": "FOOT"
+ },
+ "61291": {
+  "setId": "129",
+  "slot": "HEAD"
+ },
+ "61292": {
+  "setId": "129",
+  "slot": "HAND"
+ },
+ "61293": {
+  "setId": "129",
+  "slot": "BODY"
+ },
+ "61294": {
+  "setId": "129",
+  "slot": "FOOT"
+ },
+ "61301": {
+  "setId": "130",
+  "slot": "HEAD"
+ },
+ "61302": {
+  "setId": "130",
+  "slot": "HAND"
+ },
+ "61303": {
+  "setId": "130",
+  "slot": "BODY"
+ },
+ "61304": {
+  "setId": "130",
+  "slot": "FOOT"
+ },
+ "61311": {
+  "setId": "131",
+  "slot": "HEAD"
+ },
+ "61312": {
+  "setId": "131",
+  "slot": "HAND"
+ },
+ "61313": {
+  "setId": "131",
+  "slot": "BODY"
+ },
+ "61314": {
+  "setId": "131",
+  "slot": "FOOT"
+ },
+ "61321": {
+  "setId": "132",
+  "slot": "HEAD"
+ },
+ "61322": {
+  "setId": "132",
+  "slot": "HAND"
+ },
+ "61323": {
+  "setId": "132",
+  "slot": "BODY"
+ },
+ "61324": {
+  "setId": "132",
+  "slot": "FOOT"
+ },
+ "61331": {
+  "setId": "133",
+  "slot": "HEAD"
+ },
+ "61332": {
+  "setId": "133",
+  "slot": "HAND"
+ },
+ "61333": {
+  "setId": "133",
+  "slot": "BODY"
+ },
+ "61334": {
+  "setId": "133",
+  "slot": "FOOT"
+ },
+ "61341": {
+  "setId": "134",
+  "slot": "HEAD"
+ },
+ "61342": {
+  "setId": "134",
+  "slot": "HAND"
+ },
+ "61343": {
+  "setId": "134",
+  "slot": "BODY"
+ },
+ "61344": {
+  "setId": "134",
+  "slot": "FOOT"
+ },
+ "63015": {
+  "setId": "301",
+  "slot": "NECK"
+ },
+ "63016": {
+  "setId": "301",
+  "slot": "OBJECT"
+ },
+ "63025": {
+  "setId": "302",
+  "slot": "NECK"
+ },
+ "63026": {
+  "setId": "302",
+  "slot": "OBJECT"
+ },
+ "63035": {
+  "setId": "303",
+  "slot": "NECK"
+ },
+ "63036": {
+  "setId": "303",
+  "slot": "OBJECT"
+ },
+ "63045": {
+  "setId": "304",
+  "slot": "NECK"
+ },
+ "63046": {
+  "setId": "304",
+  "slot": "OBJECT"
+ },
+ "63055": {
+  "setId": "305",
+  "slot": "NECK"
+ },
+ "63056": {
+  "setId": "305",
+  "slot": "OBJECT"
+ },
+ "63065": {
+  "setId": "306",
+  "slot": "NECK"
+ },
+ "63066": {
+  "setId": "306",
+  "slot": "OBJECT"
+ },
+ "63075": {
+  "setId": "307",
+  "slot": "NECK"
+ },
+ "63076": {
+  "setId": "307",
+  "slot": "OBJECT"
+ },
+ "63085": {
+  "setId": "308",
+  "slot": "NECK"
+ },
+ "63086": {
+  "setId": "308",
+  "slot": "OBJECT"
+ },
+ "63095": {
+  "setId": "309",
+  "slot": "NECK"
+ },
+ "63096": {
+  "setId": "309",
+  "slot": "OBJECT"
+ },
+ "63105": {
+  "setId": "310",
+  "slot": "NECK"
+ },
+ "63106": {
+  "setId": "310",
+  "slot": "OBJECT"
+ },
+ "63115": {
+  "setId": "311",
+  "slot": "NECK"
+ },
+ "63116": {
+  "setId": "311",
+  "slot": "OBJECT"
+ },
+ "63125": {
+  "setId": "312",
+  "slot": "NECK"
+ },
+ "63126": {
+  "setId": "312",
+  "slot": "OBJECT"
+ },
+ "63135": {
+  "setId": "313",
+  "slot": "NECK"
+ },
+ "63136": {
+  "setId": "313",
+  "slot": "OBJECT"
+ },
+ "63145": {
+  "setId": "314",
+  "slot": "NECK"
+ },
+ "63146": {
+  "setId": "314",
+  "slot": "OBJECT"
+ },
+ "63155": {
+  "setId": "315",
+  "slot": "NECK"
+ },
+ "63156": {
+  "setId": "315",
+  "slot": "OBJECT"
+ },
+ "63165": {
+  "setId": "316",
+  "slot": "NECK"
+ },
+ "63166": {
+  "setId": "316",
+  "slot": "OBJECT"
+ },
+ "63175": {
+  "setId": "317",
+  "slot": "NECK"
+ },
+ "63176": {
+  "setId": "317",
+  "slot": "OBJECT"
+ },
+ "63185": {
+  "setId": "318",
+  "slot": "NECK"
+ },
+ "63186": {
+  "setId": "318",
+  "slot": "OBJECT"
+ },
+ "63195": {
+  "setId": "319",
+  "slot": "NECK"
+ },
+ "63196": {
+  "setId": "319",
+  "slot": "OBJECT"
+ },
+ "63205": {
+  "setId": "320",
+  "slot": "NECK"
+ },
+ "63206": {
+  "setId": "320",
+  "slot": "OBJECT"
+ },
+ "63215": {
+  "setId": "321",
+  "slot": "NECK"
+ },
+ "63216": {
+  "setId": "321",
+  "slot": "OBJECT"
+ },
+ "63225": {
+  "setId": "322",
+  "slot": "NECK"
+ },
+ "63226": {
+  "setId": "322",
+  "slot": "OBJECT"
+ },
+ "63235": {
+  "setId": "323",
+  "slot": "NECK"
+ },
+ "63236": {
+  "setId": "323",
+  "slot": "OBJECT"
+ },
+ "63245": {
+  "setId": "324",
+  "slot": "NECK"
+ },
+ "63246": {
+  "setId": "324",
+  "slot": "OBJECT"
+ },
+ "63255": {
+  "setId": "325",
+  "slot": "NECK"
+ },
+ "63256": {
+  "setId": "325",
+  "slot": "OBJECT"
+ },
+ "63265": {
+  "setId": "326",
+  "slot": "NECK"
+ },
+ "63266": {
+  "setId": "326",
+  "slot": "OBJECT"
+ },
+ "63275": {
+  "setId": "327",
+  "slot": "NECK"
+ },
+ "63276": {
+  "setId": "327",
+  "slot": "OBJECT"
+ },
+ "63285": {
+  "setId": "328",
+  "slot": "NECK"
+ },
+ "63286": {
+  "setId": "328",
+  "slot": "OBJECT"
+ },
+ "63295": {
+  "setId": "329",
+  "slot": "NECK"
+ },
+ "63296": {
+  "setId": "329",
+  "slot": "OBJECT"
+ },
+ "63305": {
+  "setId": "330",
+  "slot": "NECK"
+ },
+ "63306": {
+  "setId": "330",
+  "slot": "OBJECT"
+ }
+}

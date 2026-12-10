@@ -1,0 +1,1378 @@
+{
+ "20000": {
+  "id": "20000",
+  "name": "Flèches",
+  "nameEn": "Arrows",
+  "rarity": 3,
+  "path": "Rogue",
+  "icon": "icon/light_cone/20000.png"
+ },
+ "20001": {
+  "id": "20001",
+  "name": "Corne d'abondance",
+  "nameEn": "Cornucopia",
+  "rarity": 3,
+  "path": "Priest",
+  "icon": "icon/light_cone/20001.png"
+ },
+ "20002": {
+  "id": "20002",
+  "name": "Effondrement céleste",
+  "nameEn": "Collapsing Sky",
+  "rarity": 3,
+  "path": "Warrior",
+  "icon": "icon/light_cone/20002.png"
+ },
+ "20003": {
+  "id": "20003",
+  "name": "Ambre",
+  "nameEn": "Amber",
+  "rarity": 3,
+  "path": "Knight",
+  "icon": "icon/light_cone/20003.png"
+ },
+ "20004": {
+  "id": "20004",
+  "name": "Néant",
+  "nameEn": "Void",
+  "rarity": 3,
+  "path": "Warlock",
+  "icon": "icon/light_cone/20004.png"
+ },
+ "20005": {
+  "id": "20005",
+  "name": "Chœur",
+  "nameEn": "Chorus",
+  "rarity": 3,
+  "path": "Shaman",
+  "icon": "icon/light_cone/20005.png"
+ },
+ "20006": {
+  "id": "20006",
+  "name": "Banque de données",
+  "nameEn": "Data Bank",
+  "rarity": 3,
+  "path": "Mage",
+  "icon": "icon/light_cone/20006.png"
+ },
+ "20007": {
+  "id": "20007",
+  "name": "Flèche plongeante",
+  "nameEn": "Darting Arrow",
+  "rarity": 3,
+  "path": "Rogue",
+  "icon": "icon/light_cone/20007.png"
+ },
+ "20008": {
+  "id": "20008",
+  "name": "Fruit délicat",
+  "nameEn": "Fine Fruit",
+  "rarity": 3,
+  "path": "Priest",
+  "icon": "icon/light_cone/20008.png"
+ },
+ "20009": {
+  "id": "20009",
+  "name": "Demeure brisée",
+  "nameEn": "Shattered Home",
+  "rarity": 3,
+  "path": "Warrior",
+  "icon": "icon/light_cone/20009.png"
+ },
+ "20010": {
+  "id": "20010",
+  "name": "Défense",
+  "nameEn": "Defense",
+  "rarity": 3,
+  "path": "Knight",
+  "icon": "icon/light_cone/20010.png"
+ },
+ "20011": {
+  "id": "20011",
+  "name": "Boucle",
+  "nameEn": "Loop",
+  "rarity": 3,
+  "path": "Warlock",
+  "icon": "icon/light_cone/20011.png"
+ },
+ "20012": {
+  "id": "20012",
+  "name": "Roues d'engrenage",
+  "nameEn": "Meshing Cogs",
+  "rarity": 3,
+  "path": "Shaman",
+  "icon": "icon/light_cone/20012.png"
+ },
+ "20013": {
+  "id": "20013",
+  "name": "Clé du savoir",
+  "nameEn": "Passkey",
+  "rarity": 3,
+  "path": "Mage",
+  "icon": "icon/light_cone/20013.png"
+ },
+ "20014": {
+  "id": "20014",
+  "name": "Résistance",
+  "nameEn": "Adversarial",
+  "rarity": 3,
+  "path": "Rogue",
+  "icon": "icon/light_cone/20014.png"
+ },
+ "20015": {
+  "id": "20015",
+  "name": "Démultiplication",
+  "nameEn": "Multiplication",
+  "rarity": 3,
+  "path": "Priest",
+  "icon": "icon/light_cone/20015.png"
+ },
+ "20016": {
+  "id": "20016",
+  "name": "Destruction mutuelle",
+  "nameEn": "Mutual Demise",
+  "rarity": 3,
+  "path": "Warrior",
+  "icon": "icon/light_cone/20016.png"
+ },
+ "20017": {
+  "id": "20017",
+  "name": "Expansion",
+  "nameEn": "Pioneering",
+  "rarity": 3,
+  "path": "Knight",
+  "icon": "icon/light_cone/20017.png"
+ },
+ "20018": {
+  "id": "20018",
+  "name": "Ombre cachée",
+  "nameEn": "Hidden Shadow",
+  "rarity": 3,
+  "path": "Warlock",
+  "icon": "icon/light_cone/20018.png"
+ },
+ "20019": {
+  "id": "20019",
+  "name": "Harmonisation",
+  "nameEn": "Mediation",
+  "rarity": 3,
+  "path": "Shaman",
+  "icon": "icon/light_cone/20019.png"
+ },
+ "20020": {
+  "id": "20020",
+  "name": "Sagacité",
+  "nameEn": "Sagacity",
+  "rarity": 3,
+  "path": "Mage",
+  "icon": "icon/light_cone/20020.png"
+ },
+ "20021": {
+  "id": "20021",
+  "name": "Brûlombre",
+  "nameEn": "Shadowburn",
+  "rarity": 3,
+  "path": "Memory",
+  "icon": "icon/light_cone/20021.png"
+ },
+ "20022": {
+  "id": "20022",
+  "name": "Réminiscence",
+  "nameEn": "Reminiscence",
+  "rarity": 3,
+  "path": "Memory",
+  "icon": "icon/light_cone/20022.png"
+ },
+ "20023": {
+  "id": "20023",
+  "name": "Ricanement",
+  "nameEn": "Sneering",
+  "rarity": 3,
+  "path": "Elation",
+  "icon": "icon/light_cone/20023.png"
+ },
+ "20024": {
+  "id": "20024",
+  "name": "Larmes persistantes",
+  "nameEn": "Lingering Tear",
+  "rarity": 3,
+  "path": "Elation",
+  "icon": "icon/light_cone/20024.png"
+ },
+ "21000": {
+  "id": "21000",
+  "name": "Conversation post-opératoire",
+  "nameEn": "Post-Op Conversation",
+  "rarity": 4,
+  "path": "Priest",
+  "icon": "icon/light_cone/21000.png"
+ },
+ "21001": {
+  "id": "21001",
+  "name": "Bonne nuit et dors bien",
+  "nameEn": "Good Night and Sleep Well",
+  "rarity": 4,
+  "path": "Warlock",
+  "icon": "icon/light_cone/21001.png"
+ },
+ "21002": {
+  "id": "21002",
+  "name": "Premier jour de ma nouvelle vie",
+  "nameEn": "Day One of My New Life",
+  "rarity": 4,
+  "path": "Knight",
+  "icon": "icon/light_cone/21002.png"
+ },
+ "21003": {
+  "id": "21003",
+  "name": "Seul le silence subsiste",
+  "nameEn": "Only Silence Remains",
+  "rarity": 4,
+  "path": "Rogue",
+  "icon": "icon/light_cone/21003.png"
+ },
+ "21004": {
+  "id": "21004",
+  "name": "Souvenirs du passé",
+  "nameEn": "Memories of the Past",
+  "rarity": 4,
+  "path": "Shaman",
+  "icon": "icon/light_cone/21004.png"
+ },
+ "21005": {
+  "id": "21005",
+  "name": "Bienvenue chez les Taupes",
+  "nameEn": "The Moles Welcome You",
+  "rarity": 4,
+  "path": "Warrior",
+  "icon": "icon/light_cone/21005.png"
+ },
+ "21006": {
+  "id": "21006",
+  "name": "La naissance du moi",
+  "nameEn": "The Birth of the Self",
+  "rarity": 4,
+  "path": "Mage",
+  "icon": "icon/light_cone/21006.png"
+ },
+ "21007": {
+  "id": "21007",
+  "name": "Sentiment partagé",
+  "nameEn": "Shared Feeling",
+  "rarity": 4,
+  "path": "Priest",
+  "icon": "icon/light_cone/21007.png"
+ },
+ "21008": {
+  "id": "21008",
+  "name": "Les yeux de la proie",
+  "nameEn": "Eyes of the Prey",
+  "rarity": 4,
+  "path": "Warlock",
+  "icon": "icon/light_cone/21008.png"
+ },
+ "21009": {
+  "id": "21009",
+  "name": "Le choix de Landau",
+  "nameEn": "Landau's Choice",
+  "rarity": 4,
+  "path": "Knight",
+  "icon": "icon/light_cone/21009.png"
+ },
+ "21010": {
+  "id": "21010",
+  "name": "Jeu d'épée",
+  "nameEn": "Swordplay",
+  "rarity": 4,
+  "path": "Rogue",
+  "icon": "icon/light_cone/21010.png"
+ },
+ "21011": {
+  "id": "21011",
+  "name": "Rendez-vous avec les planètes",
+  "nameEn": "Planetary Rendezvous",
+  "rarity": 4,
+  "path": "Shaman",
+  "icon": "icon/light_cone/21011.png"
+ },
+ "21012": {
+  "id": "21012",
+  "name": "Vœu secret",
+  "nameEn": "A Secret Vow",
+  "rarity": 4,
+  "path": "Warrior",
+  "icon": "icon/light_cone/21012.png"
+ },
+ "21013": {
+  "id": "21013",
+  "name": "Clameur du monde",
+  "nameEn": "Make the World Clamor",
+  "rarity": 4,
+  "path": "Mage",
+  "icon": "icon/light_cone/21013.png"
+ },
+ "21014": {
+  "id": "21014",
+  "name": "Timing parfait",
+  "nameEn": "Perfect Timing",
+  "rarity": 4,
+  "path": "Priest",
+  "icon": "icon/light_cone/21014.png"
+ },
+ "21015": {
+  "id": "21015",
+  "name": "Résolution brillante",
+  "nameEn": "Resolution Shines As Pearls of Sweat",
+  "rarity": 4,
+  "path": "Warlock",
+  "icon": "icon/light_cone/21015.png"
+ },
+ "21016": {
+  "id": "21016",
+  "name": "Tendance du marché cosmique",
+  "nameEn": "Trend of the Universal Market",
+  "rarity": 4,
+  "path": "Knight",
+  "icon": "icon/light_cone/21016.png"
+ },
+ "21017": {
+  "id": "21017",
+  "name": "Abonnez-vous !",
+  "nameEn": "Subscribe for More!",
+  "rarity": 4,
+  "path": "Rogue",
+  "icon": "icon/light_cone/21017.png"
+ },
+ "21018": {
+  "id": "21018",
+  "name": "Ça n'arrête pas de danser !",
+  "nameEn": "Dance! Dance! Dance!",
+  "rarity": 4,
+  "path": "Shaman",
+  "icon": "icon/light_cone/21018.png"
+ },
+ "21019": {
+  "id": "21019",
+  "name": "Sous le ciel bleu",
+  "nameEn": "Under the Blue Sky",
+  "rarity": 4,
+  "path": "Warrior",
+  "icon": "icon/light_cone/21019.png"
+ },
+ "21020": {
+  "id": "21020",
+  "name": "Repos des génies",
+  "nameEn": "Geniuses' Repose",
+  "rarity": 4,
+  "path": "Mage",
+  "icon": "icon/light_cone/21020.png"
+ },
+ "21021": {
+  "id": "21021",
+  "name": "Échange de bons procédés",
+  "nameEn": "Quid Pro Quo",
+  "rarity": 4,
+  "path": "Priest",
+  "icon": "icon/light_cone/21021.png"
+ },
+ "21022": {
+  "id": "21022",
+  "name": "Point d'orgue",
+  "nameEn": "Fermata",
+  "rarity": 4,
+  "path": "Warlock",
+  "icon": "icon/light_cone/21022.png"
+ },
+ "21023": {
+  "id": "21023",
+  "name": "On est les Feux sauvages",
+  "nameEn": "We Are Wildfire",
+  "rarity": 4,
+  "path": "Knight",
+  "icon": "icon/light_cone/21023.png"
+ },
+ "21024": {
+  "id": "21024",
+  "name": "Une rivière au printemps",
+  "nameEn": "River Flows in Spring",
+  "rarity": 4,
+  "path": "Rogue",
+  "icon": "icon/light_cone/21024.png"
+ },
+ "21025": {
+  "id": "21025",
+  "name": "Passé et futur",
+  "nameEn": "Past and Future",
+  "rarity": 4,
+  "path": "Shaman",
+  "icon": "icon/light_cone/21025.png"
+ },
+ "21026": {
+  "id": "21026",
+  "name": "Ouaf ! C'est l'heure de la promenade !",
+  "nameEn": "Woof! Walk Time!",
+  "rarity": 4,
+  "path": "Warrior",
+  "icon": "icon/light_cone/21026.png"
+ },
+ "21027": {
+  "id": "21027",
+  "name": "Le petit-déjeuner, c'est sacré",
+  "nameEn": "The Seriousness of Breakfast",
+  "rarity": 4,
+  "path": "Mage",
+  "icon": "icon/light_cone/21027.png"
+ },
+ "21028": {
+  "id": "21028",
+  "name": "Chaleur au cœur de la nuit froide",
+  "nameEn": "Warmth Shortens Cold Nights",
+  "rarity": 4,
+  "path": "Priest",
+  "icon": "icon/light_cone/21028.png"
+ },
+ "21029": {
+  "id": "21029",
+  "name": "Ce n'est que partie remise",
+  "nameEn": "We Will Meet Again",
+  "rarity": 4,
+  "path": "Warlock",
+  "icon": "icon/light_cone/21029.png"
+ },
+ "21030": {
+  "id": "21030",
+  "name": "C'est moi !",
+  "nameEn": "This Is Me!",
+  "rarity": 4,
+  "path": "Knight",
+  "icon": "icon/light_cone/21030.png"
+ },
+ "21031": {
+  "id": "21031",
+  "name": "Retour aux ténèbres",
+  "nameEn": "Return to Darkness",
+  "rarity": 4,
+  "path": "Rogue",
+  "icon": "icon/light_cone/21031.png"
+ },
+ "21032": {
+  "id": "21032",
+  "name": "Nuages taillés dans la lune",
+  "nameEn": "Carve the Moon, Weave the Clouds",
+  "rarity": 4,
+  "path": "Shaman",
+  "icon": "icon/light_cone/21032.png"
+ },
+ "21033": {
+  "id": "21033",
+  "name": "Sans échappatoire",
+  "nameEn": "Nowhere to Run",
+  "rarity": 4,
+  "path": "Warrior",
+  "icon": "icon/light_cone/21033.png"
+ },
+ "21034": {
+  "id": "21034",
+  "name": "Encore une belle journée qui s'annonce",
+  "nameEn": "Today Is Another Peaceful Day",
+  "rarity": 4,
+  "path": "Mage",
+  "icon": "icon/light_cone/21034.png"
+ },
+ "21035": {
+  "id": "21035",
+  "name": "Réalité et faux-semblants",
+  "nameEn": "What Is Real?",
+  "rarity": 4,
+  "path": "Priest",
+  "icon": "icon/light_cone/21035.png"
+ },
+ "21036": {
+  "id": "21036",
+  "name": "Aventure à Rêvopolis",
+  "nameEn": "Dreamville Adventure",
+  "rarity": 4,
+  "path": "Shaman",
+  "icon": "icon/light_cone/21036.png"
+ },
+ "21037": {
+  "id": "21037",
+  "name": "Pari gagnant",
+  "nameEn": "Final Victor",
+  "rarity": 4,
+  "path": "Rogue",
+  "icon": "icon/light_cone/21037.png"
+ },
+ "21038": {
+  "id": "21038",
+  "name": "Flammes lointaines",
+  "nameEn": "Flames Afar",
+  "rarity": 4,
+  "path": "Warrior",
+  "icon": "icon/light_cone/21038.png"
+ },
+ "21039": {
+  "id": "21039",
+  "name": "Fils du destin",
+  "nameEn": "Destiny's Threads Forewoven",
+  "rarity": 4,
+  "path": "Knight",
+  "icon": "icon/light_cone/21039.png"
+ },
+ "21040": {
+  "id": "21040",
+  "name": "Le jour de l'effondrement du cosmos",
+  "nameEn": "The Day The Cosmos Fell",
+  "rarity": 4,
+  "path": "Mage",
+  "icon": "icon/light_cone/21040.png"
+ },
+ "21041": {
+  "id": "21041",
+  "name": "Que le spectacle commence",
+  "nameEn": "It's Showtime",
+  "rarity": 4,
+  "path": "Warlock",
+  "icon": "icon/light_cone/21041.png"
+ },
+ "21042": {
+  "id": "21042",
+  "name": "Promesse indélébile",
+  "nameEn": "Indelible Promise",
+  "rarity": 4,
+  "path": "Warrior",
+  "icon": "icon/light_cone/21042.png"
+ },
+ "21043": {
+  "id": "21043",
+  "name": "Concert pour deux",
+  "nameEn": "Concert for Two",
+  "rarity": 4,
+  "path": "Knight",
+  "icon": "icon/light_cone/21043.png"
+ },
+ "21044": {
+  "id": "21044",
+  "name": "Danse endiablée",
+  "nameEn": "Boundless Choreo",
+  "rarity": 4,
+  "path": "Warlock",
+  "icon": "icon/light_cone/21044.png"
+ },
+ "21045": {
+  "id": "21045",
+  "name": "Après la chute",
+  "nameEn": "After the Charmony Fall",
+  "rarity": 4,
+  "path": "Mage",
+  "icon": "icon/light_cone/21045.png"
+ },
+ "21046": {
+  "id": "21046",
+  "name": "Portrait de la jeune fille en fleurs",
+  "nameEn": "Poised to Bloom",
+  "rarity": 4,
+  "path": "Shaman",
+  "icon": "icon/light_cone/21046.png"
+ },
+ "21047": {
+  "id": "21047",
+  "name": "Nuit des ombres",
+  "nameEn": "Shadowed by Night",
+  "rarity": 4,
+  "path": "Rogue",
+  "icon": "icon/light_cone/21047.png"
+ },
+ "21048": {
+  "id": "21048",
+  "name": "Montage du rêve",
+  "nameEn": "Dream's Montage",
+  "rarity": 4,
+  "path": "Priest",
+  "icon": "icon/light_cone/21048.png"
+ },
+ "21050": {
+  "id": "21050",
+  "name": "Victoire éclair",
+  "nameEn": "Victory In a Blink",
+  "rarity": 4,
+  "path": "Memory",
+  "icon": "icon/light_cone/21050.png"
+ },
+ "21051": {
+  "id": "21051",
+  "name": "Salutation des génies",
+  "nameEn": "Geniuses' Greetings",
+  "rarity": 4,
+  "path": "Memory",
+  "icon": "icon/light_cone/21051.png"
+ },
+ "21052": {
+  "id": "21052",
+  "name": "Transpire, tu pleureras moins",
+  "nameEn": "Sweat Now, Cry Less",
+  "rarity": 4,
+  "path": "Memory",
+  "icon": "icon/light_cone/21052.png"
+ },
+ "21053": {
+  "id": "21053",
+  "name": "Une route à jamais paisible",
+  "nameEn": "Journey, Forever Peaceful",
+  "rarity": 4,
+  "path": "Knight",
+  "icon": "icon/light_cone/21053.png"
+ },
+ "21054": {
+  "id": "21054",
+  "name": "Le prochain chapitre",
+  "nameEn": "The Story's Next Page",
+  "rarity": 4,
+  "path": "Memory",
+  "icon": "icon/light_cone/21054.png"
+ },
+ "21055": {
+  "id": "21055",
+  "name": "Jusqu'au lendemain",
+  "nameEn": "Unto Tomorrow's Morrow",
+  "rarity": 4,
+  "path": "Priest",
+  "icon": "icon/light_cone/21055.png"
+ },
+ "21056": {
+  "id": "21056",
+  "name": "Poursuite du vent",
+  "nameEn": "In Pursuit of the Wind",
+  "rarity": 4,
+  "path": "Shaman",
+  "icon": "icon/light_cone/21056.png"
+ },
+ "21057": {
+  "id": "21057",
+  "name": "Les fleurs n'oublient pas",
+  "nameEn": "The Flower Remembers",
+  "rarity": 4,
+  "path": "Memory",
+  "icon": "icon/light_cone/21057.png"
+ },
+ "21058": {
+  "id": "21058",
+  "name": "Trace de sang du passé",
+  "nameEn": "A Trail of Bygone Blood",
+  "rarity": 4,
+  "path": "Warrior",
+  "icon": "icon/light_cone/21058.png"
+ },
+ "21060": {
+  "id": "21060",
+  "name": "Rêve au parfum de blé",
+  "nameEn": "A Dream Scented in Wheat",
+  "rarity": 4,
+  "path": "Mage",
+  "icon": "icon/light_cone/21060.png"
+ },
+ "21061": {
+  "id": "21061",
+  "name": "Virée festive aux thermes",
+  "nameEn": "Holiday Thermae Escapade",
+  "rarity": 4,
+  "path": "Warlock",
+  "icon": "icon/light_cone/21061.png"
+ },
+ "21062": {
+  "id": "21062",
+  "name": "Retrouvons-nous à la fin",
+  "nameEn": "See You at the End",
+  "rarity": 4,
+  "path": "Rogue",
+  "icon": "icon/light_cone/21062.png"
+ },
+ "21064": {
+  "id": "21064",
+  "name": "L'Odyssée de Champi",
+  "nameEn": "Mushy Shroomy's Adventures",
+  "rarity": 4,
+  "path": "Elation",
+  "icon": "icon/light_cone/21064.png"
+ },
+ "21065": {
+  "id": "21065",
+  "name": "Un jour de chance",
+  "nameEn": "Today's Good Luck",
+  "rarity": 4,
+  "path": "Elation",
+  "icon": "icon/light_cone/21065.png"
+ },
+ "21066": {
+  "id": "21066",
+  "name": "Une pause bien méritée",
+  "nameEn": "A Little Getaway",
+  "rarity": 4,
+  "path": "Elation",
+  "icon": "icon/light_cone/21066.png"
+ },
+ "22000": {
+  "id": "22000",
+  "name": "Avant que le tutoriel ne commence",
+  "nameEn": "Before the Tutorial Mission Starts",
+  "rarity": 4,
+  "path": "Warlock",
+  "icon": "icon/light_cone/22000.png"
+ },
+ "22001": {
+  "id": "22001",
+  "name": "Hé, par ici !",
+  "nameEn": "Hey, Over Here",
+  "rarity": 4,
+  "path": "Priest",
+  "icon": "icon/light_cone/22001.png"
+ },
+ "22002": {
+  "id": "22002",
+  "name": "Au nom du voyage de demain",
+  "nameEn": "For Tomorrow's Journey",
+  "rarity": 4,
+  "path": "Shaman",
+  "icon": "icon/light_cone/22002.png"
+ },
+ "22003": {
+  "id": "22003",
+  "name": "Registre ninja : Chasse au son",
+  "nameEn": "Ninja Record: Sound Hunt",
+  "rarity": 4,
+  "path": "Warrior",
+  "icon": "icon/light_cone/22003.png"
+ },
+ "22004": {
+  "id": "22004",
+  "name": "La grande entreprise cosmique",
+  "nameEn": "The Great Cosmic Enterprise",
+  "rarity": 4,
+  "path": "Mage",
+  "icon": "icon/light_cone/22004.png"
+ },
+ "22005": {
+  "id": "22005",
+  "name": "Un goût d'éternité",
+  "nameEn": "The Forever Victual",
+  "rarity": 4,
+  "path": "Shaman",
+  "icon": "icon/light_cone/22005.png"
+ },
+ "22006": {
+  "id": "22006",
+  "name": "Envol vers un lendemain rosé",
+  "nameEn": "Fly Into a Pink Tomorrow",
+  "rarity": 4,
+  "path": "Memory",
+  "icon": "icon/light_cone/22006.png"
+ },
+ "22007": {
+  "id": "22007",
+  "name": "L'avenir nous verra réunis",
+  "nameEn": "Tomorrow, Together",
+  "rarity": 4,
+  "path": "Elation",
+  "icon": "icon/light_cone/22007.png"
+ },
+ "22008": {
+  "id": "22008",
+  "name": "Course vers l'horizon",
+  "nameEn": "Race to the Horizon",
+  "rarity": 4,
+  "path": "Rogue",
+  "icon": "icon/light_cone/22008.png"
+ },
+ "22009": {
+  "id": "22009",
+  "name": "Retrouvons-nous au bout du monde !",
+  "nameEn": "See You at the World's End!",
+  "rarity": 4,
+  "path": "Elation",
+  "icon": "icon/light_cone/22009.png"
+ },
+ "23000": {
+  "id": "23000",
+  "name": "Nuit sur la voie lactée",
+  "nameEn": "Night on the Milky Way",
+  "rarity": 5,
+  "path": "Mage",
+  "icon": "icon/light_cone/23000.png"
+ },
+ "23001": {
+  "id": "23001",
+  "name": "Dans la nuit",
+  "nameEn": "In the Night",
+  "rarity": 5,
+  "path": "Rogue",
+  "icon": "icon/light_cone/23001.png"
+ },
+ "23002": {
+  "id": "23002",
+  "name": "Quelque chose d'irremplaçable",
+  "nameEn": "Something Irreplaceable",
+  "rarity": 5,
+  "path": "Warrior",
+  "icon": "icon/light_cone/23002.png"
+ },
+ "23003": {
+  "id": "23003",
+  "name": "Le combat n'est pas terminé",
+  "nameEn": "But the Battle Isn't Over",
+  "rarity": 5,
+  "path": "Shaman",
+  "icon": "icon/light_cone/23003.png"
+ },
+ "23004": {
+  "id": "23004",
+  "name": "Au nom du monde",
+  "nameEn": "In the Name of the World",
+  "rarity": 5,
+  "path": "Warlock",
+  "icon": "icon/light_cone/23004.png"
+ },
+ "23005": {
+  "id": "23005",
+  "name": "Moment de victoire",
+  "nameEn": "Moment of Victory",
+  "rarity": 5,
+  "path": "Knight",
+  "icon": "icon/light_cone/23005.png"
+ },
+ "23006": {
+  "id": "23006",
+  "name": "Juste de la patience",
+  "nameEn": "Patience Is All You Need",
+  "rarity": 5,
+  "path": "Warlock",
+  "icon": "icon/light_cone/23006.png"
+ },
+ "23007": {
+  "id": "23007",
+  "name": "Pluie incessante",
+  "nameEn": "Incessant Rain",
+  "rarity": 5,
+  "path": "Warlock",
+  "icon": "icon/light_cone/23007.png"
+ },
+ "23008": {
+  "id": "23008",
+  "name": "Échos du cercueil",
+  "nameEn": "Echoes of the Coffin",
+  "rarity": 5,
+  "path": "Priest",
+  "icon": "icon/light_cone/23008.png"
+ },
+ "23009": {
+  "id": "23009",
+  "name": "Traversée impossible",
+  "nameEn": "The Unreachable Side",
+  "rarity": 5,
+  "path": "Warrior",
+  "icon": "icon/light_cone/23009.png"
+ },
+ "23010": {
+  "id": "23010",
+  "name": "Avant l'aube",
+  "nameEn": "Before Dawn",
+  "rarity": 5,
+  "path": "Mage",
+  "icon": "icon/light_cone/23010.png"
+ },
+ "23011": {
+  "id": "23011",
+  "name": "Elle a déjà fermé les yeux",
+  "nameEn": "She Already Shut Her Eyes",
+  "rarity": 5,
+  "path": "Knight",
+  "icon": "icon/light_cone/23011.png"
+ },
+ "23012": {
+  "id": "23012",
+  "name": "D'un sommeil de mort",
+  "nameEn": "Sleep Like the Dead",
+  "rarity": 5,
+  "path": "Rogue",
+  "icon": "icon/light_cone/23012.png"
+ },
+ "23013": {
+  "id": "23013",
+  "name": "Le temps n'attend pas",
+  "nameEn": "Time Waits for No One",
+  "rarity": 5,
+  "path": "Priest",
+  "icon": "icon/light_cone/23013.png"
+ },
+ "23014": {
+  "id": "23014",
+  "name": "Ma propre épée, je serai",
+  "nameEn": "I Shall Be My Own Sword",
+  "rarity": 5,
+  "path": "Warrior",
+  "icon": "icon/light_cone/23014.png"
+ },
+ "23015": {
+  "id": "23015",
+  "name": "Plus brillant que le soleil",
+  "nameEn": "Brighter Than the Sun",
+  "rarity": 5,
+  "path": "Warrior",
+  "icon": "icon/light_cone/23015.png"
+ },
+ "23016": {
+  "id": "23016",
+  "name": "Inquiétude et soulagement",
+  "nameEn": "Worrisome, Blissful",
+  "rarity": 5,
+  "path": "Rogue",
+  "icon": "icon/light_cone/23016.png"
+ },
+ "23017": {
+  "id": "23017",
+  "name": "Nuit de l'épouvante",
+  "nameEn": "Night of Fright",
+  "rarity": 5,
+  "path": "Priest",
+  "icon": "icon/light_cone/23017.png"
+ },
+ "23018": {
+  "id": "23018",
+  "name": "Moment de grâce",
+  "nameEn": "An Instant Before A Gaze",
+  "rarity": 5,
+  "path": "Mage",
+  "icon": "icon/light_cone/23018.png"
+ },
+ "23019": {
+  "id": "23019",
+  "name": "Reflet du passé",
+  "nameEn": "Past Self in Mirror",
+  "rarity": 5,
+  "path": "Shaman",
+  "icon": "icon/light_cone/23019.png"
+ },
+ "23020": {
+  "id": "23020",
+  "name": "Baptême de pure réflexion",
+  "nameEn": "Baptism of Pure Thought",
+  "rarity": 5,
+  "path": "Rogue",
+  "icon": "icon/light_cone/23020.png"
+ },
+ "23021": {
+  "id": "23021",
+  "name": "Escapade terrestre",
+  "nameEn": "Earthly Escapade",
+  "rarity": 5,
+  "path": "Shaman",
+  "icon": "icon/light_cone/23021.png"
+ },
+ "23022": {
+  "id": "23022",
+  "name": "Souvenirs refaçonnés",
+  "nameEn": "Reforged Remembrance",
+  "rarity": 5,
+  "path": "Warlock",
+  "icon": "icon/light_cone/23022.png"
+ },
+ "23023": {
+  "id": "23023",
+  "name": "Destin injuste",
+  "nameEn": "Inherently Unjust Destiny",
+  "rarity": 5,
+  "path": "Knight",
+  "icon": "icon/light_cone/23023.png"
+ },
+ "23024": {
+  "id": "23024",
+  "name": "Le long de la rive",
+  "nameEn": "Along the Passing Shore",
+  "rarity": 5,
+  "path": "Warlock",
+  "icon": "icon/light_cone/23024.png"
+ },
+ "23025": {
+  "id": "23025",
+  "name": "Là où les rêves se reposent",
+  "nameEn": "Whereabouts Should Dreams Rest",
+  "rarity": 5,
+  "path": "Warrior",
+  "icon": "icon/light_cone/23025.png"
+ },
+ "23026": {
+  "id": "23026",
+  "name": "Lumières nocturnes",
+  "nameEn": "Flowing Nightglow",
+  "rarity": 5,
+  "path": "Shaman",
+  "icon": "icon/light_cone/23026.png"
+ },
+ "23027": {
+  "id": "23027",
+  "name": "Le début d'une seconde vie",
+  "nameEn": "Sailing Towards a Second Life",
+  "rarity": 5,
+  "path": "Rogue",
+  "icon": "icon/light_cone/23027.png"
+ },
+ "23028": {
+  "id": "23028",
+  "name": "L'espoir n'a pas de prix",
+  "nameEn": "Yet Hope Is Priceless",
+  "rarity": 5,
+  "path": "Mage",
+  "icon": "icon/light_cone/23028.png"
+ },
+ "23029": {
+  "id": "23029",
+  "name": "Le temps du printemps",
+  "nameEn": "Those Many Springs",
+  "rarity": 5,
+  "path": "Warlock",
+  "icon": "icon/light_cone/23029.png"
+ },
+ "23030": {
+  "id": "23030",
+  "name": "Danse au crépuscule",
+  "nameEn": "Dance at Sunset",
+  "rarity": 5,
+  "path": "Warrior",
+  "icon": "icon/light_cone/23030.png"
+ },
+ "23031": {
+  "id": "23031",
+  "name": "La chasse est ouverte",
+  "nameEn": "I Venture Forth to Hunt",
+  "rarity": 5,
+  "path": "Rogue",
+  "icon": "icon/light_cone/23031.png"
+ },
+ "23032": {
+  "id": "23032",
+  "name": "Essence de l'encens",
+  "nameEn": "Scent Alone Stays True",
+  "rarity": 5,
+  "path": "Priest",
+  "icon": "icon/light_cone/23032.png"
+ },
+ "23033": {
+  "id": "23033",
+  "name": "Écritures ninjutsu : Justice éblouissante",
+  "nameEn": "Ninjutsu Inscription: Dazzling Evilbreaker",
+  "rarity": 5,
+  "path": "Mage",
+  "icon": "icon/light_cone/23033.png"
+ },
+ "23034": {
+  "id": "23034",
+  "name": "Ascension terrestre",
+  "nameEn": "A Grounded Ascent",
+  "rarity": 5,
+  "path": "Shaman",
+  "icon": "icon/light_cone/23034.png"
+ },
+ "23035": {
+  "id": "23035",
+  "name": "Long est le chemin retour",
+  "nameEn": "Long Road Leads Home",
+  "rarity": 5,
+  "path": "Warlock",
+  "icon": "icon/light_cone/23035.png"
+ },
+ "23036": {
+  "id": "23036",
+  "name": "Doré est le fil du temps",
+  "nameEn": "Time Woven Into Gold",
+  "rarity": 5,
+  "path": "Memory",
+  "icon": "icon/light_cone/23036.png"
+ },
+ "23037": {
+  "id": "23037",
+  "name": "L'impénétrable à portée de main",
+  "nameEn": "Into the Unreachable Veil",
+  "rarity": 5,
+  "path": "Mage",
+  "icon": "icon/light_cone/23037.png"
+ },
+ "23038": {
+  "id": "23038",
+  "name": "Si le temps était une fleur",
+  "nameEn": "If Time Were a Flower",
+  "rarity": 5,
+  "path": "Shaman",
+  "icon": "icon/light_cone/23038.png"
+ },
+ "23039": {
+  "id": "23039",
+  "name": "Flamme de sang, illumine mon chemin",
+  "nameEn": "Flame of Blood, Blaze My Path",
+  "rarity": 5,
+  "path": "Warrior",
+  "icon": "icon/light_cone/23039.png"
+ },
+ "23040": {
+  "id": "23040",
+  "name": "Des adieux encore plus beaux",
+  "nameEn": "Make Farewells More Beautiful",
+  "rarity": 5,
+  "path": "Memory",
+  "icon": "icon/light_cone/23040.png"
+ },
+ "23041": {
+  "id": "23041",
+  "name": "Une vie forgée dans les flammes",
+  "nameEn": "Life Should Be Cast to Flames",
+  "rarity": 5,
+  "path": "Mage",
+  "icon": "icon/light_cone/23041.png"
+ },
+ "23042": {
+  "id": "23042",
+  "name": "Éternels soient les arcs-en-ciel",
+  "nameEn": "Long May Rainbows Adorn the Sky",
+  "rarity": 5,
+  "path": "Memory",
+  "icon": "icon/light_cone/23042.png"
+ },
+ "23043": {
+  "id": "23043",
+  "name": "Mensonges au gré du vent",
+  "nameEn": "Lies Dance on the Breeze",
+  "rarity": 5,
+  "path": "Warlock",
+  "icon": "icon/light_cone/23043.png"
+ },
+ "23044": {
+  "id": "23044",
+  "name": "Ainsi s'embrase l'aurore",
+  "nameEn": "Thus Burns the Dawn",
+  "rarity": 5,
+  "path": "Warrior",
+  "icon": "icon/light_cone/23044.png"
+ },
+ "23045": {
+  "id": "23045",
+  "name": "Un couronnement sans joie",
+  "nameEn": "A Thankless Coronation",
+  "rarity": 5,
+  "path": "Warrior",
+  "icon": "icon/light_cone/23045.png"
+ },
+ "23046": {
+  "id": "23046",
+  "name": "L'Enfer où brûlent les idéaux",
+  "nameEn": "The Hell Where Ideals Burn",
+  "rarity": 5,
+  "path": "Rogue",
+  "icon": "icon/light_cone/23046.png"
+ },
+ "23047": {
+  "id": "23047",
+  "name": "Ce pourquoi chantent les océans",
+  "nameEn": "Why Does the Ocean Sing",
+  "rarity": 5,
+  "path": "Warlock",
+  "icon": "icon/light_cone/23047.png"
+ },
+ "23048": {
+  "id": "23048",
+  "name": "Une ère gravée dans le sang doré",
+  "nameEn": "Epoch Etched in Golden Blood",
+  "rarity": 5,
+  "path": "Shaman",
+  "icon": "icon/light_cone/23048.png"
+ },
+ "23049": {
+  "id": "23049",
+  "name": "Jusqu'aux étoiles de l'Éternuitée",
+  "nameEn": "To Evernight's Stars",
+  "rarity": 5,
+  "path": "Memory",
+  "icon": "icon/light_cone/23049.png"
+ },
+ "23050": {
+  "id": "23050",
+  "name": "Une flamme à graver",
+  "nameEn": "Never Forget Her Flame",
+  "rarity": 5,
+  "path": "Warlock",
+  "icon": "icon/light_cone/23050.png"
+ },
+ "23051": {
+  "id": "23051",
+  "name": "Par-delà les paysages infinis",
+  "nameEn": "Though Worlds Apart",
+  "rarity": 5,
+  "path": "Knight",
+  "icon": "icon/light_cone/23051.png"
+ },
+ "23052": {
+  "id": "23052",
+  "name": "Éternel amour",
+  "nameEn": "This Love, Forever",
+  "rarity": 5,
+  "path": "Memory",
+  "icon": "icon/light_cone/23052.png"
+ },
+ "23053": {
+  "id": "23053",
+  "name": "Écran d'artifice",
+  "nameEn": "Dazzled by a Flowery World",
+  "rarity": 5,
+  "path": "Elation",
+  "icon": "icon/light_cone/23053.png"
+ },
+ "23054": {
+  "id": "23054",
+  "name": "Lorsqu'elle décida de voir",
+  "nameEn": "When She Decided to See",
+  "rarity": 5,
+  "path": "Elation",
+  "icon": "icon/light_cone/23054.png"
+ },
+ "23055": {
+  "id": "23055",
+  "name": "Couleurs dédiées au lendemain",
+  "nameEn": "Colors for Tomorrow",
+  "rarity": 5,
+  "path": "Elation",
+  "icon": "icon/light_cone/23055.png"
+ },
+ "23056": {
+  "id": "23056",
+  "name": "Bas les masques",
+  "nameEn": "The Finale of a Lie",
+  "rarity": 5,
+  "path": "Rogue",
+  "icon": "icon/light_cone/23056.png"
+ },
+ "23057": {
+  "id": "23057",
+  "name": "Terrain de jeu universel",
+  "nameEn": "Welcome to the Cosmic City",
+  "rarity": 5,
+  "path": "Elation",
+  "icon": "icon/light_cone/23057.png"
+ },
+ "23058": {
+  "id": "23058",
+  "name": "Printemps des retrouvailles",
+  "nameEn": "Until the Flowers Bloom Again",
+  "rarity": 5,
+  "path": "Elation",
+  "icon": "icon/light_cone/23058.png"
+ },
+ "23059": {
+  "id": "23059",
+  "name": "Refonte infernale",
+  "nameEn": "Reforged in Hellfire",
+  "rarity": 5,
+  "path": "Warlock",
+  "icon": "icon/light_cone/23059.png"
+ },
+ "23060": {
+  "id": "23060",
+  "name": "Une étoile illuminant la nuit",
+  "nameEn": "A Star That Lights the Night",
+  "rarity": 5,
+  "path": "Mage",
+  "icon": "icon/light_cone/23060.png"
+ },
+ "23061": {
+  "id": "23061",
+  "name": "Étoiles scintillantes",
+  "nameEn": "Flickering Stars",
+  "rarity": 5,
+  "path": "Mage",
+  "icon": "icon/light_cone/23061.png"
+ },
+ "23062": {
+  "id": "23062",
+  "name": "Je suis tel que tu me vois",
+  "nameEn": "I Am As You Behold",
+  "rarity": 5,
+  "path": "Warrior",
+  "icon": "icon/light_cone/23062.png"
+ },
+ "23063": {
+  "id": "23063",
+  "name": "À vous !",
+  "nameEn": "Rise and Sing",
+  "rarity": 5,
+  "path": "Memory",
+  "icon": "icon/light_cone/23063.png"
+ },
+ "23064": {
+  "id": "23064",
+  "name": "Un déferlement d'été",
+  "nameEn": "Summer Rides the Surf",
+  "rarity": 5,
+  "path": "Elation",
+  "icon": "icon/light_cone/23064.png"
+ },
+ "23065": {
+  "id": "23065",
+  "name": "Au premier écho d'Aha",
+  "nameEn": "Upon the First Echo of \"Aha\"",
+  "rarity": 5,
+  "path": "Elation",
+  "icon": "icon/light_cone/23065.png"
+ },
+ "24000": {
+  "id": "24000",
+  "name": "La chute d'un Aiôn",
+  "nameEn": "On the Fall of an Aeon",
+  "rarity": 5,
+  "path": "Warrior",
+  "icon": "icon/light_cone/24000.png"
+ },
+ "24001": {
+  "id": "24001",
+  "name": "Exploration de la mer stellaire",
+  "nameEn": "Cruising in the Stellar Sea",
+  "rarity": 5,
+  "path": "Rogue",
+  "icon": "icon/light_cone/24001.png"
+ },
+ "24002": {
+  "id": "24002",
+  "name": "Texture des Mémoires",
+  "nameEn": "Texture of Memories",
+  "rarity": 5,
+  "path": "Knight",
+  "icon": "icon/light_cone/24002.png"
+ },
+ "24003": {
+  "id": "24003",
+  "name": "Remède à la solitude",
+  "nameEn": "Solitary Healing",
+  "rarity": 5,
+  "path": "Warlock",
+  "icon": "icon/light_cone/24003.png"
+ },
+ "24004": {
+  "id": "24004",
+  "name": "Calcul éternel",
+  "nameEn": "Eternal Calculus",
+  "rarity": 5,
+  "path": "Mage",
+  "icon": "icon/light_cone/24004.png"
+ },
+ "24005": {
+  "id": "24005",
+  "name": "Le rideau de la mémoire ne tombe jamais",
+  "nameEn": "Memory's Curtain Never Falls",
+  "rarity": 5,
+  "path": "Memory",
+  "icon": "icon/light_cone/24005.png"
+ },
+ "24006": {
+  "id": "24006",
+  "name": "Eau bénite de l'Allégresse",
+  "nameEn": "Elation Brimming With Blessings",
+  "rarity": 5,
+  "path": "Elation",
+  "icon": "icon/light_cone/24006.png"
+ }
+}

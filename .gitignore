@@ -1,0 +1,10 @@
+node_modules
+dist
+coverage
+*.local
+.env
+.env.*
+!.env.example
+.DS_Store
+# Icônes téléchargées par `npm run sync-data:icons` (reproductibles, non versionnées)
+public/game-assets/
