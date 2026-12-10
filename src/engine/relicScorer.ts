@@ -29,6 +29,7 @@ import {
   SUBSTAT_KEYS,
   VARIABLE_MAIN_SLOTS,
   CAVERN_SLOTS,
+  STAT_SHORT_FR,
   type RelicSlot,
   type RelicStatKey,
   type SubstatKey,
@@ -222,7 +223,7 @@ export function scoreRelic(relic: Relic, target: ScoringTarget, table: RollTable
     else if (allowed.includes(relic.main)) mainStatStatus = 'ok';
     else {
       mainStatStatus = 'wrong';
-      reasons.push(`Mauvaise main stat (${relic.main}), attendu : ${allowed.join(' / ')}.`);
+      reasons.push(`Stat principale ${STAT_SHORT_FR[relic.main]} : ce perso a besoin de ${allowed.map((s) => STAT_SHORT_FR[s]).join(' ou ')}.`);
     }
   }
 
@@ -232,7 +233,7 @@ export function scoreRelic(relic: Relic, target: ScoringTarget, table: RollTable
   let setStatus: SetStatus = 'unknown';
   if (accepted !== null) {
     setStatus = accepted.includes(relic.setId) ? 'ok' : 'off-set';
-    if (setStatus === 'off-set') reasons.push('Set non retenu pour ce personnage.');
+    if (setStatus === 'off-set') reasons.push('Ce set ne fait pas partie des sets conseillés pour ce perso.');
   }
 
   // ---- Rolls pondérés ----

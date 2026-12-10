@@ -1,20 +1,28 @@
 /** Hooks d'interface partagés (sans dépendance). */
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useEffect, useSyncExternalStore } from 'react';
 
-const RM_QUERY = '(prefers-reduced-motion: reduce)';
-function subscribeRM(cb: () => void): () => void {
-  if (typeof window === 'undefined' || !window.matchMedia) return () => {};
-  const mq = window.matchMedia(RM_QUERY);
-  mq.addEventListener('change', cb);
-  return () => mq.removeEventListener('change', cb);
+function mediaStore(query: string) {
+  return {
+    subscribe(cb: () => void): () => void {
+      if (typeof window === 'undefined' || !window.matchMedia) return () => {};
+      const mq = window.matchMedia(query);
+      mq.addEventListener('change', cb);
+      return () => mq.removeEventListener('change', cb);
+    },
+    get: () => typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(query).matches,
+  };
 }
+const REDUCED_MOTION = mediaStore('(prefers-reduced-motion: reduce)');
+const SYSTEM_DARK = mediaStore('(prefers-color-scheme: dark)');
+const serverFalse = () => false;
+
 /** true si l'utilisateur a demandé moins d'animations (préférence système). */
 export function useReducedMotion(): boolean {
-  return useSyncExternalStore(
-    subscribeRM,
-    () => (typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia(RM_QUERY).matches),
-    () => false,
-  );
+  return useSyncExternalStore(REDUCED_MOTION.subscribe, REDUCED_MOTION.get, serverFalse);
+}
+/** true si le système est en thème sombre (utilisé quand le thème choisi est « system »). */
+export function useSystemDark(): boolean {
+  return useSyncExternalStore(SYSTEM_DARK.subscribe, SYSTEM_DARK.get, serverFalse);
 }
 
 /** true si la cible de l'événement est un champ de saisie (on n'y intercepte pas les raccourcis). */
@@ -34,16 +42,4 @@ export function useHotkey(match: (e: KeyboardEvent) => boolean, handler: (e: Key
     window.addEventListener('keydown', on);
     return () => window.removeEventListener('keydown', on);
   }, [match, handler, allowInFields, enabled]);
-}
-
-/** Visible à l'écran (pour suspendre le rendu WebGL hors écran). */
-export function useInView(el: Element | null, rootMargin = '0px'): boolean {
-  const [inView, setInView] = useState(true);
-  useEffect(() => {
-    if (!el || typeof IntersectionObserver === 'undefined') return;
-    const io = new IntersectionObserver(([entry]) => setInView(entry?.isIntersecting ?? true), { rootMargin });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [el, rootMargin]);
-  return inView;
 }

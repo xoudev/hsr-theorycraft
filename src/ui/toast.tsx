@@ -47,7 +47,7 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }
     const h = window.setTimeout(onDismiss, DURATION_MS);
     return () => window.clearTimeout(h);
   }, [paused, onDismiss]);
-  const tone = toast.tone === 'error' ? 'border-garbage/50' : toast.tone === 'success' ? 'border-valid/40' : 'border-line-strong';
+  const tone = toast.tone === 'error' ? 'border-fail/50' : toast.tone === 'success' ? 'border-ok/50' : 'border-line-strong';
   return (
     <div
       role={toast.tone === 'error' ? 'alert' : 'status'}
@@ -56,13 +56,13 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }
       onFocus={() => setPaused(true)}
       onBlur={() => setPaused(false)}
       // Ombre : la notification flotte au-dessus du contenu (vraie élévation, seul élément concerné avec les dialogues).
-      className={cx('toast-in pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-md border bg-surface-3 px-3 py-2.5 shadow-[0_12px_32px_-12px_rgb(0_0_0/0.8)] sm:w-auto', tone)}
+      className={cx('toast-in pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-md border bg-surface px-4 py-2.5 shadow-[var(--shadow)] sm:w-auto', tone)}
     >
-      <p className="flex-1 text-[13px]">{toast.message}</p>
+      <p className="flex-1 text-[14px]">{toast.message}</p>
       {toast.undo && (
         <button
           type="button"
-          className="min-h-9 rounded-sm px-2 text-[13px] font-semibold text-accent hover:bg-surface-2 active:bg-surface"
+          className="min-h-11 rounded-md px-3 text-[14px] font-semibold text-ink underline underline-offset-2 hover:bg-surface-2 active:bg-surface-3"
           onClick={() => {
             toast.undo?.();
             onDismiss();
@@ -71,7 +71,7 @@ function ToastItem({ toast, onDismiss }: { toast: Toast; onDismiss: () => void }
           Annuler
         </button>
       )}
-      <button type="button" aria-label="Fermer la notification" className="min-h-9 min-w-9 rounded-sm text-ink-muted hover:bg-surface-2 hover:text-ink" onClick={onDismiss}>
+      <button type="button" aria-label="Fermer la notification" className="min-h-11 min-w-11 rounded-md text-ink-muted hover:bg-surface-2 hover:text-ink active:bg-surface-3" onClick={onDismiss}>
         <span aria-hidden>×</span>
       </button>
     </div>

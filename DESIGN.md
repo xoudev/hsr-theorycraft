@@ -2,69 +2,109 @@
 
 ## Lecture du projet
 
-Outil personnel de theorycraft pour un seul joueur de Honkai: Star Rail. On l'utilise à côté du client du jeu pour décider vite : garder ou recycler une pièce, quoi farmer, quel perso traiter en priorité. Langage visuel : nuit et or champagne, repris de l'interface du jeu, avec la densité d'un outil de travail plutôt que celle d'une vitrine.
+Application compagnon personnelle pour un seul joueur de Honkai: Star Rail. On l'ouvre pour répondre à trois questions : « ce perso est-il prêt ? », « cette pièce vaut-elle la peine ? », « quoi farmer ensuite ? ». Le langage visuel est calme et éditorial : papier clair ou graphite sombre, titres en serif, et l'art des personnages comme seule source de couleur riche.
 
 | Réglage | Valeur | Effet |
 |---|---|---|
-| ÉNERGIE | 2 | couleur réservée aux statuts et à l'accent, l'art des persos apporte la vie |
-| RYTHME | 2 | les sections varient selon leur contenu (carte 3D + file d'actions, grille d'art, panneaux de fiche), sans mise en scène |
-| MOUVEMENT | 2 | survols, inclinaison des cartes, rotation lente de la carte stellaire ; rien ne boucle sans pause possible |
+| ÉNERGIE | 1 | aucune décoration ; la couleur sert aux statuts, à un seul accent et à l'art des persos |
+| RYTHME | 2 | chaque vue a sa propre composition (liste d'actions + grille d'art, fiche en héros + onglets, formulaire en étapes + verdict collant, liste ordonnée de farm) |
+| MOUVEMENT | 1 | changements de couleur au survol, remplissage des barres et entrée des toasts ; rien ne boucle |
+
+Version 3 : la v2 (nuit et or, carte stellaire WebGL, cartes inclinées) a été jugée « dashboard » et difficile à comprendre par le propriétaire. Cette refonte repart de la question que chaque écran doit trancher.
+
+## Principes et sources
+
+Recherches faites avant la refonte (extraits de recherche web, les pages elles-mêmes n'étaient pas consultables depuis l'environnement) :
+
+| Principe | Application ici | Source |
+|---|---|---|
+| Réduire le bruit visuel, laisser le contenu porter la hiérarchie | pas de bordures colorées décoratives, gris neutres, une seule couleur d'accent | [Linear, refonte 2024](https://linear.app/now/behind-the-latest-design-refresh) |
+| Un état vide explique ce qui manque et propose l'action qui le remplit | « Pour commencer » avec « Importer ma vitrine » et « Essayer avec la démo » ; chaque liste vide dit pourquoi | [NN/g, empty states](https://www.nngroup.com/articles/empty-state-interface-design/) |
+| Divulgation progressive : l'essentiel d'abord, le détail à la demande | « Plus de filtres et tri », « Voir le calcul », « Comment l'avancement est calculé », solution de secours d'import repliée | [IxDF, progressive disclosure](https://www.interaction-design.org/literature/topics/progressive-disclosure) |
+| Clarté et déférence : l'interface s'efface devant le contenu | l'art des persos est l'image la plus forte de chaque page | [Apple HIG](https://developer.apple.com/design/human-interface-guidelines/) |
+| Les guides HSR parlent en verdicts et priorités, pas en scores bruts | libellés en clair, score visible seulement dans « Voir le calcul » | [Prydwen](https://www.prydwen.gg/star-rail/), [Icy Veins](https://www.icy-veins.com/hsr/), [Mobalytics](https://mobalytics.gg/hsr) |
+
+Ces sites sont des références de méthode, pas des modèles à copier : la palette, la typographie et le motif sont propres à l'application.
+
+## Langage en clair
+
+Le vocabulaire interne du moteur ne s'affiche plus. Chaque libellé dit ce que le joueur doit faire.
+
+| Avant (v2) | Maintenant |
+|---|---|
+| Statuts NO_DATA / INVALID / TRANSITION / VALID | Pas encore importé / À corriger / À améliorer / Prêt |
+| Verdicts GARBAGE / TRANSITION / VALID / GODROLL | À recycler / Provisoire / Bonne / Excellente |
+| Priorités P1 à P5 | Urgent / Important / Conseillé / Bonus / Plus tard |
+| Ma Box, Testeur de drop, Équipes & Farm, Import, export & réglages | Mes personnages, Tester une relique, Équipes, Import et réglages |
+| `ERR`, `HPAddedRatio` dans les messages | noms français des stats (« PV% : ce perso a besoin de DC ou TC. ») |
+
+Noms de sets genrés : le jeu choisit la forme selon le Pionnier du joueur ; l'app affiche les deux (« Libérateur/Libératrice ») plutôt que d'en deviner une (`cleanGameText`, testé).
+
+## Navigation
+
+Barre supérieure avec quatre destinations, la page courante marquée par `aria-current`, le texte en gras et un soulignement d'accent (la marque reste visible sans la couleur). Sur mobile, un bouton « Menu » ouvre un panneau : focus piégé, Échap ferme, le focus revient au bouton. La recherche (`Ctrl K` ou `/`) reste accessible depuis le bouton « Rechercher ». Raison du passage de la barre latérale à la barre supérieure : quatre destinations seulement, et le contenu récupère toute la largeur (1200 px max).
 
 ## Thème
 
-Sombre uniquement. Raisons : c'est la demande du propriétaire, et l'outil s'ouvre à côté du client du jeu, lui aussi sombre ; un thème clair éblouirait en alternance.
+Clair et sombre, choix du propriétaire. Par défaut l'app suit le système ; « Système / Clair / Sombre » se règle dans le menu mobile et dans Import et réglages, et un bouton de bascule rapide est dans la barre (bureau). `public/theme-init.js` pose le thème avant le premier rendu pour éviter un flash.
 
 ## Palette
 
-| Rôle | Valeur | Raison |
-|---|---|---|
-| Fond | `#0B0D12` | spec d'origine |
-| Surfaces | `#121620`, `#181D2A`, `#1F2535` | trois niveaux pour séparer page, panneau et élément actif sans ombre |
-| Texte | `#E6E8EE` / `#9AA2B5` / `#8A93A6` | le gris le plus faible a été remonté (ancien `#6B7385` à 3,5:1) pour passer AA (5,45:1 sur le fond, 4,95:1 sur la surface la plus claire) |
-| Accent or | `#D4AF6A` | spec d'origine |
-| Statuts (remplissage) | `#EF4444`, `#F59E0B`, `#10B981`, `#A855F7` | spec d'origine, gardés pour barres et pastilles |
-| Statuts (texte) | `#F87171`, `#C084FC` | rouge et violet d'origine sous 4,5:1 en texte ; variantes éclaircies (6,08 et 6,37:1) |
-| Rareté | or `r5`, violet `#A78BFA` | reprend le code du jeu, sert de bordure basse aux cartes (information, pas décoration) |
+Jetons dans `src/index.css` (`:root` clair, `[data-theme="dark"]` et `prefers-color-scheme` pour le sombre), exposés à Tailwind par `@theme inline`.
 
-## Accent or : où et pourquoi
+| Rôle | Clair | Sombre | Raison |
+|---|---|---|---|
+| Fond | `#f6f5f2` | `#111113` | papier chaud et graphite neutre, pas de bleu nuit : la couleur reste à l'art |
+| Surfaces | `#fff`, `#f0efeb`, `#e6e4df` | `#19191c`, `#212125`, `#2a2a2f` | trois niveaux pour page, panneau et élément actif, sans ombre |
+| Texte | `#1a1a1e` / `#45454c` / `#5f5f67` | `#ededef` / `#b0b0b8` / `#9a9aa3` | le plus faible passe AA sur la surface la plus foncée de son thème (4,98:1 et 5,12:1) |
+| Accent | `#c08a2e`, texte `#8a6220` | `#e0b565` | or discret, rappel de l'univers du jeu ; variante foncée pour le texte en clair |
+| Bouton principal | encre sur blanc | clair sur graphite | le bouton principal est noir/blanc, pas doré : l'accent garde sa rareté |
+| Statuts | `#c0362c`, `#a15c07`, `#18794e`, `#6e56cf` | `#ff8a80`, `#f5b94c`, `#4cc38a`, `#b9a3f5` | à corriger, à améliorer, prêt, excellente ; toujours accompagnés d'un libellé texte |
 
-Seulement aux moments de décision ou d'orientation : logo, entrée de navigation active, bouton principal, anneau de focus, barre de sélection de la palette de commande, set n°1 à farmer, cœur de la carte stellaire. Partout ailleurs, la couleur vient des statuts ou de l'art.
+## Accent : où et pourquoi
+
+Uniquement pour orienter : soulignement de la page courante, anneau de focus, pièce sélectionnée dans le testeur, premier set à farmer, set récent. Jamais sur un bouton principal ni en fond de section.
 
 ## Typographie
 
 | Usage | Police | Raison |
 |---|---|---|
-| Titres, noms de persos | Barlow Condensed 600/700 | les plaques de nom du jeu sont condensées ; les noms français longs (« Dan Heng • Imbibitor Lunae ») tiennent sur une ligne |
-| Texte courant | Barlow 400/500/600 | même famille, lisible en petite taille dense |
-| Chiffres, stats | IBM Plex Mono 400/500 | chiffres tabulaires : les colonnes de sous-stats et de pourcentages s'alignent |
+| Titres de page (H1), verdict du testeur | Instrument Serif | ton éditorial et posé ; un seul niveau en serif pour marquer le titre de chaque page |
+| Tout le reste | Instrument Sans (variable) | sans-serif lisible en petite taille, même famille de dessin que le serif |
+| Chiffres | Instrument Sans, `tabular-nums` (`.num`) | les colonnes de stats s'alignent sans police monospace |
 
-Polices auto-hébergées (`@fontsource`), sous-ensemble latin seulement.
+Auto-hébergées via `@fontsource`, aucune requête vers un service de polices.
 
 ## Motif d'identité : le rail gradué
 
-Le logo est un hexagone (forme d'une relique) traversé par un rail en orbite, avec trois graduations dorées. Ces graduations correspondent aux seuils de verdict 40 / 65 / 85 %. Le même rail gradué sert de barre de perfection sur chaque relique, avec les graduations aux seuils réglés par l'utilisateur. Aucun élément de marque HoYoverse.
+Le logo (hexagone de relique traversé d'un rail en orbite) porte trois graduations. Le même rail gradué sert de barre d'avancement et de qualité partout dans l'app, avec les graduations aux seuils de qualité réglés par l'utilisateur (« Provisoire », « Bonne », « Excellente »). Aucun élément de marque HoYoverse.
 
 ## Doses
 
 | Effet | Où | Raison |
 |---|---|---|
-| Verre (flou) | voile de la palette de commande uniquement | seul élément posé au-dessus de toute la page |
-| Ombre | carte inclinée au survol, toasts, palette | marque l'élévation réelle ; le reste est à plat |
-| Lueur | étoiles de la carte 3D | l'intensité code la complétion du build (0,25 + 0,55 × complétion) |
-| Dégradé | fond radial derrière chaque art, couleur de l'élément du perso | identifie l'élément d'un coup d'œil ; plaque sombre sous le nom pour la lisibilité sur l'art |
-| Rayons | 4 / 6 / 10 px | petit pour champs et boutons, moyen pour les panneaux, grand pour les cartes d’art (rail : 1 à 3 px) |
+| Ombre | toasts, panneau de menu mobile, palette de recherche | seuls éléments posés au-dessus de la page ; tout le reste est à plat |
+| Verre (flou) | aucun | retiré en v3 |
+| Lueur, dégradé | aucun dans l'interface | l'art des persos garde son propre fond |
+| Rayons | 6 / 10 / 16 px | champs et boutons, panneaux, cartes d'art |
+| Icônes | icônes du jeu (Voie, élément, stat, pièces) | elles disent quelque chose de précis ; en clair, les icônes blanches du jeu sont passées en encre (`.glyph`) |
 
 ## Mouvement
 
 | Mouvement | But | Arrêt |
 |---|---|---|
-| Rotation de la carte stellaire (0,06 rad/s) | donner la profondeur des anneaux | bouton pause mémorisé ; arrêt au survol d'une étoile ; arrêt hors écran ou onglet caché ; désactivée en mouvement réduit |
-| Inclinaison des cartes (≤ 6–8°) | relief au survol, retour d'information du pointeur | souris uniquement ; désactivée en mouvement réduit |
-| Entrée des toasts | signaler un message nouveau | une fois, désactivée en mouvement réduit |
+| Couleur au survol | montrer ce qui est cliquable | aucun besoin |
+| Rotation du chevron des sections repliables | indiquer ouvert ou fermé | désactivé en mouvement réduit |
+| Remplissage du rail (300 ms) | relier une modification à son effet | désactivé en mouvement réduit |
+| Entrée des toasts (180 ms) | signaler un message nouveau | une fois, désactivé en mouvement réduit |
+
+La carte stellaire WebGL et l'inclinaison des cartes ont été retirées (three.js désinstallé, bundle allégé d'environ 140 Ko gzip).
 
 ## États
 
-- Vide : la box sans données propose « Importer ma vitrine » ou « Charger la démo ».
-- Filtré à zéro : message et bouton « Réinitialiser les filtres ».
-- Chargement 3D : « Chargement de la carte 3D… » ; WebGL absent : message, la grille garde l'information.
+- Rien importé : « Pour commencer » avec les deux actions qui remplissent l'app.
+- Filtré à zéro : message et « Effacer les filtres ».
+- Perso sans reliques : la fiche explique quoi faire (importer ou saisir), avec les deux liens.
+- Testeur sans pièce : le panneau « Verdict » dit ce qu'il attend.
+- Import : bouton occupé pendant l'appel, erreurs en phrases (« Le service de vitrine a répondu par une erreur (502). Réessaie plus tard. »), jamais de trace technique.
 - Image absente : initiales du perso, abréviation de Voie ou d'élément.

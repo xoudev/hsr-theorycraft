@@ -11,7 +11,7 @@ import { useId } from 'react';
 const FRONT = 'M58.49 20.20A29 10.5 -24 0 1 5.51 43.80';
 const BACK = 'M5.51 43.80A29 10.5 -24 0 1 58.49 20.20';
 
-export function LogoMark({ size = 32, gapColor = 'var(--color-surface)', title }: { size?: number; gapColor?: string; title?: string }) {
+export function LogoMark({ size = 32, gapColor = 'var(--color-bg)', title }: { size?: number; gapColor?: string; title?: string }) {
   const titleId = useId();
   return (
     <svg
@@ -37,10 +37,10 @@ export function LogoMark({ size = 32, gapColor = 'var(--color-surface)', title }
 
 export function Wordmark({ gapColor }: { gapColor?: string }) {
   return (
-    <span className="flex items-center gap-2.5">
-      <LogoMark size={34} {...(gapColor ? { gapColor } : {})} />
-      <span className="font-display text-[19px] leading-none font-semibold tracking-wide text-ink">
-        HSR <span className="text-ink-muted">Theorycraft</span>
+    <span className="flex items-center gap-2">
+      <LogoMark size={30} {...(gapColor ? { gapColor } : {})} />
+      <span className="text-[15px] leading-none font-semibold tracking-tight text-ink">
+        HSR <span className="font-normal text-ink-muted">Theorycraft</span>
       </span>
     </span>
   );

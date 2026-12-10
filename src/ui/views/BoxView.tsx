@@ -1,20 +1,19 @@
 /**
- * Ma Box. Décision de l'écran : « sur quel perso travailler maintenant ? »
- *  - en tête : la carte stellaire 3D (vue d'ensemble des statuts) et la file « À traiter en priorité »
- *    (To-Do de toute la box, alertes d'abord) ;
- *  - dessous : les 51 profils en cartes 3D (ou en liste dense), filtres / tri / vue mémorisés.
+ * Accueil « Mes personnages ». Une seule question par écran : « sur quel perso travailler maintenant ? »
+ *  - rien d'importé : un bloc « Pour commencer » avec les deux vraies actions (importer, essayer la démo) ;
+ *  - sinon : « À faire ensuite », les 3 actions les plus utiles (une par perso), dépliable ;
+ *  - puis toute la box : recherche, filtres de statut visibles, filtres avancés repliés (divulgation progressive).
  */
-import { Suspense, lazy, useCallback, useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { BOX, getCharacter, labels, profileDisplayName } from '../../data/gameData';
 import { countBoxCharacters } from '../../data/box';
 import { TEAMS } from '../../data/teams';
 import { PATH_IDS, ELEMENT_IDS } from '../../data/generatedSchema';
-import type { CharacterStatus } from '../../engine/gapAnalysis';
+import type { CharacterStatus, TodoItem } from '../../engine/gapAnalysis';
 import { useAccount } from '../../store/AccountStore';
 import { useDerived } from '../../store/useDerived';
 import { BOX_SORTS, EMPTY_FILTERS, useUiPrefs, type BoxFilters, type BoxSort } from '../../store/uiPrefs';
 import { href } from '../router';
-import { useReducedMotion } from '../hooks';
 import {
   Button,
   CharArt,
@@ -24,36 +23,43 @@ import {
   EmptyState,
   Label,
   Num,
+  PRIORITY_META,
   PathIcon,
-  PercentBar,
-  RarityMark,
   Rail,
+  RarityMark,
   STATUS_META,
-  TiltCard,
+  StatusLabel,
+  buttonClass,
   cx,
 } from '../components/primitives';
-import type { StarEntry } from '../components/StarMap';
-
-const StarMap = lazy(() => import('../components/StarMap'));
 
 const teamOf = (id: string) => TEAMS.filter((t) => t.core.includes(id) || t.sustainCandidates.includes(id));
 const STATUS_ORDER: Record<CharacterStatus, number> = { ALERT: 0, IN_PROGRESS: 1, VALIDATED: 2, NO_DATA: 3 };
+const STATUS_CHIPS: readonly { value: '' | CharacterStatus; label: string }[] = [
+  { value: '', label: 'Tous' },
+  { value: 'ALERT', label: 'À corriger' },
+  { value: 'IN_PROGRESS', label: 'À améliorer' },
+  { value: 'VALIDATED', label: 'Prêts' },
+  { value: 'NO_DATA', label: 'Pas importés' },
+];
 const SORT_LABEL: Record<BoxSort, string> = {
-  priority: 'Priorité (alertes d’abord)',
-  name: 'Nom',
-  'completion-asc': 'Complétion croissante',
-  'completion-desc': 'Complétion décroissante',
-  rarity: 'Rareté',
+  priority: 'Ce qui demande le plus d’attention',
+  name: 'Nom (A à Z)',
+  'completion-asc': 'Les moins avancés d’abord',
+  'completion-desc': 'Les plus avancés d’abord',
+  rarity: 'Rareté (5★ d’abord)',
 };
-const TODO_KIND_LABEL = { alert: 'Alerte', trace: 'Trace', 'weak-relic': 'Relique', threshold: 'Palier', 'light-cone': 'Cône', farm: 'Farm' } as const;
 
-export function BoxView({ onOpenSearch }: { onOpenSearch: () => void }) {
+export function BoxView() {
   const { state, dispatch } = useAccount();
   const { buildById, reports } = useDerived();
   const { prefs, update } = useUiPrefs();
-  const reducedMotion = useReducedMotion();
+  const [showAllNext, setShowAllNext] = useState(false);
   const f = prefs.boxFilters;
   const setFilter = (patch: Partial<BoxFilters>) => update((p) => ({ boxFilters: { ...p.boxFilters, ...patch } }));
+  // Les filtres avancés s'ouvrent d'eux-mêmes si l'un d'eux est actif (sinon on ne comprendrait pas le résultat).
+  const advancedActive = [f.path, f.element, f.rarity, f.conf, f.team].filter(Boolean).length;
+  const [moreOpen, setMoreOpen] = useState(advancedActive > 0 || prefs.boxSort !== 'priority');
 
   const rows = useMemo(
     () =>
@@ -71,7 +77,7 @@ export function BoxView({ onOpenSearch }: { onOpenSearch: () => void }) {
     .filter((x) => !f.rarity || String(x.c?.rarity) === f.rarity)
     .filter((x) => !f.conf || x.b?.confidence === f.conf)
     .filter((x) => !f.team || x.teams.some((t) => t.id === f.team))
-    .filter((x) => !f.status || x.r?.status === f.status)
+    .filter((x) => !f.status || (x.r?.status ?? 'NO_DATA') === f.status)
     .sort((a, b) => {
       const byName = a.name.localeCompare(b.name, 'fr');
       const ca = a.r?.completion.overall ?? null;
@@ -96,303 +102,277 @@ export function BoxView({ onOpenSearch }: { onOpenSearch: () => void }) {
     for (const x of rows) out[x.r?.status ?? 'NO_DATA']++;
     return out;
   }, [rows]);
-  const verified = rows.filter((x) => x.b?.confidence === 'VERIFIED').length;
   const activeFilters = Object.values(f).filter(Boolean).length;
 
-  // File de travail globale : To-Do de chaque perso renseigné, triée par priorité puis complétion.
-  const queue = useMemo(
+  // « À faire ensuite » : l'action la plus urgente de chaque perso renseigné, puis tri par urgence et avancement.
+  const next = useMemo(
     () =>
       rows
-        .filter((x) => state.characters[x.p.id] && x.r)
-        .flatMap((x) => (x.r?.todo ?? []).map((t) => ({ ...t, profileId: x.p.id, name: x.name, completion: x.r?.completion.overall ?? 0 })))
-        .sort((a, b) => a.priority - b.priority || a.completion - b.completion)
-        .slice(0, 7),
+        .flatMap((x) => {
+          const first: TodoItem | undefined = x.r?.todo[0];
+          if (!state.characters[x.p.id] || !x.r || !first) return [];
+          return [{ item: first, more: x.r.todo.length - 1, profileId: x.p.id, name: x.name, completion: x.r.completion.overall ?? 0 }];
+        })
+        .sort((a, b) => a.item.priority - b.item.priority || a.completion - b.completion),
     [rows, state.characters],
   );
-
-  const starEntries = useMemo<StarEntry[]>(
-    () =>
-      rows.flatMap((x) =>
-        x.c
-          ? [
-              {
-                id: x.p.id,
-                name: x.name,
-                path: x.c.path,
-                rarity: x.c.rarity,
-                statusLabel: STATUS_META[x.r?.status ?? 'NO_DATA'].label,
-                color: STATUS_META[x.r?.status ?? 'NO_DATA'].hex,
-                completion: x.r?.completion.overall ?? null,
-              },
-            ]
-          : [],
-      ),
-    [rows],
-  );
-  const openChar = useCallback((id: string) => {
-    window.location.hash = href({ name: 'char', profileId: id });
-  }, []);
+  const shownNext = showAllNext ? next : next.slice(0, 3);
 
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-[30px] leading-tight font-bold">Ma Box</h1>
-          <p className="text-ink-muted">
-            <Num>{countBoxCharacters()}</Num> personnages · <Num>{BOX.length}</Num> profils (Pionnier ×3 Voies) · <Num>{verified}</Num> builds vérifiés ·{' '}
-            <Num>{filled}</Num> renseignés
-          </p>
-        </div>
-        <Button variant="ghost" onClick={onOpenSearch}>
-          Aller à un perso…
-        </Button>
+    <div className="space-y-12">
+      <header className="max-w-2xl">
+        <h1 className="display text-[44px] sm:text-[52px]">Mes personnages</h1>
+        <p className="mt-3 text-[16px] text-ink-muted">
+          Ouvre un personnage pour voir ce qui lui manque : reliques à remplacer, stats à atteindre, traces à monter. Ta box compte <Num>{countBoxCharacters()}</Num> personnages
+          {filled > 0 && (
+            <>
+              , dont <Num>{filled}</Num> avec des données
+            </>
+          )}
+          .
+        </p>
       </header>
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
-        <section className="flex flex-col overflow-hidden rounded-md border border-line bg-surface" aria-labelledby="starmap-title">
-          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-line px-4 py-2.5">
-            <h2 id="starmap-title" className="text-[16px] font-semibold">
-              Carte stellaire
-            </h2>
-            {reducedMotion ? (
-              <span className="text-[12px] text-ink-faint">Rotation désactivée (mouvement réduit)</span>
-            ) : (
-              <Button variant="ghost" aria-pressed={prefs.starMapPaused} onClick={() => update({ starMapPaused: !prefs.starMapPaused })}>
-                {prefs.starMapPaused ? 'Reprendre la rotation' : 'Mettre en pause'}
-              </Button>
-            )}
-          </header>
-          <p className="sr-only">
-            Vue 3D de la box : {counts.ALERT} en alerte, {counts.IN_PROGRESS} en cours, {counts.VALIDATED} validés, {counts.NO_DATA} non renseignés. La grille plus bas contient les mêmes
-            informations.
+      {filled === 0 ? (
+        <section aria-labelledby="start-title" className="rounded-lg border border-line bg-surface p-6 sm:p-8">
+          <h2 id="start-title" className="text-[20px] font-semibold">
+            Pour commencer
+          </h2>
+          <p className="mt-2 max-w-2xl text-ink-muted">
+            L’app a besoin de tes reliques pour te conseiller. Le plus rapide : importer ta vitrine de profil (les 8 persos que tu y exposes). Tu peux aussi essayer avec deux
+            personnages d’exemple, ou ouvrir n’importe quel perso plus bas et saisir ses reliques à la main.
           </p>
-          <div className="h-[300px] bg-bg sm:h-[340px] xl:h-auto xl:min-h-[340px] xl:flex-1">
-            <Suspense fallback={<p className="flex h-full items-center justify-center text-ink-faint">Chargement de la carte 3D…</p>}>
-              <StarMap entries={starEntries} onSelect={openChar} paused={prefs.starMapPaused} />
-            </Suspense>
-          </div>
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line px-3 py-2 text-[12px] text-ink-muted">
-            {(Object.keys(STATUS_META) as CharacterStatus[]).map((s) => (
-              <button
-                key={s}
-                type="button"
-                aria-pressed={f.status === s}
-                title={`Filtrer la grille : ${STATUS_META[s].label}`}
-                onClick={() => setFilter({ status: f.status === s ? '' : s })}
-                className={cx('flex min-h-9 items-center gap-1.5 rounded-sm px-1.5 hover:bg-surface-2 active:bg-surface-3', f.status === s && 'bg-surface-2 text-ink')}
-              >
-                <span aria-hidden className={cx('h-2.5 w-2.5 rounded-full', STATUS_META[s].fill)} />
-                {STATUS_META[s].label} <Num className="text-ink">{counts[s]}</Num>
-              </button>
-            ))}
-            <span className="ml-auto flex flex-wrap items-center gap-1 text-ink-faint">
-              Anneaux, du centre vers l’extérieur :
-              {PATH_IDS.map((p) => (
-                <PathIcon key={p} path={p} size={15} />
-              ))}
-            </span>
+          <div className="mt-6 flex flex-wrap gap-3">
+            <a href={href({ name: 'data' })} className={buttonClass('primary')}>
+              Importer ma vitrine
+            </a>
+            <Button onClick={() => dispatch({ type: 'loadDemo' })}>Essayer avec la démo</Button>
           </div>
         </section>
-
-        <section className="rounded-md border border-line bg-surface" aria-labelledby="queue-title">
-          <header className="border-b border-line px-4 py-2.5">
-            <h2 id="queue-title" className="text-[16px] font-semibold">
-              À traiter en priorité
+      ) : (
+        <section aria-labelledby="next-title">
+          <div className="flex flex-wrap items-baseline justify-between gap-2">
+            <h2 id="next-title" className="text-[20px] font-semibold">
+              À faire ensuite
             </h2>
-          </header>
-          {filled === 0 ? (
-            <div className="p-4">
-              <EmptyState
-                title="Aucun personnage renseigné"
-                body="Importe ta vitrine (8 persos exposés) ou charge la démo (Castorice et La Grande Herta, données d'exemple) pour obtenir une file de travail."
-                action={
-                  <>
-                    <a href={href({ name: 'data' })} className="inline-flex min-h-9 items-center rounded-sm bg-accent px-3 text-[13px] font-semibold text-bg hover:bg-[#e0c084]">
-                      Importer ma vitrine
-                    </a>
-                    <Button onClick={() => dispatch({ type: 'loadDemo' })}>Charger la démo</Button>
-                  </>
-                }
-              />
-            </div>
-          ) : queue.length === 0 ? (
-            <p className="p-4 text-valid">Rien à traiter : tous les critères connus des persos renseignés sont remplis.</p>
+            {next.length > 3 && (
+              <Button variant="ghost" aria-expanded={showAllNext} aria-controls="next-list" onClick={() => setShowAllNext((v) => !v)}>
+                {showAllNext ? 'Réduire' : `Tout voir (${next.length})`}
+              </Button>
+            )}
+          </div>
+          {next.length === 0 ? (
+            <p className="mt-3 text-ok">Tout est en ordre : les persos que tu as renseignés remplissent tous leurs critères connus.</p>
           ) : (
-            <ol className="divide-y divide-line">
-              {queue.map((t, i) => (
-                <li key={`${t.profileId}-${i}`}>
-                  <a href={href({ name: 'char', profileId: t.profileId })} className="flex items-start gap-3 px-4 py-2.5 hover:bg-surface-2 active:bg-surface-3">
-                    <CharIcon profileId={t.profileId} size={36} />
-                    <span className="min-w-0 flex-1">
-                      <span className="flex flex-wrap items-baseline gap-x-2">
-                        <span className="font-semibold">{t.name}</span>
-                        <span className={cx('text-[12px]', t.kind === 'alert' ? 'text-garbage-ink' : 'text-ink-faint')}>
-                          P{t.priority} · {TODO_KIND_LABEL[t.kind]}
+            <ol id="next-list" className="mt-3 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+              {shownNext.map((t) => {
+                const pm = PRIORITY_META[t.item.priority];
+                return (
+                  <li key={t.profileId}>
+                    <a href={href({ name: 'char', profileId: t.profileId })} className="flex items-center gap-4 px-4 py-3.5 transition-colors hover:bg-surface-2 active:bg-surface-3 sm:px-5">
+                      <CharIcon profileId={t.profileId} size={44} />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex flex-wrap items-baseline gap-x-2.5">
+                          <span className="font-semibold">{t.name}</span>
+                          <span className={cx('text-[13px] font-medium', pm.cls)}>{pm.label}</span>
                         </span>
+                        <span className="block text-[14px] text-ink-muted">{t.item.message}</span>
                       </span>
-                      <span className="block text-[13px] text-ink-muted">{t.message}</span>
-                    </span>
-                  </a>
-                </li>
-              ))}
+                      {t.more > 0 && (
+                        <span className="hidden shrink-0 text-[13px] text-ink-faint sm:block">
+                          + <Num>{t.more}</Num> autre{t.more > 1 ? 's' : ''}
+                        </span>
+                      )}
+                    </a>
+                  </li>
+                );
+              })}
             </ol>
           )}
         </section>
-      </div>
+      )}
 
-      <section aria-labelledby="roster-title" className="space-y-3">
-        <div className="flex flex-wrap items-end justify-between gap-3">
+      <section aria-labelledby="roster-title" className="space-y-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-3">
           <h2 id="roster-title" className="text-[20px] font-semibold">
-            Personnages{' '}
-            <Num className="text-[14px] font-normal text-ink-muted">
-              {filtered.length}/{BOX.length}
-            </Num>
+            Toute la box
           </h2>
-          <div className="flex flex-wrap items-end gap-2">
-            <div>
-              <Label htmlFor="f-sort">Tri</Label>
-              <select id="f-sort" className="field" value={prefs.boxSort} onChange={(e) => update({ boxSort: e.target.value as BoxSort })}>
-                {BOX_SORTS.map((s) => (
-                  <option key={s} value={s}>
-                    {SORT_LABEL[s]}
-                  </option>
-                ))}
-              </select>
+          <p className="text-[14px] text-ink-faint" aria-live="polite">
+            <Num>{filtered.length}</Num> sur <Num>{BOX.length}</Num> affichés
+          </p>
+        </div>
+
+        <div className="space-y-4">
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="w-full sm:w-72">
+              <Label htmlFor="f-q">Chercher un nom</Label>
+              <input id="f-q" type="search" className="field w-full" placeholder="Castorice, Acheron…" value={f.q} onChange={(e) => setFilter({ q: e.target.value.slice(0, 40) })} />
             </div>
-            <div role="group" aria-label="Affichage" className="flex rounded-sm border border-line">
+            <div role="group" aria-label="Filtrer par statut" className="flex flex-wrap gap-1.5">
+              {STATUS_CHIPS.map((s) => {
+                const pressed = f.status === s.value;
+                const count = s.value ? counts[s.value] : BOX.length;
+                return (
+                  <button
+                    key={s.label}
+                    type="button"
+                    aria-pressed={pressed}
+                    onClick={() => setFilter({ status: s.value })}
+                    className={cx(
+                      'inline-flex min-h-11 items-center gap-2 rounded-md border px-3 text-[14px] transition-colors',
+                      pressed ? 'border-transparent bg-primary font-semibold text-on-primary' : 'border-line-strong bg-surface text-ink-muted hover:text-ink active:bg-surface-2',
+                    )}
+                  >
+                    {s.value && <span aria-hidden className={cx('h-2 w-2 rounded-full', STATUS_META[s.value].fill)} />}
+                    {s.label}
+                    <Num className={pressed ? '' : 'text-ink-faint'}>{count}</Num>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-2">
+              <Button variant="ghost" aria-expanded={moreOpen} aria-controls="more-filters" onClick={() => setMoreOpen((o) => !o)}>
+                <span aria-hidden className={cx('inline-block transition-transform', moreOpen && 'rotate-90')}>
+                  ›
+                </span>
+                Plus de filtres et tri
+                {advancedActive > 0 && <Num className="rounded-full bg-surface-3 px-1.5 text-[12px] text-ink">{advancedActive}</Num>}
+              </Button>
+              {activeFilters > 0 && (
+                <Button variant="ghost" onClick={() => update({ boxFilters: EMPTY_FILTERS })}>
+                  Effacer les filtres
+                </Button>
+              )}
+            </div>
+            <div role="group" aria-label="Affichage" className="inline-flex rounded-md border border-line-strong p-0.5">
               {(['cards', 'list'] as const).map((v) => (
                 <button
                   key={v}
                   type="button"
                   aria-pressed={prefs.boxView === v}
                   onClick={() => update({ boxView: v })}
-                  className={cx('min-h-9 px-3 text-[13px] active:bg-surface', prefs.boxView === v ? 'bg-surface-3 font-semibold text-ink' : 'text-ink-muted hover:text-ink')}
+                  className={cx('min-h-11 rounded-[7px] px-3.5 text-[14px] transition-colors', prefs.boxView === v ? 'bg-surface-3 font-semibold text-ink' : 'text-ink-muted hover:text-ink')}
                 >
                   {v === 'cards' ? 'Cartes' : 'Liste'}
                 </button>
               ))}
             </div>
           </div>
-        </div>
 
-        <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 xl:grid-cols-7">
-          <div className="col-span-2 sm:col-span-4 xl:col-span-1">
-            <Label htmlFor="f-q">Nom</Label>
-            <input id="f-q" className="field w-full" placeholder="Filtrer par nom" value={f.q} onChange={(e) => setFilter({ q: e.target.value.slice(0, 40) })} />
-          </div>
-          <Filter id="f-path" label="Voie" value={f.path} onChange={(v) => setFilter({ path: v })} options={PATH_IDS.map((p) => [p, labels.paths[p] ?? p])} />
-          <Filter id="f-el" label="Élément" value={f.element} onChange={(v) => setFilter({ element: v })} options={ELEMENT_IDS.map((e) => [e, labels.elements[e]?.name ?? e])} />
-          <Filter id="f-r" label="Rareté" value={f.rarity} onChange={(v) => setFilter({ rarity: v })} options={[['5', '5★'], ['4', '4★']]} />
-          <Filter
-            id="f-c"
-            label="Badge"
-            value={f.conf}
-            onChange={(v) => setFilter({ conf: v })}
-            options={[['VERIFIED', 'Vérifié 4.7'], ['COMMUNITY', 'Poids communauté'], ['CUSTOM', 'Custom']]}
-          />
-          <Filter id="f-t" label="Équipe" value={f.team} onChange={(v) => setFilter({ team: v })} options={TEAMS.map((t) => [t.id, t.name])} />
-          <Filter id="f-s" label="Statut" value={f.status} onChange={(v) => setFilter({ status: v })} options={(Object.keys(STATUS_META) as CharacterStatus[]).map((s) => [s, STATUS_META[s].label])} />
+          {moreOpen && (
+            <div id="more-filters" className="grid gap-4 rounded-lg border border-line bg-surface p-5 sm:grid-cols-2 lg:grid-cols-3">
+              <Filter id="f-path" label="Voie" value={f.path} onChange={(v) => setFilter({ path: v })} options={PATH_IDS.map((p) => [p, labels.paths[p] ?? p])} />
+              <Filter id="f-el" label="Élément" value={f.element} onChange={(v) => setFilter({ element: v })} options={ELEMENT_IDS.map((e) => [e, labels.elements[e]?.name ?? e])} />
+              <Filter id="f-r" label="Rareté" value={f.rarity} onChange={(v) => setFilter({ rarity: v })} options={[['5', '5 étoiles'], ['4', '4 étoiles']]} />
+              <Filter id="f-t" label="Équipe" value={f.team} onChange={(v) => setFilter({ team: v })} options={TEAMS.map((t) => [t.id, t.name])} />
+              <Filter
+                id="f-c"
+                label="Source du build conseillé"
+                value={f.conf}
+                onChange={(v) => setFilter({ conf: v })}
+                options={[
+                  ['VERIFIED', 'Build vérifié 4.7'],
+                  ['COMMUNITY', 'Estimation communautaire'],
+                  ['CUSTOM', 'Mes critères'],
+                ]}
+              />
+              <div>
+                <Label htmlFor="f-sort">Trier par</Label>
+                <select id="f-sort" className="field w-full" value={prefs.boxSort} onChange={(e) => update({ boxSort: e.target.value as BoxSort })}>
+                  {BOX_SORTS.map((s) => (
+                    <option key={s} value={s}>
+                      {SORT_LABEL[s]}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          )}
         </div>
-        {activeFilters > 0 && (
-          <p className="flex items-center gap-2 text-[13px] text-ink-muted">
-            <Num>{activeFilters}</Num> filtre{activeFilters > 1 ? 's' : ''} actif{activeFilters > 1 ? 's' : ''} (mémorisés)
-            <Button variant="ghost" onClick={() => update({ boxFilters: EMPTY_FILTERS })}>
-              Réinitialiser
-            </Button>
-          </p>
-        )}
 
         {filtered.length === 0 ? (
           <EmptyState
             title="Aucun personnage ne correspond"
-            body="Les filtres actifs excluent toute la box."
-            action={<Button onClick={() => update({ boxFilters: EMPTY_FILTERS })}>Réinitialiser les filtres</Button>}
+            body={f.q ? `Aucun nom ne contient « ${f.q} » avec ces filtres.` : 'Les filtres choisis excluent toute la box.'}
+            action={<Button onClick={() => update({ boxFilters: EMPTY_FILTERS })}>Effacer les filtres</Button>}
           />
         ) : prefs.boxView === 'cards' ? (
-          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-6 2xl:grid-cols-7">
-            {filtered.map(({ p, c, b, r, name }) => (
-              <li key={p.id}>
-                <TiltCard>
-                  {/* Bordure basse dorée / violette = rareté 5★ / 4★ (convention du jeu), pas une décoration. */}
-                  <a
-                    href={href({ name: 'char', profileId: p.id })}
-                    aria-label={`${name}, ${STATUS_META[r?.status ?? 'NO_DATA'].label}`}
-                    className={cx('tilt-lift relative block overflow-hidden rounded-md border border-b-2 border-line bg-surface', c?.rarity === 5 ? 'border-b-r5/80' : 'border-b-r4/80')}
-                  >
-                    <CharArt profileId={p.id} width={376} height={512} layered className="aspect-[3/4]" />
-                    <div className="tilt-layer-plate absolute top-1.5 left-1.5 flex flex-col gap-1 rounded-sm bg-bg/70 p-1">
-                      {c && <ElementIcon element={c.element} size={18} />}
-                      {c && <PathIcon path={c.path} size={18} />}
-                    </div>
-                    {b && b.confidence !== 'COMMUNITY' && <ConfidenceBadge confidence={b.confidence} className="tilt-layer-plate absolute top-1.5 right-1.5" />}
-                    <div className="tilt-layer-plate absolute inset-x-0 bottom-0 bg-gradient-to-t from-bg via-bg/90 to-transparent px-2.5 pt-8 pb-2">
-                      <p className="truncate font-display text-[16px] leading-tight font-semibold">{name}</p>
-                      <p className="mt-0.5 flex items-center justify-between text-[12px]">
-                        <span className={STATUS_META[r?.status ?? 'NO_DATA'].cls}>{STATUS_META[r?.status ?? 'NO_DATA'].label}</span>
-                        {c && <RarityMark rarity={c.rarity} />}
-                      </p>
-                      {r && r.status !== 'NO_DATA' && (
-                        <Rail
-                          className="mt-1.5"
-                          progress={r.completion.overall ?? 0}
-                          tone={r.status === 'ALERT' ? 'fail' : r.status === 'VALIDATED' ? 'ok' : 'warn'}
-                          label={`Complétion de ${name}`}
-                        />
+          <ul className="grid grid-cols-2 gap-x-4 gap-y-7 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+            {filtered.map(({ p, c, r, name }) => {
+              const status = r?.status ?? 'NO_DATA';
+              return (
+                <li key={p.id}>
+                  <a href={href({ name: 'char', profileId: p.id })} className="group block rounded-lg">
+                    <CharArt
+                      profileId={p.id}
+                      width={376}
+                      height={512}
+                      className="aspect-[3/4] rounded-lg border border-line transition-colors group-hover:border-ink-faint group-active:opacity-90"
+                    />
+                    <span className="mt-2.5 flex items-baseline justify-between gap-2">
+                      <span className="truncate font-semibold group-hover:underline group-hover:underline-offset-2">{name}</span>
+                      {c && <RarityMark rarity={c.rarity} className="shrink-0" />}
+                    </span>
+                    <span className="mt-0.5 flex items-center justify-between gap-2">
+                      <StatusLabel status={status} />
+                      {c && (
+                        <span className="flex shrink-0 items-center gap-1">
+                          <ElementIcon element={c.element} size={16} />
+                          <PathIcon path={c.path} size={16} />
+                        </span>
                       )}
-                    </div>
+                    </span>
+                    {r && status !== 'NO_DATA' && <Rail className="mt-2" progress={r.completion.overall ?? 0} tone={STATUS_META[status].tone} label={`Avancement de ${name}`} />}
                   </a>
-                </TiltCard>
-              </li>
-            ))}
+                </li>
+              );
+            })}
           </ul>
         ) : (
-          <div className="overflow-x-auto rounded-md border border-line bg-surface">
-            <table className="w-full min-w-[760px] text-[13px]">
+          <div className="overflow-x-auto rounded-lg border border-line bg-surface">
+            <table className="w-full min-w-[720px] text-[14px]">
               <thead>
-                <tr className="border-b border-line text-left text-[12px] text-ink-faint">
-                  <th className="px-3 py-2 font-medium">Personnage</th>
-                  <th className="px-3 py-2 font-medium">Voie · Élément</th>
-                  <th className="px-3 py-2 font-medium">Source du build</th>
-                  <th className="px-3 py-2 font-medium">Équipe</th>
-                  <th className="px-3 py-2 font-medium">Complétion</th>
-                  <th className="px-3 py-2 font-medium">Statut</th>
+                <tr className="border-b border-line text-left text-[13px] text-ink-faint">
+                  <th className="px-4 py-3 font-medium">Personnage</th>
+                  <th className="px-4 py-3 font-medium">Statut</th>
+                  <th className="px-4 py-3 font-medium">Avancement</th>
+                  <th className="px-4 py-3 font-medium">Build conseillé</th>
+                  <th className="px-4 py-3 font-medium">Équipe</th>
                 </tr>
               </thead>
               <tbody>
-                {filtered.map(({ p, c, b, r, name, teams }) => (
-                  <tr key={p.id} className="border-b border-line last:border-0 hover:bg-surface-2">
-                    <td className="px-3 py-1.5">
-                      <a href={href({ name: 'char', profileId: p.id })} className="flex min-h-9 items-center gap-2.5 hover:text-accent">
-                        <CharIcon profileId={p.id} />
-                        <span className="font-medium">{name}</span>
-                        {c && <RarityMark rarity={c.rarity} />}
-                      </a>
-                    </td>
-                    <td className="px-3 py-1.5 text-ink-muted">
-                      {c ? (
-                        <span className="flex items-center gap-3">
-                          <PathIcon path={c.path} withLabel />
-                          <ElementIcon element={c.element} withLabel />
-                        </span>
-                      ) : (
-                        'inconnu'
-                      )}
-                    </td>
-                    <td className="px-3 py-1.5">{b && <ConfidenceBadge confidence={b.confidence} />}</td>
-                    <td className="px-3 py-1.5 text-ink-muted">{teams.map((t) => t.name.split(' (')[0]).join(', ') || 'aucune'}</td>
-                    <td className="px-3 py-1.5">
-                      <PercentBar value={r?.completion.overall ?? null} />
-                    </td>
-                    <td className="px-3 py-1.5">
-                      {r && (
-                        <span className={cx('text-[12px] font-medium', STATUS_META[r.status].cls)}>
-                          {STATUS_META[r.status].label}
-                          {r.alerts.length > 0 && <Num> · {r.alerts.length}</Num>}
-                        </span>
-                      )}
-                    </td>
-                  </tr>
-                ))}
+                {filtered.map(({ p, c, b, r, name, teams }) => {
+                  const pct = r?.completion.overall;
+                  return (
+                    <tr key={p.id} className="border-b border-line transition-colors last:border-0 hover:bg-surface-2">
+                      <td className="px-4 py-2">
+                        <a href={href({ name: 'char', profileId: p.id })} className="flex min-h-11 items-center gap-3 font-medium hover:underline hover:underline-offset-2">
+                          <CharIcon profileId={p.id} size={36} />
+                          <span>{name}</span>
+                          {c && <RarityMark rarity={c.rarity} />}
+                        </a>
+                      </td>
+                      <td className="px-4 py-2">
+                        <StatusLabel status={r?.status ?? 'NO_DATA'} />
+                      </td>
+                      <td className="px-4 py-2">
+                        {pct === null || pct === undefined ? (
+                          <span className="text-ink-faint">pas de données</span>
+                        ) : (
+                          <span className="flex items-center gap-3">
+                            <Rail className="w-24" progress={pct} tone={STATUS_META[r?.status ?? 'NO_DATA'].tone} label={`Avancement de ${name}`} />
+                            <Num className="text-ink-muted">{Math.round(pct * 100)} %</Num>
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2">{b && <ConfidenceBadge confidence={b.confidence} />}</td>
+                      <td className="px-4 py-2 text-ink-muted">{teams.map((t) => t.name.split(' (')[0]).join(', ') || <span className="text-ink-faint">aucune</span>}</td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>

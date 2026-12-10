@@ -80,8 +80,8 @@ describe('analyse complète + To-Do priorisée', () => {
     expect(kinds).toEqual([...kinds].sort((a, b) => a - b));
     expect(rep.todo[0]?.kind).toBe('alert');
     expect(rep.alerts.some((a) => a.includes('VIT interdite'))).toBe(true);
-    expect(rep.alerts.some((a) => a.includes('mauvaise main stat'))).toBe(true);
-    expect(rep.alerts.some((a) => a.includes('Palier critique'))).toBe(true);
+    expect(rep.alerts.some((a) => a.includes('stat principale à changer'))).toBe(true);
+    expect(rep.alerts.some((a) => a.includes('Stat indispensable non atteinte'))).toBe(true);
     // Trace P1 (mnémesprit 8 -> 10) en priorité 2 ; ATQ normale « keepLow » jamais listée.
     expect(rep.todo.find((t) => t.kind === 'trace')?.priority).toBe(2);
     expect(rep.todo.some((t) => t.message.includes('ATQ normale'))).toBe(false);

@@ -1,5 +1,7 @@
 /**
- * Planificateur 3 équipes Endgame + optimiseur de farm.
+ * « Équipes » : 3 équipes à jouer en même temps (contenu endgame), sans doublon de perso ni de cône,
+ * puis les sets à farmer en priorité pour ces équipes.
+ * Écran en deux temps : choisir une combinaison (liste courte), lire ses équipes et son farm.
  */
 import { useMemo, useState } from 'react';
 import { BOX, coneIconUrl, getLightCone, profileDisplayName, setIconUrl } from '../../data/gameData';
@@ -10,12 +12,13 @@ import { useAccount } from '../../store/AccountStore';
 import { setName, useDerived } from '../../store/useDerived';
 import { SLOT_LABEL_FR } from '../../domain/stats';
 import { href } from '../router';
-import { CharArt, GameImg, Num, Panel, Rail, TiltCard, cx } from '../components/primitives';
+import { CharIcon, Explain, GameImg, Num, Rail, cx } from '../components/primitives';
 
 const nameOf = (id: string) => {
   const p = BOX.find((b) => b.id === id);
   return p ? profileDisplayName(p) : id;
 };
+const shortTeam = (name: string) => name.split(' (')[0] ?? name;
 
 export function PlannerView() {
   const { state } = useAccount();
@@ -56,120 +59,161 @@ export function PlannerView() {
   const maxDemand = farm.targets[0]?.demand ?? 1;
 
   return (
-    <div className="space-y-5">
-      <header>
-        <h1 className="text-[30px] leading-tight font-bold">Équipes & Farm</h1>
-        <p className="text-ink-muted">3 équipes simultanées sans doublon de personnage ni de cône (1 exemplaire supposé par cône), sustains attribués selon les swaps de la spec.</p>
+    <div className="space-y-12">
+      <header className="max-w-2xl">
+        <h1 className="display text-[44px] sm:text-[52px]">Équipes</h1>
+        <p className="mt-3 text-[16px] text-ink-muted">
+          Le contenu de fin de jeu demande plusieurs équipes en même temps. Choisis une combinaison de 3 équipes : l’app vérifie qu’aucun perso ni aucun cône n’est utilisé deux
+          fois, puis te dit quels sets farmer en premier.
+        </p>
       </header>
 
-      <div className="grid gap-5 xl:grid-cols-[320px_minmax(0,1fr)]">
-        <Panel title="Combinaisons (5 équipes, 3 à la fois)">
-          <ul className="space-y-1">
-            {combos.map((c, i) => (
-              <li key={c.teamIds.join('+')}>
-                <button
-                  type="button"
-                  onClick={() => setSelected(i)}
-                  aria-pressed={i === selected}
-                  className={cx('w-full rounded-sm border px-2.5 py-2 text-left active:bg-surface-3', i === selected ? 'border-accent bg-surface-2' : 'border-line hover:border-line-strong')}
-                >
-                  <span className="block text-[13px]">{c.assignments.map((a) => a.team.name.split(' (')[0]).join(' + ')}</span>
-                  <span className={cx('text-[12px]', c.feasible ? 'text-valid' : 'text-garbage-ink')}>
-                    {c.feasible ? 'Faisable' : 'Impossible'}
-                    {c.readiness !== null && c.feasible && (
-                      <span className="text-ink-faint">
-                        {' '}
-                        · préparation <Num>{Math.round(c.readiness * 100)}%</Num> · <Num>{c.coverage.withData}/{c.coverage.total}</Num> renseignés
-                      </span>
-                    )}
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </Panel>
+      <section aria-labelledby="combos-title">
+        <h2 id="combos-title" className="text-[20px] font-semibold">
+          Combinaisons possibles
+        </h2>
+        <p className="mt-1 text-[14px] text-ink-muted">Classées de la mieux préparée à la moins préparée.</p>
+        <div role="radiogroup" aria-labelledby="combos-title" className="mt-4 grid gap-2.5 sm:grid-cols-2">
+          {combos.map((c, i) => {
+            const active = i === selected;
+            return (
+              <button
+                key={c.teamIds.join('+')}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                onClick={() => setSelected(i)}
+                className={cx(
+                  'rounded-lg border px-4 py-3 text-left transition-colors',
+                  active ? 'border-accent bg-surface ring-1 ring-accent' : 'border-line bg-surface hover:border-ink-faint active:bg-surface-2',
+                )}
+              >
+                <span className={cx('block', active && 'font-semibold')}>{c.assignments.map((a) => shortTeam(a.team.name)).join(' + ')}</span>
+                <span className="mt-0.5 block text-[13px]">
+                  {c.feasible ? (
+                    <span className="text-ink-muted">
+                      {c.readiness !== null ? (
+                        <>
+                          Prête à <Num>{Math.round(c.readiness * 100)} %</Num>
+                        </>
+                      ) : (
+                        'Préparation inconnue'
+                      )}{' '}
+                      · <Num>{c.coverage.withData}</Num> persos sur <Num>{c.coverage.total}</Num> avec des données
+                    </span>
+                  ) : (
+                    <span className="text-fail">Impossible : un perso ou un cône est en double</span>
+                  )}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
-        {plan && (
-          <div className="space-y-5">
+      {plan && (
+        <>
+          <section aria-labelledby="teams-title" className="space-y-5">
+            <h2 id="teams-title" className="text-[20px] font-semibold">
+              Les 3 équipes
+            </h2>
             {!plan.feasible && (
-              <div role="alert" className="rounded-sm border border-garbage/50 bg-garbage/10 px-3 py-2 text-garbage-ink">
+              <div role="alert" className="rounded-md border border-fail/40 px-4 py-3 text-fail">
                 {plan.issues.map((i) => (
                   <p key={i}>{i}</p>
                 ))}
               </div>
             )}
-            <div className="space-y-3">
+            <div className="grid gap-5 lg:grid-cols-3">
               {plan.assignments.map((a) => (
-                <Panel key={a.team.id} title={a.team.name} bodyClassName="p-3">
-                  <ul className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                <section key={a.team.id} aria-labelledby={`team-${a.team.id}`} className="rounded-lg border border-line bg-surface p-5">
+                  <h3 id={`team-${a.team.id}`} className="font-semibold">
+                    {a.team.name}
+                  </h3>
+                  <ul className="mt-4 space-y-3.5">
                     {a.members.map((id) => {
                       const alloc = plan.cones.find((c) => c.profileId === id);
                       const completion = reports.get(id)?.completion.overall ?? null;
                       return (
-                        <li key={id} className="min-w-0">
-                          <TiltCard max={5}>
-                            <a href={href({ name: 'char', profileId: id })} className="tilt-lift block overflow-hidden rounded-md border border-line bg-surface-2">
-                              <CharArt profileId={id} width={376} height={512} layered className="aspect-[4/3]" />
-                              <span className="tilt-layer-plate block space-y-1 px-2 pt-1.5 pb-2">
-                                <span className="block truncate font-display text-[15px] font-semibold">
+                        <li key={id}>
+                          <a href={href({ name: 'char', profileId: id })} className="group flex items-start gap-3 rounded-md">
+                            <CharIcon profileId={id} size={44} />
+                            <span className="min-w-0 flex-1">
+                              <span className="flex items-baseline justify-between gap-2">
+                                <span className="truncate font-medium group-hover:underline group-hover:underline-offset-2">
                                   {nameOf(id)}
-                                  {a.sustain === id && <span className="font-sans text-[12px] font-normal text-ink-faint"> · sustain</span>}
+                                  {a.sustain === id && <span className="font-normal text-ink-faint"> · survie</span>}
                                 </span>
-                                <span className="flex items-center gap-1.5 text-[12px] text-ink-faint">
-                                  {alloc?.coneId && <GameImg src={coneIconUrl(alloc.coneId)} width={20} height={20} className="shrink-0" />}
-                                  <span className="truncate">{alloc?.coneId ? getLightCone(alloc.coneId)?.name : 'Cône : non fourni'}</span>
-                                </span>
-                                {alloc?.downgradedFrom && <span className="block text-[12px] text-transition">1er choix de cône pris ailleurs</span>}
-                                <span className="flex items-center gap-2">
-                                  <Rail className="flex-1" progress={completion ?? 0} tone={completion === null ? 'neutral' : completion >= 0.85 ? 'ok' : 'warn'} label={`Complétion de ${nameOf(id)}`} />
-                                  <Num className="w-12 text-right text-[12px] text-ink-muted">{completion === null ? 'n.r.' : `${Math.round(completion * 100)}%`}</Num>
-                                </span>
+                                <Num className="shrink-0 text-[13px] text-ink-muted">{completion === null ? 'pas de données' : `${Math.round(completion * 100)} %`}</Num>
                               </span>
-                            </a>
-                          </TiltCard>
+                              <Rail className="mt-1.5" progress={completion ?? 0} tone={completion === null ? 'neutral' : completion >= 0.85 ? 'ok' : 'warn'} label={`Avancement de ${nameOf(id)}`} />
+                              <span className="mt-1.5 flex items-center gap-1.5 text-[13px] text-ink-faint">
+                                {alloc?.coneId && <GameImg src={coneIconUrl(alloc.coneId)} width={20} height={20} className="shrink-0" />}
+                                <span className="truncate">{alloc?.coneId ? getLightCone(alloc.coneId)?.name : 'Cône conseillé inconnu'}</span>
+                              </span>
+                              {alloc?.downgradedFrom && <span className="block text-[13px] text-warn">Son meilleur cône est déjà pris par une autre équipe.</span>}
+                            </span>
+                          </a>
                         </li>
                       );
                     })}
                   </ul>
-                  {a.team.notes.length > 0 && <p className="mt-2 text-[12px] text-ink-faint">{a.team.notes.join(' ')}</p>}
-                </Panel>
+                  {a.team.notes.length > 0 && <p className="mt-4 border-t border-line pt-3 text-[13px] text-ink-muted">{a.team.notes.join(' ')}</p>}
+                </section>
               ))}
-              <p className="text-[12px] text-ink-faint">n.r. = perso non renseigné (aucune donnée importée ni saisie).</p>
             </div>
+          </section>
 
-            <Panel title="Où farmer en priorité">
-              <p className="mb-3 text-[12px] text-ink-faint">
-                Classement par set selon le déficit cumulé des pièces des persos {plan.feasible ? 'de cette combinaison' : 'des 5 équipes'} (pièce absente, hors set ou mauvaise main stat = déficit 1). Les sources
-                open-source utilisées ne fournissent pas la paire de sets de chaque Caverne : vérifie en jeu quel second set partage le domaine.
-                {farm.excluded > 0 && ` ${farm.excluded} membre(s) sans données exclu(s) du calcul.`}
+          <section aria-labelledby="farm-title">
+            <h2 id="farm-title" className="text-[20px] font-semibold">
+              Quoi farmer en premier
+            </h2>
+            <p className="mt-1 max-w-2xl text-[14px] text-ink-muted">
+              Les sets classés selon le nombre de pièces qui manquent ou sont à remplacer chez les persos {plan.feasible ? 'de ces 3 équipes' : 'de toutes les équipes'}.
+              {farm.excluded > 0 && ` ${farm.excluded} perso${farm.excluded > 1 ? 's' : ''} sans données ne ${farm.excluded > 1 ? 'sont' : 'est'} pas compté${farm.excluded > 1 ? 's' : ''}.`}
+            </p>
+            <Explain summary="Comment le classement est fait" className="mt-2">
+              <p>Chaque pièce absente, hors des sets conseillés ou avec la mauvaise stat principale compte pour 1 ; une pièce faible compte pour une fraction.</p>
+              <p>
+                Les données libres utilisées ne disent pas quel second set partage chaque donjon (Caverne) : vérifie-le en jeu avant de dépenser ton énergie.
               </p>
-              {farm.targets.length === 0 ? (
-                <p className="text-ink-muted">Aucun besoin détecté : renseigne les reliques des membres (import vitrine ou saisie) pour obtenir un classement.</p>
-              ) : (
-                <ol className="space-y-2.5">
-                  {farm.targets.map((f, i) => (
-                    <li key={f.setId} className="flex gap-3">
-                      <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-sm bg-bg">
-                        <GameImg src={setIconUrl(f.setId)} width={40} height={40} />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                      <div className="flex items-baseline justify-between gap-3">
-                        <span>
-                          <Num className="text-ink-faint">{i + 1}.</Num> {setName(f.setId)} <span className="text-[12px] text-ink-faint">{f.kind === 'cavern' ? 'Caverne' : 'Planaire'}</span>
+            </Explain>
+            {farm.targets.length === 0 ? (
+              <p className="mt-4 text-ink-muted">
+                Rien à classer pour l’instant : il faut connaître les reliques des membres.{' '}
+                <a href={href({ name: 'data' })} className="underline underline-offset-2 hover:text-ink">
+                  Importer ma vitrine
+                </a>
+              </p>
+            ) : (
+              <ol className="mt-5 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+                {farm.targets.map((f, i) => (
+                  <li key={f.setId} className="flex gap-4 px-4 py-3.5 sm:px-5">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-surface-2">
+                      <GameImg src={setIconUrl(f.setId)} width={40} height={40} />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+                        <span className={cx(i === 0 && 'font-semibold')}>
+                          <Num className="text-ink-faint">{i + 1}.</Num> {setName(f.setId)} <span className="text-[13px] font-normal text-ink-faint">{f.kind === 'cavern' ? 'Caverne' : 'Planaire'}</span>
                         </span>
-                        <Num className="text-ink-muted">{f.demand.toFixed(2)}</Num>
+                        <span className="text-[13px] text-ink-muted">
+                          <Num>{f.demand.toFixed(1)}</Num> pièce{f.demand >= 2 ? 's' : ''} à trouver
+                        </span>
                       </div>
-                      <Rail className="mt-1" progress={f.demand / maxDemand} tone={i === 0 ? 'accent' : 'neutral'} label={`Demande ${setName(f.setId)}`} />
-                      <p className="mt-1 text-[12px] text-ink-faint">{f.needs.map((n) => `${nameOf(n.profileId)} (${n.slots.map((s) => SLOT_LABEL_FR[s]).join(', ')})`).join(' · ')}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ol>
-              )}
-            </Panel>
-          </div>
-        )}
-      </div>
+                      {/* Seul usage de l'accent dans cet écran : la première cible de farm. */}
+                      <Rail className="mt-1.5" progress={f.demand / maxDemand} tone={i === 0 ? 'accent' : 'neutral'} label={`Besoin en ${setName(f.setId)}`} />
+                      <p className="mt-1.5 text-[13px] text-ink-faint">
+                        Pour : {f.needs.map((n) => `${nameOf(n.profileId)} (${n.slots.map((s) => SLOT_LABEL_FR[s]).join(', ')})`).join(' · ')}
+                      </p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            )}
+          </section>
+        </>
+      )}
     </div>
   );
 }

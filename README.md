@@ -6,9 +6,9 @@ Règle de conception : aucune recommandation n'est inventée. Chaque set, cône,
 
 | Couche | Fichier | Badge | Priorité |
 |---|---|---|---|
-| 3. Critères perso | `localStorage` (éditeur « Éditer les critères de build ») | `CUSTOM` | 1 |
-| 2. Builds vérifiés 4.7 | `src/data/verified-builds.ts` (18 builds transcrits de la spec) | `VÉRIFIÉ 4.7` | 2 |
-| 1. Données communautaires | `src/data/generated/` (StarRailRes + StarRailScore, option Fribbels) | `POIDS COMMUNAUTÉ` | 3 |
+| 3. Critères perso | `localStorage` (fiche perso, « Modifier les critères ») | « Critères personnalisés » | 1 |
+| 2. Builds vérifiés 4.7 | `src/data/verified-builds.ts` (18 builds transcrits de la spec) | « Build vérifié 4.7 » | 2 |
+| 1. Données communautaires | `src/data/generated/` (StarRailRes + StarRailScore, option Fribbels) | « Estimation communautaire » | 3 |
 
 Un personnage sans build vérifié n'obtient que des poids StarRailScore : pas de set ni de cône recommandé, et le scan multi-box le marque « set non vérifié ».
 
@@ -29,7 +29,7 @@ npm run dev        # http://127.0.0.1:5173 (proxy Mihomo actif)
 | `npm run typecheck` / `npm run lint` | TypeScript strict / ESLint (règles de sécurité incluses) |
 | `npm run build` puis `npm run preview` | Build statique + serveur de prévisualisation (proxy actif aussi) |
 
-Les données générées sont versionnées : l'application fonctionne hors-ligne sans lancer la synchro. Le bouton « Charger la démo » (Import, export & réglages) ajoute Castorice et La Grande Herta avec des reliques d'exemple, sans écraser de personnage existant.
+Les données générées sont versionnées : l'application fonctionne hors-ligne sans lancer la synchro. Le bouton « Ajouter la démo » (Import et réglages) ou « Essayer avec la démo » (accueil vide) ajoute Castorice et La Grande Herta avec des reliques d'exemple, sans écraser de personnage existant.
 
 ## Arborescence
 
@@ -53,17 +53,28 @@ src/
     buildResolver.ts       fusion CUSTOM > vérifié > Fribbels > StarRailScore
   import/                ImportAdapter + Mihomo, export natif, scoring Fribbels, fusion
   store/                 État du compte, schémas Zod, persistance localStorage, démo
-  ui/                    Vues (Box, Fiche perso, Testeur de drop, Équipes & Farm, Données),
-                         components/ (Logo, StarMap 3D, CommandPalette, primitives), toasts, préférences d'UI
+  ui/                    Vues (Mes personnages, Fiche perso, Tester une relique, Équipes, Import et réglages),
+                         components/ (Logo, CommandPalette, ThemeChoice, primitives), nav.ts, toasts, préférences d'UI
 ```
 
 ## Interface
 
 Choix visuels et règles de design : voir [`DESIGN.md`](DESIGN.md).
 
+Quatre pages, chacune répond à une question :
+
+| Page | Question | Contenu |
+|---|---|---|
+| Mes personnages (`#/box`) | Par qui commencer ? | « À faire ensuite » (l'action la plus urgente de chaque perso), puis toute la box en cartes ou en liste, recherche par nom, filtres par statut, « Plus de filtres et tri » |
+| Fiche perso (`#/char/:id`) | Ce perso est-il prêt ? | état et avancement, puis onglets À faire, Stats à atteindre, Reliques, Build conseillé, Stats et traces |
+| Tester une relique (`#/drop`) | Je garde cette pièce ? | 1. Pour qui ? 2. La pièce ; verdict « À garder » ou « À recycler » et les autres persos qui en voudraient |
+| Équipes (`#/plan`) | Quoi farmer ? | combinaison d'équipes, les 3 équipes, sets à farmer dans l'ordre |
+| Import et réglages (`#/data`) | Où sont mes données ? | import de la vitrine, sauvegarde, thème, seuils de qualité, provenance des données |
+
+- **Thème clair et sombre** : suit le système par défaut, réglable (Système / Clair / Sombre) dans le menu et dans Import et réglages, mémorisé.
+- **Libellés en clair** : statuts (Pas encore importé, À corriger, À améliorer, Prêt), qualité des pièces (À recycler, Provisoire, Bonne, Excellente) et priorités (Urgent à Plus tard). Le score chiffré reste disponible dans « Voir le calcul ».
 - **Images** : art des personnages et des cônes, icônes de pièces de reliques, de Voie, d'élément et de stat, issues de StarRailRes (jsDelivr, ou local après `sync-data:icons`). Chaque image a une taille fixée et un repli (initiales ou abréviation) si elle ne charge pas.
-- **Carte stellaire 3D** (Ma Box) : chaque perso est une étoile sur l'anneau de sa Voie, colorée par statut, plus lumineuse quand le build est complet. Survol : nom et statut ; clic : fiche. Rotation lente avec bouton pause (mémorisé), désactivée si le système demande moins d'animations. three.js est chargé à part (~141 Ko gzip) uniquement sur cette vue ; sans WebGL, un message remplace la carte et la grille garde toutes les informations.
-- **Cartes en relief** : les cartes perso s'inclinent légèrement sous la souris (CSS 3D, aucune librairie). Désactivé au tactile et en mouvement réduit.
+- La carte stellaire 3D et l'inclinaison des cartes de la v2 ont été retirées ; three.js n'est plus une dépendance.
 
 ### Raccourcis et confort
 
@@ -72,10 +83,10 @@ Choix visuels et règles de design : voir [`DESIGN.md`](DESIGN.md).
 | Aller à un perso ou à une vue | `Ctrl K` / `⌘ K` ou `/`, puis ↑ ↓ et Entrée (recherche sans accents) |
 | Perso précédent / suivant | ← / → sur une fiche (ordre alphabétique) |
 | Annuler une action | bouton « Annuler » du message en bas d'écran (relique enregistrée ou vidée, critères CUSTOM, import, effacement) |
-| Retrouver un perso | « Consultés récemment » dans la barre latérale |
-| Testeur de drop | « Pièce suivante » garde l'emplacement et le set ; les sets récents sont proposés en un clic |
+| Retrouver un perso | les persos consultés récemment apparaissent en tête de la recherche |
+| Tester une relique | « Pièce suivante » garde l'emplacement et le set ; les sets récents sont proposés en un clic |
 
-Tri, filtres et mode d'affichage de la box, perso cible du testeur et état de la rotation sont mémorisés dans `localStorage` (`hsr-tc:ui:v1`, validé par Zod, réinitialisé proprement s'il est corrompu).
+Tri, filtres et mode d'affichage de la box, perso cible du testeur et thème sont mémorisés dans `localStorage` (`hsr-tc:ui:v1`, validé par Zod, réinitialisé proprement s'il est corrompu).
 
 ## Pipeline de données (`sync-data`)
 
@@ -92,10 +103,10 @@ Pour une relique et un profil de build :
 - **Poids effectif** : poids du build ; une stat plate vaut 40 % du poids de son équivalent en % ; une stat visée par une règle négative vaut 0 et génère un malus explicite.
 - **Rolls pondérés** = Σ(roll-équivalent × poids effectif) − malus.
 - **Maximum théorique** du slot = 6 × meilleur poids + les 3 poids suivants, dans le pool de sous-stats possible (la main stat en est exclue). Une pièce à 3 lignes en +0 est plafonnée à 8/9 de ce maximum.
-- **Perfection** = rolls pondérés ÷ maximum. Verdict par défaut : < 40 % garbage, 40–65 % transition, 65–85 % solide, ≥ 85 % god roll (seuils réglables ; 65 % vient de la spec, 40 et 85 sont des valeurs par défaut).
-- Mauvaise main stat sur Corps, Pieds, Sphère ou Corde : garbage immédiat.
+- **Perfection** = rolls pondérés ÷ maximum. Verdict par défaut : < 40 % « À recycler », 40 à 65 % « Provisoire », 65 à 85 % « Bonne », ≥ 85 % « Excellente » (seuils réglables ; 65 % vient de la spec, 40 et 85 sont des valeurs par défaut).
+- Mauvaise stat principale sur Corps, Pieds, Sphère ou Corde : « À recycler » immédiat.
 - Pièce non montée : projection attendue (rolls moyens répartis uniformément) et meilleur cas (tous les rolls hauts sur la meilleure ligne).
-- **Cross-box** : la pièce est évaluée pour les 51 profils (set + main stat + rolls pondérés). Au-delà de 65 % pour un autre profil, le verdict « À jeter » est bloqué : « Mauvais pour A, mais À GARDER pour : B ».
+- **Cross-box** : la pièce est évaluée pour les 51 profils (set + main stat + rolls pondérés). Au-delà de 65 % pour un autre profil, le testeur affiche « À garder » et liste ces persos sous « Autres persos qui en voudraient ».
 
 ## Sécurité
 
@@ -113,4 +124,5 @@ Pour une relique et un profil de build :
 - L'adaptateur Mihomo a été écrit d'après le schéma documenté de `sr_info_parsed` et testé sur une fixture construite, pas sur une réponse réelle : à valider au premier import.
 - Les sources ouvertes n'indiquent pas quels sets partagent une même Caverne : le planificateur de farm classe donc des sets, pas des domaines.
 - Les images viennent de jsDelivr ; si le CDN est bloqué, l'interface affiche les initiales. `npm run sync-data:icons` permet de les servir en local. Un art de personnage pèse ~250 Ko : la grille les charge au défilement (`loading="lazy"`), seul l'art de la fiche ouverte est prioritaire.
-- Les couleurs de texte des statuts sont éclaircies par rapport à la palette d'origine (#F87171, #C084FC) pour atteindre le contraste AA ; les barres et pastilles gardent les couleurs d'origine.
+- Un nom de set genré est affiché sous ses deux formes (« Libérateur/Libératrice ») : les données ne disent pas quel Pionnier le joueur utilise.
+- Le service Mihomo n'était pas joignable depuis l'environnement de développement (réponse 502) : l'import réel de la vitrine reste à valider sur ta machine. Le message d'erreur affiché dans ce cas a été vérifié.

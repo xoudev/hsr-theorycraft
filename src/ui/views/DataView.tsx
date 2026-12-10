@@ -10,7 +10,8 @@ import { ImportError, type ImportResult } from '../../import/ImportAdapter';
 import { parseAccountExport, serializeAccount } from '../../import/nativeAdapter';
 import { useAccount, emptyAccount } from '../../store/AccountStore';
 import { MAX_IMPORT_BYTES, SettingsSchema } from '../../store/schemas';
-import { Button, Label, Num, Panel } from '../components/primitives';
+import { Button, Explain, Label, Num, Panel } from '../components/primitives';
+import { ThemeChoice } from '../components/ThemeChoice';
 import { useToast } from '../toast';
 
 const mihomo = createMihomoAdapter((id) => relicPieces[id]?.slot);
@@ -21,7 +22,7 @@ function safeJsonParse(text: string): unknown {
   try {
     return JSON.parse(text) as unknown;
   } catch {
-    throw new ImportError('JSON invalide.');
+    throw new ImportError('Le texte collé n’est pas lisible (JSON invalide).');
   }
 }
 
@@ -60,14 +61,14 @@ export function DataView() {
     const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
     try {
       const res = await fetch(`/api/mihomo/sr_info_parsed/${uid}?lang=fr`, { signal: controller.signal, headers: { Accept: 'application/json' } });
-      if (!res.ok) throw new ImportError(res.status === 404 ? 'Proxy local absent (build statique) ou UID introuvable. Utilise le collage JSON.' : `L'API a répondu ${res.status}.`);
+      if (!res.ok) throw new ImportError(res.status === 404 ? 'Synchronisation indisponible ici (version statique du site) ou UID introuvable. Utilise la solution de secours juste en dessous.' : `Le service de vitrine a répondu par une erreur (${res.status}). Réessaie plus tard.`);
       const text = await res.text();
       applyMihomo(safeJsonParse(text));
     } catch (err) {
       console.error('[import] synchro UID', err);
       setMessage({
         tone: 'err',
-        text: err instanceof ImportError ? err.message : err instanceof DOMException && err.name === 'AbortError' ? 'Délai dépassé : réessaie ou colle le JSON.' : 'Synchronisation impossible. Utilise le collage JSON en secours.',
+        text: err instanceof ImportError ? err.message : err instanceof DOMException && err.name === 'AbortError' ? 'Le service met trop de temps à répondre : réessaie, ou utilise la solution de secours.' : 'Synchronisation impossible pour le moment. Utilise la solution de secours juste en dessous.',
       });
     } finally {
       clearTimeout(timer);
@@ -115,152 +116,179 @@ export function DataView() {
   const setThreshold = (k: keyof typeof t, v: number) => {
     const next = { ...state.settings, verdictThresholds: { ...t, [k]: v } };
     if (SettingsSchema.safeParse(next).success) dispatch({ type: 'setSettings', settings: next });
-    else setMessage({ tone: 'err', text: 'Seuils incohérents : Transition ≤ Solide ≤ God Roll.' });
+    else setMessage({ tone: 'err', text: 'Les seuils doivent aller en croissant : Provisoire, puis Bonne, puis Excellente.' });
   };
 
   return (
-    <div className="space-y-5">
+    <div className="max-w-3xl space-y-10">
       <header>
-        <h1 className="text-[30px] leading-tight font-bold">Import, export & réglages</h1>
+        <h1 className="display text-[44px] sm:text-[52px]">Import et réglages</h1>
+        <p className="mt-3 text-[16px] text-ink-muted">Tes données restent sur cet appareil, dans ce navigateur. Pense à faire une sauvegarde avant de changer d’appareil.</p>
       </header>
 
       {message && (
-        <div role={message.tone === 'err' ? 'alert' : 'status'} className={`rounded-sm border px-3 py-2 ${message.tone === 'err' ? 'border-garbage/50 bg-garbage/10 text-garbage-ink' : 'border-valid/50 bg-valid/10 text-valid'}`}>
+        <div role={message.tone === 'err' ? 'alert' : 'status'} className={`rounded-md border px-4 py-3 ${message.tone === 'err' ? 'border-fail/40 text-fail' : 'border-ok/40 text-ok'}`}>
           {message.text}
         </div>
       )}
 
-      <div className="grid gap-5 xl:grid-cols-2">
-        <Panel title="Synchroniser la vitrine en jeu">
-          <p className="mb-3 text-[13px] text-ink-muted">
-            Récupère les 8 personnages exposés via l'API publique Mihomo (proxy local en dev/preview). Fusion en cache : seuls ces personnages sont mis à jour.
-          </p>
-          <div className="flex flex-wrap items-end gap-2">
-            <div>
-              <Label htmlFor="uid">UID</Label>
-              <input id="uid" inputMode="numeric" className="field num w-40" value={uid} onChange={(e) => setUid(e.target.value.replace(/\D/g, '').slice(0, 10))} />
-            </div>
-            <Button variant="primary" onClick={() => void syncUid()} disabled={busy}>
-              {busy ? 'Synchronisation…' : 'Synchroniser'}
-            </Button>
+      <Panel title="Importer ma vitrine" description="Récupère les 8 personnages que tu exposes sur ton profil en jeu. Seuls ces 8 sont mis à jour, les autres ne bougent pas.">
+        <div className="flex flex-wrap items-end gap-3">
+          <div>
+            <Label htmlFor="uid" hint="(9 ou 10 chiffres)">
+              Ton UID
+            </Label>
+            <input id="uid" inputMode="numeric" autoComplete="off" className="field num w-44" value={uid} onChange={(e) => setUid(e.target.value.replace(/\D/g, '').slice(0, 10))} />
           </div>
-          {state.lastSync && (
-            <p className="mt-2 text-[12px] text-ink-faint">
-              Dernière synchro <Num>{state.lastSync.at.slice(0, 16).replace('T', ' ')}</Num> · {state.lastSync.profileIds.length} perso(s)
-            </p>
-          )}
-          {lastResult && (lastResult.skipped.length > 0 || lastResult.warnings.length > 0) && (
-            <ul className="mt-2 space-y-0.5 text-[12px] text-transition">
-              {lastResult.skipped.map((s) => (
-                <li key={`s-${s.id}-${s.reason}`}>
-                  Ignoré {s.id} : {s.reason}
-                </li>
-              ))}
-              {lastResult.warnings.slice(0, 8).map((w) => (
-                <li key={w}>{w}</li>
-              ))}
-            </ul>
-          )}
-
-          <div className="mt-5 border-t border-line pt-4">
-            <Label htmlFor="paste">Secours : colle la réponse JSON de sr_info_parsed</Label>
-            <textarea
-              id="paste"
-              rows={4}
-              className="field num w-full text-[12px]"
-              placeholder='{"player": {...}, "characters": [...]}'
-              value={pasted}
-              onChange={(e) => setPasted(e.target.value.slice(0, MAX_IMPORT_BYTES))}
-            />
-            <Button className="mt-2" onClick={importPasted} disabled={pasted.trim().length === 0}>
-              Importer le JSON collé
-            </Button>
-          </div>
-        </Panel>
-
-        <Panel title="Compte (localStorage)">
-          <p className="mb-3 text-[13px] text-ink-muted">
-            <Num>{Object.keys(state.characters).length}</Num> personnage(s) renseigné(s), <Num>{Object.keys(state.customBuilds).length}</Num> build(s) CUSTOM.
+          <Button variant="primary" onClick={() => void syncUid()} disabled={busy} aria-busy={busy}>
+            {busy ? 'Import en cours…' : 'Importer'}
+          </Button>
+        </div>
+        {state.lastSync && (
+          <p className="mt-3 text-[14px] text-ink-muted">
+            Dernier import le <Num>{new Date(state.lastSync.at).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}</Num> ({state.lastSync.profileIds.length} perso
+            {state.lastSync.profileIds.length > 1 ? 's' : ''}).
           </p>
-          <div className="flex flex-wrap gap-2">
-            <Button onClick={exportAccount}>Exporter en JSON</Button>
-            <Button onClick={() => fileRef.current?.click()}>Importer un export</Button>
-            <input ref={fileRef} type="file" accept="application/json,.json" className="hidden" onChange={(e) => e.target.files?.[0] && void importAccount(e.target.files[0])} />
-            <Button
-              onClick={() => {
-                dispatch({ type: 'loadDemo' });
-                toast({ message: 'Démo chargée (Castorice et La Grande Herta), sans écraser tes persos existants.', tone: 'success' });
-              }}
-            >
-              Charger la démo (2 persos)
-            </Button>
-            <Button
-              variant="danger"
-              onClick={() => {
-                if (!window.confirm('Effacer toutes les données locales (personnages + builds CUSTOM) ? Exporte d\'abord si besoin.')) return;
-                const before = state;
-                dispatch({ type: 'replace', state: emptyAccount() });
-                toast({ message: 'Données locales effacées.', undo: undoTo(before) });
-              }}
-            >
-              Tout effacer
-            </Button>
-          </div>
-        </Panel>
-
-        <Panel title="Seuils de verdict">
-          <p className="mb-3 text-[13px] text-ink-muted">
-            65 % (Solide) vient de la spec et sert aussi au scan cross-box. 40 % et 85 % sont des valeurs par défaut ajustables.
-          </p>
-          <div className="grid grid-cols-3 gap-3">
-            {(
-              [
-                ['transition', 'Transition ≥'],
-                ['solid', 'Solide ≥'],
-                ['godRoll', 'God Roll ≥'],
-              ] as const
-            ).map(([k, l]) => (
-              <div key={k}>
-                <Label htmlFor={`th-${k}`}>{l} (%)</Label>
-                <input
-                  key={`${k}-${t[k]}`}
-                  id={`th-${k}`}
-                  type="number"
-                  min={0}
-                  max={100}
-                  className="field num w-full"
-                  defaultValue={t[k]}
-                  onBlur={(e) => setThreshold(k, Number(e.target.value))}
-                />
-              </div>
+        )}
+        {lastResult && (lastResult.skipped.length > 0 || lastResult.warnings.length > 0) && (
+          <ul className="mt-3 space-y-0.5 text-[14px] text-warn">
+            {lastResult.skipped.map((s) => (
+              <li key={`s-${s.id}-${s.reason}`}>
+                Ignoré {s.id} : {s.reason}
+              </li>
             ))}
-          </div>
-          <label className="mt-4 flex items-start gap-2 text-[13px]">
-            <input
-              type="checkbox"
-              className="mt-1"
-              checked={state.settings.crossBoxIncludeUnknownSets}
-              onChange={(e) => dispatch({ type: 'setSettings', settings: { ...state.settings, crossBoxIncludeUnknownSets: e.target.checked } })}
-            />
-            <span>
-              Inclure dans le scan cross-box les personnages sans sets définis (prudent : évite de recycler une pièce potentiellement utile ; ils sont marqués « set non vérifié »).
-            </span>
-          </label>
-        </Panel>
+            {lastResult.warnings.slice(0, 8).map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </ul>
+        )}
 
-        <Panel title="Provenance des données de jeu">
-          <p className="text-[13px] text-ink-muted">
-            Générées le <Num>{meta.generatedAt.slice(0, 16).replace('T', ' ')}</Num> par <code className="num">npm run sync-data</code>. Icônes : {meta.iconsLocal ? 'locales' : 'jsDelivr (StarRailRes)'}.
+        <Explain summary="Ça ne marche pas ? Solution de secours" className="mt-5">
+          <p>
+            Ouvre l’adresse <code className="num break-all text-ink">api.mihomo.me/sr_info_parsed/{uid || 'TON_UID'}?lang=fr</code> dans un autre onglet, copie tout le texte affiché et
+            colle-le ci-dessous.
           </p>
-          <ul className="mt-2 space-y-1 text-[11px]">
+          <Label htmlFor="paste">Texte copié</Label>
+          <textarea
+            id="paste"
+            rows={4}
+            className="field num w-full text-[13px]"
+            placeholder='{"player": {...}, "characters": [...]}'
+            value={pasted}
+            onChange={(e) => setPasted(e.target.value.slice(0, MAX_IMPORT_BYTES))}
+          />
+          <Button className="mt-2" onClick={importPasted} disabled={pasted.trim().length === 0}>
+            Importer ce texte
+          </Button>
+        </Explain>
+      </Panel>
+
+      <Panel
+        title="Sauvegarde"
+        description={
+          <>
+            <Num>{Object.keys(state.characters).length}</Num> personnage{Object.keys(state.characters).length > 1 ? 's' : ''} avec des données,{' '}
+            <Num>{Object.keys(state.customBuilds).length}</Num> avec des critères modifiés.
+          </>
+        }
+      >
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={exportAccount}>Télécharger une sauvegarde</Button>
+          <Button onClick={() => fileRef.current?.click()}>Restaurer une sauvegarde</Button>
+          <input
+            ref={fileRef}
+            type="file"
+            accept="application/json,.json"
+            className="hidden"
+            aria-label="Fichier de sauvegarde"
+            onChange={(e) => e.target.files?.[0] && void importAccount(e.target.files[0])}
+          />
+          <Button
+            onClick={() => {
+              dispatch({ type: 'loadDemo' });
+              toast({ message: 'Démo ajoutée (Castorice et La Grande Herta), sans toucher à tes persos.', tone: 'success' });
+            }}
+          >
+            Ajouter la démo
+          </Button>
+        </div>
+        <div className="mt-6 border-t border-line pt-5">
+          <p className="mb-2 text-[14px] text-ink-muted">Efface tous les personnages et critères enregistrés sur cet appareil. Tu pourras annuler juste après.</p>
+          <Button
+            variant="danger"
+            onClick={() => {
+              if (!window.confirm('Effacer toutes les données de cet appareil (personnages et critères) ? Télécharge une sauvegarde avant si besoin.')) return;
+              const before = state;
+              dispatch({ type: 'replace', state: emptyAccount() });
+              toast({ message: 'Données effacées.', undo: undoTo(before) });
+            }}
+          >
+            Tout effacer
+          </Button>
+        </div>
+      </Panel>
+
+      <Panel title="Apparence" description="« Système » suit le réglage clair ou sombre de ton appareil.">
+        <ThemeChoice name="theme-settings" />
+      </Panel>
+
+      <Panel title="Seuils de qualité" description="À partir de quelle qualité une relique est jugée Provisoire, Bonne ou Excellente.">
+        <div className="grid gap-4 sm:grid-cols-3">
+          {(
+            [
+              ['transition', 'Provisoire dès'],
+              ['solid', 'Bonne dès'],
+              ['godRoll', 'Excellente dès'],
+            ] as const
+          ).map(([k, l]) => (
+            <div key={k}>
+              <Label htmlFor={`th-${k}`}>{l} (%)</Label>
+              <input
+                key={`${k}-${t[k]}`}
+                id={`th-${k}`}
+                type="number"
+                min={0}
+                max={100}
+                className="field num w-full"
+                defaultValue={t[k]}
+                onBlur={(e) => setThreshold(k, Number(e.target.value))}
+              />
+            </div>
+          ))}
+        </div>
+        <p className="mt-3 text-[14px] text-ink-muted">
+          Le seuil « Bonne » (65 % par défaut, valeur de la spec vérifiée) sert aussi à décider si une relique est utile à un autre perso. Les deux autres sont des valeurs par
+          défaut, libres de modifier.
+        </p>
+        <label className="mt-5 flex items-start gap-3 text-[14px]">
+          <input
+            type="checkbox"
+            className="mt-1 h-4 w-4 accent-[var(--accent)]"
+            checked={state.settings.crossBoxIncludeUnknownSets}
+            onChange={(e) => dispatch({ type: 'setSettings', settings: { ...state.settings, crossBoxIncludeUnknownSets: e.target.checked } })}
+          />
+          <span>
+            Quand je teste une relique, compter aussi les persos dont on ne connaît pas les sets conseillés.
+            <span className="block text-ink-muted">Plus prudent : évite de recycler une pièce qui pourrait leur servir. Ils sont signalés comme « set non vérifié ».</span>
+          </span>
+        </label>
+      </Panel>
+
+      <Panel title="Provenance des données" description="D’où viennent les stats, sets, cônes et images affichés.">
+        <p className="text-[14px] text-ink-muted">
+          Données du jeu générées le <Num>{new Date(meta.generatedAt).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}</Num> depuis StarRailRes (stats, sets, images) et
+          StarRailScore (importance des sous-stats). Images servies {meta.iconsLocal ? 'depuis ce site' : 'par jsDelivr'}.
+        </p>
+        <Explain summary="Voir les fichiers sources et leurs empreintes" className="mt-3">
+          <ul className="space-y-1">
             {meta.sources.map((s) => (
-              <li key={s.url} className="num break-all text-ink-faint">
+              <li key={s.url} className="num break-all text-[12px]">
                 {s.url.replace('https://raw.githubusercontent.com/', '')} · sha256 {s.sha256.slice(0, 12)}…
               </li>
             ))}
           </ul>
-        </Panel>
-      </div>
+        </Explain>
+      </Panel>
     </div>
   );
 }

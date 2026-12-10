@@ -2,7 +2,7 @@
  * Gap Analysis : paliers (deltas exacts), traces, pièces faibles, sets incomplets
  * -> To-Do priorisée : alertes bloquantes > traces P1 > pièces faibles > paliers > farm.
  */
-import { CHAR_STAT_META, RELIC_SLOTS, SLOT_LABEL_FR, type RelicSlot } from '../domain/stats';
+import { CHAR_STAT_META, RELIC_SLOTS, SLOT_LABEL_FR, STAT_SHORT_FR, type RelicSlot } from '../domain/stats';
 import type { CharacterState, Relic, SetOption, Threshold, TracePriority, TraceKey } from '../domain/types';
 import type { RollTable } from '../data/gameData';
 import type { ResolvedBuild } from './buildResolver';
@@ -151,7 +151,7 @@ export function analyzeCharacter(
       thresholds,
       relicScores,
       setCheck: null,
-      todo: [{ priority: 1, kind: 'alert', message: 'Aucune donnée : importe la vitrine (UID) ou saisis le personnage.' }],
+      todo: [{ priority: 1, kind: 'alert', message: 'Pas encore de données : importe ta vitrine ou saisis ses reliques.' }],
       completion: { overall: null, thresholds: null, relics: null, traces: null },
       status: 'NO_DATA',
       alerts,
@@ -170,7 +170,7 @@ export function analyzeCharacter(
       todo.push({ priority: 1, kind: 'alert', message: msg, slot });
     }
     if (score.mainStatStatus === 'wrong') {
-      const msg = `${SLOT_LABEL_FR[slot]} : mauvaise main stat (${relic.main}).`;
+      const msg = `${SLOT_LABEL_FR[slot]} : stat principale à changer (${STAT_SHORT_FR[relic.main]}).`;
       alerts.push(msg);
       todo.push({ priority: 1, kind: 'alert', message: msg, slot });
     }
@@ -179,7 +179,7 @@ export function analyzeCharacter(
   // ---- Paliers bloquants ----
   for (const c of thresholds) {
     if (c.status === 'fail' && c.threshold.blocking) {
-      const msg = `Palier critique non atteint : ${formatThreshold(c)}${c.threshold.note ? ` (${c.threshold.note})` : ''}`;
+      const msg = `Stat indispensable non atteinte : ${formatThreshold(c)}${c.threshold.note ? ` (${c.threshold.note})` : ''}`;
       alerts.push(msg);
       todo.push({ priority: 1, kind: 'alert', message: msg });
     }
@@ -193,7 +193,7 @@ export function analyzeCharacter(
       todo.push({
         priority: t.rank === topRank ? 2 : 4,
         kind: 'trace',
-        message: `${traceLabel(t.trace)} : niv. ${state.traces[t.trace]} → ${t.target}${t.targetMax ? `–${t.targetMax}` : ''} (P${t.rank})`,
+        message: `${traceLabel(t.trace)} : niv. ${state.traces[t.trace]} → ${t.target}${t.targetMax ? `–${t.targetMax}` : ''} (priorité ${t.rank})`,
       });
     }
   }
@@ -206,7 +206,7 @@ export function analyzeCharacter(
     const isCavern = slot === 'HEAD' || slot === 'HAND' || slot === 'BODY' || slot === 'FOOT';
     const neededSets = activeOption ? (isCavern ? activeOption.cavern.flatMap((c) => c.anyOf) : activeOption.planar) : [];
     if (!score) {
-      todo.push({ priority: 3, kind: 'weak-relic', message: `${SLOT_LABEL_FR[slot]} : emplacement vide.`, slot, setIds: neededSets });
+      todo.push({ priority: 3, kind: 'weak-relic', message: `${SLOT_LABEL_FR[slot]} : aucune pièce saisie.`, slot, setIds: neededSets });
       neededSets.forEach((s) => weakSets.add(s));
       continue;
     }
@@ -214,7 +214,7 @@ export function analyzeCharacter(
       todo.push({
         priority: 3,
         kind: 'weak-relic',
-        message: `${SLOT_LABEL_FR[slot]} : ${score.verdict === 'GARBAGE' ? 'pièce garbage' : 'pièce de transition'} (${score.basisPerfection.toFixed(0)} %).`,
+        message: `${SLOT_LABEL_FR[slot]} : ${score.verdict === 'GARBAGE' ? 'pièce à remplacer' : 'pièce provisoire'} (qualité ${score.basisPerfection.toFixed(0)} %).`,
         slot,
         setIds: neededSets,
       });
@@ -224,19 +224,19 @@ export function analyzeCharacter(
 
   // ---- Paliers non bloquants ----
   for (const c of thresholds) {
-    if (c.status === 'fail' && !c.threshold.blocking) todo.push({ priority: 4, kind: 'threshold', message: `Palier : ${formatThreshold(c)}` });
+    if (c.status === 'fail' && !c.threshold.blocking) todo.push({ priority: 4, kind: 'threshold', message: `Stat à améliorer : ${formatThreshold(c)}` });
   }
 
   // ---- Cône ----
   if (build.lightCones.length > 0 && state.lightCone && !build.lightCones.some((l) => l.id === state.lightCone?.id)) {
-    todo.push({ priority: 4, kind: 'light-cone', message: 'Cône équipé hors de la liste recommandée.' });
+    todo.push({ priority: 4, kind: 'light-cone', message: 'Le cône équipé ne fait pas partie des cônes conseillés.' });
   }
 
   // ---- Sets ----
   const setCheck = activeOption ? checkSetOption(activeOption, state.relics) : null;
   if (setCheck && !setCheck.satisfied) {
     for (const m of setCheck.missing) {
-      todo.push({ priority: 3, kind: 'weak-relic', message: `Bonus de set manquant : ${m.count}p ${m.setIds.map(setName).join(' / ')}`, setIds: m.setIds });
+      todo.push({ priority: 3, kind: 'weak-relic', message: `Set incomplet : il manque ${m.count} pièce${m.count > 1 ? 's' : ''} ${m.setIds.map(setName).join(' / ')}`, setIds: m.setIds });
     }
   }
 

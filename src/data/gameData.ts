@@ -49,7 +49,15 @@ function load<T>(file: string, schema: { safeParse: (v: unknown) => { success: t
 
 export const characters = load('characters.json', GenCharacters, charactersJson);
 export const lightCones = load('light_cones.json', GenLightCones, lightConesJson);
-export const relicSets = load('relic_sets.json', GenRelicSets, relicSetsJson);
+/**
+ * Texte du jeu : certains noms portent les deux accords du Pionnier, « {F#Libératrice}{M#Libérateur} ».
+ * Le jeu choisit selon le Pionnier du joueur, inconnu ici : on affiche les deux formes, sans en inventer.
+ */
+export function cleanGameText(s: string): string {
+  return s.replace(/\{F#([^}]*)\}\{M#([^}]*)\}/g, (_m, f: string, m: string) => (f === m ? f : `${m}/${f}`));
+}
+const rawRelicSets = load('relic_sets.json', GenRelicSets, relicSetsJson);
+export const relicSets: typeof rawRelicSets = Object.fromEntries(Object.entries(rawRelicSets).map(([id, s]) => [id, { ...s, name: cleanGameText(s.name) }]));
 export const relicPieces = load('relic_pieces.json', GenRelicPieces, relicPiecesJson);
 export const relicAffixes = load('relic_affixes.json', GenRelicAffixes, relicAffixesJson);
 export const labels = load('labels.json', GenLabels, labelsJson);

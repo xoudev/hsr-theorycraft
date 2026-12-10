@@ -1,21 +1,14 @@
-import { useCallback, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type ReactNode } from 'react';
+/**
+ * Primitives d'interface v3 : neutres, lisibles, mêmes composants sur les deux thèmes.
+ * Les libellés sont en langage courant (« À corriger », « Bonne ») ; le vocabulaire technique
+ * (perfection, rolls pondérés) reste disponible dans les détails dépliables, jamais en premier.
+ */
+import { useId, useRef, useState, type ButtonHTMLAttributes, type CSSProperties, type KeyboardEvent, type ReactNode } from 'react';
 import type { Confidence, DataOrigin } from '../../domain/types';
 import type { Verdict } from '../../engine/relicScorer';
 import type { CharacterStatus } from '../../engine/gapAnalysis';
 import type { ElementId, PathId } from '../../data/generatedSchema';
-import {
-  BOX,
-  characterArtUrl,
-  elementColor,
-  elementIconUrl,
-  getCharacter,
-  iconUrl,
-  labels,
-  pathIconUrl,
-  profileDisplayName,
-  statIconUrl,
-} from '../../data/gameData';
-import { useReducedMotion } from '../hooks';
+import { BOX, characterArtUrl, elementColor, elementIconUrl, getCharacter, iconUrl, labels, pathIconUrl, profileDisplayName, statIconUrl } from '../../data/gameData';
 
 export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(' ');
@@ -25,69 +18,89 @@ export function Num({ children, className }: { children: ReactNode; className?: 
   return <span className={cx('num', className)}>{children}</span>;
 }
 
-// ------------------------------------------------------------ Badges de confiance / statut
-const CONF: Record<Confidence, { label: string; cls: string; title: string }> = {
-  VERIFIED: { label: 'VÉRIFIÉ 4.7', cls: 'border-valid/40 text-valid', title: 'Build présent dans verified-builds.ts (spec vérifiée Meta 4.7).' },
-  COMMUNITY: {
-    label: 'POIDS COMMUNAUTÉ',
-    cls: 'border-line-strong text-ink-muted',
-    title: 'Poids issus de StarRailScore. Sets et cônes non fournis : à confirmer ou personnaliser.',
-  },
-  CUSTOM: { label: 'CUSTOM', cls: 'border-accent/50 text-accent', title: "Critères modifiés dans l'interface (localStorage)." },
+// ------------------------------------------------------------ Provenance du build
+const CONF: Record<Confidence, { label: string; title: string }> = {
+  VERIFIED: { label: 'Build vérifié 4.7', title: 'Sets, cônes et paliers transcrits de la spec vérifiée (méta 4.7).' },
+  COMMUNITY: { label: 'Estimation communautaire', title: 'Seuls les poids de StarRailScore sont connus : sets et cônes non fournis. Tu peux les définir toi-même.' },
+  CUSTOM: { label: 'Critères personnalisés', title: 'Tu as modifié les critères de ce perso (enregistré sur cet appareil).' },
 };
-/** Badge de provenance : exigé par la spec (couche 3), c'est une vraie information, pas une décoration. */
+/** Provenance du build : une vraie information (couche de données), affichée en texte discret. */
 export function ConfidenceBadge({ confidence, className }: { confidence: Confidence; className?: string }) {
   const c = CONF[confidence];
   return (
-    <span title={c.title} className={cx('inline-flex items-center rounded-sm border bg-bg/70 px-1.5 py-0.5 text-[11px] font-medium', c.cls, className)}>
+    <span title={c.title} className={cx('inline-flex items-center gap-1.5 text-[13px] text-ink-muted', className)}>
+      <span aria-hidden className={cx('h-1.5 w-1.5 rounded-full', confidence === 'VERIFIED' ? 'bg-ok' : confidence === 'CUSTOM' ? 'bg-accent' : 'bg-ink-faint')} />
       {c.label}
     </span>
   );
 }
 
 const ORIGIN_LABEL: Record<DataOrigin, string> = {
-  'verified-4.7': 'vérifié 4.7',
+  'verified-4.7': 'build vérifié 4.7',
   starrailscore: 'StarRailScore',
   'fribbels-import': 'import Fribbels',
-  custom: 'custom',
+  custom: 'tes critères',
   none: 'non fourni',
 };
 export function OriginTag({ origin }: { origin: DataOrigin }) {
-  return <span className={cx('text-[11px]', origin === 'none' ? 'text-transition' : 'text-ink-faint')}>source : {ORIGIN_LABEL[origin]}</span>;
+  return <span className={cx('text-[12px]', origin === 'none' ? 'text-warn' : 'text-ink-faint')}>Source : {ORIGIN_LABEL[origin]}</span>;
 }
 
-export const VERDICT_META: Record<Verdict, { label: string; text: string; bg: string; border: string }> = {
-  GARBAGE: { label: 'GARBAGE', text: 'text-garbage-ink', bg: 'bg-garbage/10', border: 'border-garbage/40' },
-  TRANSITION: { label: 'TRANSITION', text: 'text-transition', bg: 'bg-transition/10', border: 'border-transition/40' },
-  SOLID: { label: 'SOLIDE', text: 'text-valid', bg: 'bg-valid/10', border: 'border-valid/40' },
-  GOD_ROLL: { label: 'GOD ROLL', text: 'text-godroll-ink', bg: 'bg-godroll/10', border: 'border-godroll/40' },
+// ------------------------------------------------------------ Verdicts et statuts (langage courant)
+export const VERDICT_META: Record<Verdict, { label: string; text: string; fill: string; help: string }> = {
+  GARBAGE: { label: 'À recycler', text: 'text-fail', fill: 'bg-fail', help: 'Trop peu de stats utiles : sers-t’en comme matériau.' },
+  TRANSITION: { label: 'Provisoire', text: 'text-warn', fill: 'bg-warn', help: 'Utilisable en attendant mieux.' },
+  SOLID: { label: 'Bonne', text: 'text-ok', fill: 'bg-ok', help: 'Une pièce à garder.' },
+  GOD_ROLL: { label: 'Excellente', text: 'text-best', fill: 'bg-best', help: 'Très rare : presque toutes les améliorations sur les bonnes stats.' },
 };
-export function VerdictTag({ verdict }: { verdict: Verdict }) {
+export function VerdictTag({ verdict, className }: { verdict: Verdict; className?: string }) {
   const m = VERDICT_META[verdict];
-  return <span className={cx('inline-flex rounded-sm border px-1.5 py-0.5 text-[11px] font-semibold', m.text, m.bg, m.border)}>{m.label}</span>;
+  return (
+    <span className={cx('inline-flex items-center gap-1.5 text-[13px] font-semibold', m.text, className)}>
+      <span aria-hidden className={cx('h-2 w-2 rounded-full', m.fill)} />
+      {m.label}
+    </span>
+  );
 }
+export const VERDICT_TONE: Record<Verdict, RailTone> = { GARBAGE: 'fail', TRANSITION: 'warn', SOLID: 'ok', GOD_ROLL: 'best' };
 
-export const VERDICT_TONE: Record<Verdict, 'fail' | 'warn' | 'ok' | 'godroll'> = { GARBAGE: 'fail', TRANSITION: 'warn', SOLID: 'ok', GOD_ROLL: 'godroll' };
-
-export const STATUS_META: Record<CharacterStatus, { label: string; cls: string; fill: string; hex: string }> = {
-  NO_DATA: { label: 'Non renseigné', cls: 'text-ink-faint', fill: 'bg-ink-faint', hex: '#8a93a6' },
-  ALERT: { label: 'Alerte', cls: 'text-garbage-ink', fill: 'bg-garbage', hex: '#ef4444' },
-  IN_PROGRESS: { label: 'En cours', cls: 'text-transition', fill: 'bg-transition', hex: '#f59e0b' },
-  VALIDATED: { label: 'Validé', cls: 'text-valid', fill: 'bg-valid', hex: '#10b981' },
+export const STATUS_META: Record<CharacterStatus, { label: string; cls: string; fill: string; tone: RailTone }> = {
+  NO_DATA: { label: 'Pas encore importé', cls: 'text-ink-faint', fill: 'bg-ink-faint', tone: 'neutral' },
+  ALERT: { label: 'À corriger', cls: 'text-fail', fill: 'bg-fail', tone: 'fail' },
+  IN_PROGRESS: { label: 'À améliorer', cls: 'text-warn', fill: 'bg-warn', tone: 'warn' },
+  VALIDATED: { label: 'Prêt', cls: 'text-ok', fill: 'bg-ok', tone: 'ok' },
 };
+/** Urgence d'une action (P1..P5 du moteur) en mots, plutôt qu'en codes. */
+export const PRIORITY_META: Record<1 | 2 | 3 | 4 | 5, { label: string; cls: string }> = {
+  1: { label: 'Urgent', cls: 'text-fail' },
+  2: { label: 'Important', cls: 'text-warn' },
+  3: { label: 'Conseillé', cls: 'text-ink-muted' },
+  4: { label: 'Bonus', cls: 'text-ink-faint' },
+  5: { label: 'Plus tard', cls: 'text-ink-faint' },
+};
+
+export function StatusLabel({ status, className }: { status: CharacterStatus; className?: string }) {
+  const m = STATUS_META[status];
+  return (
+    <span className={cx('inline-flex items-center gap-1.5 text-[13px] font-medium', m.cls, className)}>
+      <span aria-hidden className={cx('h-2 w-2 shrink-0 rounded-full', m.fill)} />
+      {m.label}
+    </span>
+  );
+}
 
 // ------------------------------------------------------------ Rail gradué (motif d'identité)
-export type RailTone = 'ok' | 'fail' | 'warn' | 'neutral' | 'accent' | 'godroll';
+export type RailTone = 'ok' | 'fail' | 'warn' | 'neutral' | 'accent' | 'best';
+const RAIL_FILL: Record<RailTone, string> = { ok: 'bg-ok', fail: 'bg-fail', warn: 'bg-warn', neutral: 'bg-ink-faint', accent: 'bg-accent', best: 'bg-best' };
 /**
  * Jauge horizontale avec graduations : le motif du logo appliqué aux données.
- * `ticks` en fraction (0..1) : les jauges de perfection reçoivent les seuils de verdict.
+ * `ticks` en fraction (0..1) : les jauges de qualité reçoivent les seuils de verdict.
  */
 export function Rail({ progress, tone, label, ticks = [], className }: { progress: number; tone: RailTone; label: string; ticks?: readonly number[]; className?: string }) {
-  const fill = { ok: 'bg-valid', fail: 'bg-garbage', warn: 'bg-transition', neutral: 'bg-ink-faint', accent: 'bg-accent', godroll: 'bg-godroll' }[tone];
   const pct = Math.round(Math.min(1, Math.max(0, progress)) * 100);
   return (
     <div className={cx('rail', className)} role="progressbar" aria-valuenow={pct} aria-valuemin={0} aria-valuemax={100} aria-label={label}>
-      <div className={cx('rail-fill', fill)} style={{ width: `${pct}%` }} />
+      <div className={cx('rail-fill', RAIL_FILL[tone])} style={{ width: `${pct}%` }} />
       {ticks.map((t) => (
         <span key={t} aria-hidden className="rail-tick" style={{ left: `${t * 100}%` }} />
       ))}
@@ -95,78 +108,152 @@ export function Rail({ progress, tone, label, ticks = [], className }: { progres
   );
 }
 
-/** Ancienne barre simple, conservée comme alias du rail. */
-export function Bar({ progress, tone, label }: { progress: number; tone: 'ok' | 'fail' | 'neutral'; label?: string }) {
-  return <Rail progress={progress} tone={tone === 'fail' ? 'warn' : tone} label={label ?? 'Progression'} />;
-}
-
-export function PercentBar({ value, width = 'w-20' }: { value: number | null; width?: string }) {
-  if (value === null) return <span className="text-[12px] text-ink-faint">aucune donnée</span>;
-  const tone = value >= 0.85 ? 'ok' : value >= 0.5 ? 'neutral' : 'warn';
-  return (
-    <div className="flex items-center gap-2">
-      <div className={width}>
-        <Rail progress={value} tone={tone} label="Complétion" />
-      </div>
-      <Num className="w-10 text-right text-ink-muted">{Math.round(value * 100)}%</Num>
-    </div>
-  );
-}
-
 // ------------------------------------------------------------ Conteneurs
+/** Bloc de contenu : titre + phrase d'explication facultative. Pas d'ombre : la bordure suffit à séparer. */
 export function Panel({
   title,
+  description,
   actions,
   children,
   className,
   bodyClassName,
+  id,
 }: {
   title?: ReactNode;
+  description?: ReactNode;
   actions?: ReactNode;
   children: ReactNode;
   className?: string;
   bodyClassName?: string;
+  id?: string;
 }) {
+  const headingId = useId();
   return (
-    <section className={cx('rounded-md border border-line bg-surface', className)}>
+    <section id={id} aria-labelledby={title ? headingId : undefined} className={cx('rounded-lg border border-line bg-surface', className)}>
       {(title || actions) && (
-        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-2.5">
-          <h2 className="text-[16px] font-semibold text-ink">{title}</h2>
-          {actions && <div className="flex items-center gap-2">{actions}</div>}
+        <header className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
+          <div className="min-w-0">
+            {title && (
+              <h2 id={headingId} className="text-[17px] font-semibold text-ink">
+                {title}
+              </h2>
+            )}
+            {description && <p className="mt-0.5 max-w-prose text-[14px] text-ink-muted">{description}</p>}
+          </div>
+          {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </header>
       )}
-      <div className={cx('p-4', bodyClassName)}>{children}</div>
+      <div className={cx('p-5', bodyClassName)}>{children}</div>
     </section>
   );
 }
 
 type BtnVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
 const BTN: Record<BtnVariant, string> = {
-  primary: 'bg-accent text-bg font-semibold hover:bg-[#e0c084] active:bg-[#c29d58]',
-  secondary: 'border border-line bg-surface-2 hover:border-line-strong hover:bg-surface-3 active:bg-surface',
-  ghost: 'text-ink-muted hover:text-ink hover:bg-surface-2 active:bg-surface-3',
-  danger: 'border border-garbage/40 text-garbage-ink hover:bg-garbage/10 active:bg-garbage/20',
+  primary: 'bg-primary font-semibold text-on-primary hover:opacity-90 active:opacity-80',
+  secondary: 'border border-line-strong bg-surface font-medium text-ink hover:bg-surface-2 active:bg-surface-3',
+  ghost: 'font-medium text-ink-muted hover:bg-surface-2 hover:text-ink active:bg-surface-3',
+  danger: 'border border-fail/40 font-medium text-fail hover:bg-fail/10 active:bg-fail/15',
 };
+export function buttonClass(variant: BtnVariant = 'secondary', className?: string): string {
+  return cx('inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-[14px] transition-colors disabled:opacity-45', BTN[variant], className);
+}
 export function Button({ variant = 'secondary', className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant }) {
-  return (
-    <button
-      type="button"
-      {...rest}
-      className={cx('inline-flex min-h-9 items-center justify-center gap-1.5 rounded-sm px-3 text-[13px] disabled:opacity-50', BTN[variant], className)}
-    />
-  );
+  return <button type="button" {...rest} className={buttonClass(variant, className)} />;
 }
 
-export function Label({ children, htmlFor }: { children: ReactNode; htmlFor?: string }) {
+export function Label({ children, htmlFor, hint }: { children: ReactNode; htmlFor?: string; hint?: ReactNode }) {
   return (
-    <label htmlFor={htmlFor} className="mb-1 block text-[12px] font-medium text-ink-muted">
+    <label htmlFor={htmlFor} className="mb-1.5 block text-[13px] font-medium text-ink">
       {children}
+      {hint && <span className="ml-1 font-normal text-ink-faint">{hint}</span>}
     </label>
   );
 }
 
 export function Kbd({ children }: { children: ReactNode }) {
-  return <kbd className="num rounded-sm border border-line-strong bg-surface-2 px-1 text-[11px] text-ink-muted">{children}</kbd>;
+  return <kbd className="num rounded-[4px] border border-line-strong bg-surface px-1.5 text-[11px] font-medium text-ink-muted">{children}</kbd>;
+}
+
+/** Explication repliée : le détail technique reste accessible sans encombrer l'écran (divulgation progressive). */
+export function Explain({ summary, children, className }: { summary: string; children: ReactNode; className?: string }) {
+  return (
+    <details className={cx('group text-[13px] text-ink-muted', className)}>
+      <summary className="inline-flex min-h-11 items-center gap-1.5 rounded-sm font-medium text-ink-muted hover:text-ink">
+        <span aria-hidden className="inline-block transition-transform group-open:rotate-90">›</span>
+        {summary}
+      </summary>
+      <div className="mt-1 max-w-prose space-y-1.5 pl-4">{children}</div>
+    </details>
+  );
+}
+
+/** Onglets ARIA (tablist) : flèches gauche/droite, Début/Fin ; un seul onglet dans l'ordre de tabulation. */
+export function Tabs<T extends string>({
+  tabs,
+  value,
+  onChange,
+  label,
+  idPrefix,
+}: {
+  tabs: readonly { id: T; label: string; count?: number }[];
+  value: T;
+  onChange: (id: T) => void;
+  label: string;
+  idPrefix: string;
+}) {
+  const refs = useRef<(HTMLButtonElement | null)[]>([]);
+  const onKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
+    let next = -1;
+    if (e.key === 'ArrowRight') next = (i + 1) % tabs.length;
+    else if (e.key === 'ArrowLeft') next = (i - 1 + tabs.length) % tabs.length;
+    else if (e.key === 'Home') next = 0;
+    else if (e.key === 'End') next = tabs.length - 1;
+    if (next < 0) return;
+    e.preventDefault();
+    const t = tabs[next];
+    if (!t) return;
+    onChange(t.id);
+    refs.current[next]?.focus();
+  };
+  return (
+    <div role="tablist" aria-label={label} className="flex gap-1 overflow-x-auto border-b border-line">
+      {tabs.map((t, i) => {
+        const selected = t.id === value;
+        return (
+          <button
+            key={t.id}
+            ref={(el) => {
+              refs.current[i] = el;
+            }}
+            role="tab"
+            type="button"
+            id={`${idPrefix}-tab-${t.id}`}
+            aria-selected={selected}
+            aria-controls={`${idPrefix}-panel-${t.id}`}
+            tabIndex={selected ? 0 : -1}
+            onClick={() => onChange(t.id)}
+            onKeyDown={(e) => onKey(e, i)}
+            // Trait or sous l'onglet actif : marque l'état courant (doublé par la graisse, pas la couleur seule).
+            className={cx(
+              '-mb-px flex min-h-11 shrink-0 items-center gap-2 border-b-2 px-3 text-[14px] whitespace-nowrap transition-colors',
+              selected ? 'border-accent font-semibold text-ink' : 'border-transparent text-ink-muted hover:text-ink',
+            )}
+          >
+            {t.label}
+            {t.count !== undefined && t.count > 0 && <Num className="rounded-full bg-surface-2 px-1.5 text-[12px] text-ink-muted">{t.count}</Num>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+export function TabPanel({ idPrefix, id, children }: { idPrefix: string; id: string; children: ReactNode }) {
+  return (
+    <div role="tabpanel" id={`${idPrefix}-panel-${id}`} aria-labelledby={`${idPrefix}-tab-${id}`} tabIndex={0} className="pt-6 outline-none focus-visible:outline-2">
+      {children}
+    </div>
+  );
 }
 
 // ------------------------------------------------------------ Images du jeu
@@ -214,11 +301,23 @@ export function GameImg({
   );
 }
 
+/*
+ * Icônes de Voie et de stat : glyphes BLANCS dans les fichiers du jeu. La classe `glyph` les passe en
+ * encre sombre sur le thème clair (filtre défini par thème dans index.css). Les icônes d'élément sont
+ * déjà colorées par le jeu : elles restent telles quelles.
+ */
 export function PathIcon({ path, size = 16, withLabel = false }: { path: PathId; size?: number; withLabel?: boolean }) {
   const name = labels.paths[path] ?? path;
   return (
-    <span className="inline-flex items-center gap-1" title={name}>
-      <GameImg src={pathIconUrl(path)} width={size} height={size} alt={withLabel ? '' : name} className="shrink-0 opacity-90" fallback={withLabel ? null : <span className="text-[10px] leading-none text-ink-muted">{name.slice(0, 3)}</span>} />
+    <span className="inline-flex items-center gap-1.5" title={name}>
+      <GameImg
+        src={pathIconUrl(path)}
+        width={size}
+        height={size}
+        alt={withLabel ? '' : name}
+        className="glyph shrink-0"
+        fallback={withLabel ? null : <span className="text-[11px] text-ink-faint">{name.slice(0, 3)}</span>}
+      />
       {withLabel && <span>{name}</span>}
     </span>
   );
@@ -227,16 +326,23 @@ export function PathIcon({ path, size = 16, withLabel = false }: { path: PathId;
 export function ElementIcon({ element, size = 16, withLabel = false }: { element: ElementId; size?: number; withLabel?: boolean }) {
   const name = labels.elements[element]?.name ?? element;
   return (
-    <span className="inline-flex items-center gap-1" title={name}>
-      <GameImg src={elementIconUrl(element)} width={size} height={size} alt={withLabel ? '' : name} className="shrink-0" fallback={withLabel ? null : <span className="text-[10px] leading-none text-ink-muted">{name.slice(0, 3)}</span>} />
+    <span className="inline-flex items-center gap-1.5" title={name}>
+      <GameImg
+        src={elementIconUrl(element)}
+        width={size}
+        height={size}
+        alt={withLabel ? '' : name}
+        className="shrink-0"
+        fallback={withLabel ? null : <span className="text-[11px] text-ink-faint">{name.slice(0, 3)}</span>}
+      />
       {withLabel && <span>{name}</span>}
     </span>
   );
 }
 
-/** Icône de stat officielle (properties.json) : illustrative, le libellé reste toujours affiché à côté. */
-export function StatIcon({ stat, size = 16, className }: { stat: string; size?: number; className?: string }) {
-  return <GameImg src={statIconUrl(stat)} width={size} height={size} className={cx('inline-block shrink-0 opacity-80', className)} />;
+/** Icône de stat officielle : illustrative, le libellé reste toujours affiché à côté. */
+export function StatIcon({ stat, size = 14, className }: { stat: string; size?: number; className?: string }) {
+  return <GameImg src={statIconUrl(stat)} width={size} height={size} className={cx('glyph inline-block shrink-0', className)} />;
 }
 
 export function initialsOf(profileId: string): string {
@@ -244,131 +350,64 @@ export function initialsOf(profileId: string): string {
   return (profile ? profileDisplayName(profile) : profileId).slice(0, 2);
 }
 
-/** Icône carrée du personnage avec repli sur les initiales. */
+/** Portrait carré du personnage avec repli sur les initiales. */
 export function CharIcon({ profileId, size = 32, className }: { profileId: string; size?: number; className?: string }) {
   const c = getCharacter(profileId);
   const fallback = (
     <span
       aria-hidden
-      className={cx('inline-flex shrink-0 items-center justify-center rounded-sm bg-surface-2 font-display text-[12px] font-semibold text-ink-muted', className)}
+      className={cx('inline-flex shrink-0 items-center justify-center rounded-md bg-surface-2 text-[12px] font-semibold text-ink-muted', className)}
       style={{ width: size, height: size }}
     >
       {initialsOf(profileId)}
     </span>
   );
   return (
-    <GameImg
-      src={c ? iconUrl(c.icon) : undefined}
-      width={size}
-      height={size}
-      className={cx('shrink-0 rounded-sm bg-surface-2 object-cover', className)}
-      fallback={fallback}
-    />
+    <GameImg src={c ? iconUrl(c.icon) : undefined} width={size} height={size} className={cx('shrink-0 rounded-md bg-surface-2 object-cover', className)} fallback={fallback} />
   );
 }
 
-export function RarityMark({ rarity }: { rarity: number }) {
-  return <span className={cx('num text-[12px] font-semibold', rarity === 5 ? 'text-r5' : 'text-r4')}>{rarity}★</span>;
-}
-
-/** État vide : cause + action unique. */
-export function EmptyState({ title, body, action }: { title: string; body: string; action?: ReactNode }) {
+export function RarityMark({ rarity, className }: { rarity: number; className?: string }) {
   return (
-    <div className="rounded-md border border-dashed border-line-strong px-6 py-10 text-center">
-      <p className="font-display text-[18px] font-semibold">{title}</p>
-      <p className="mx-auto mt-1 max-w-md text-ink-muted">{body}</p>
-      {action && <div className="mt-4 flex flex-wrap justify-center gap-2">{action}</div>}
-    </div>
+    <span className={cx('num text-[13px] font-semibold', rarity === 5 ? 'text-accent-ink' : 'text-best', className)} title={`${rarity} étoiles`}>
+      {rarity}★
+    </span>
   );
 }
 
-// ------------------------------------------------------------ Carte 3D (CSS)
-/**
- * Inclinaison 3D suivant le pointeur. Raison : donner de la profondeur aux arts détourés
- * (fond teinté, art, plaque de nom sur 3 plans) comme l'écran Personnages du jeu.
- * Coupée sous prefers-reduced-motion et sur pointeur tactile (pas de survol).
- */
-export function TiltCard({ children, className, max = 8 }: { children: ReactNode; className?: string; max?: number }) {
-  const ref = useRef<HTMLDivElement>(null);
-  const frame = useRef(0);
-  const reduced = useReducedMotion();
-
-  const onMove = useCallback(
-    (e: React.PointerEvent<HTMLDivElement>) => {
-      if (reduced || e.pointerType !== 'mouse') return;
-      const el = ref.current;
-      if (!el) return;
-      const r = el.getBoundingClientRect();
-      const x = (e.clientX - r.left) / r.width - 0.5;
-      const y = (e.clientY - r.top) / r.height - 0.5;
-      cancelAnimationFrame(frame.current);
-      frame.current = requestAnimationFrame(() => {
-        el.style.setProperty('--ry', `${(x * max * 2).toFixed(2)}deg`);
-        el.style.setProperty('--rx', `${(-y * max * 2).toFixed(2)}deg`);
-        el.style.setProperty('--mx', x.toFixed(3));
-        el.style.setProperty('--my', y.toFixed(3));
-        el.dataset.active = 'true';
-      });
-    },
-    [max, reduced],
-  );
-  const onLeave = useCallback(() => {
-    const el = ref.current;
-    if (!el) return;
-    cancelAnimationFrame(frame.current);
-    for (const v of ['--rx', '--ry', '--mx', '--my']) el.style.removeProperty(v);
-    el.dataset.active = 'false';
-  }, []);
-
+/** État vide : cause + action. Ressemble à une invitation, pas à une erreur. */
+export function EmptyState({ title, body, action, className }: { title: string; body: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div ref={ref} className={cx('tilt', className)} onPointerMove={onMove} onPointerLeave={onLeave} data-active="false">
-      <div className="tilt-inner h-full">{children}</div>
+    <div className={cx('rounded-lg border border-dashed border-line-strong px-6 py-10 text-center', className)}>
+      <p className="text-[17px] font-semibold">{title}</p>
+      <div className="mx-auto mt-1.5 max-w-md text-ink-muted">{body}</div>
+      {action && <div className="mt-5 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>
   );
 }
 
 /**
- * Art détouré d'un perso sur fond teinté par son élément (couleur officielle elements.json).
- * Le dégradé radial identifie l'élément d'un coup d'œil : c'est une information, pas un décor.
+ * Art détouré d'un perso sur un fond à peine teinté par son élément (couleur officielle elements.json) :
+ * l'élément se lit d'un coup d'œil, sans aplat coloré qui concurrencerait l'art.
  */
-export function CharArt({
-  profileId,
-  width,
-  height,
-  priority = false,
-  className,
-  layered = false,
-}: {
-  profileId: string;
-  width: number;
-  height: number;
-  priority?: boolean;
-  className?: string;
-  layered?: boolean;
-}) {
+export function CharArt({ profileId, width, height, priority = false, className }: { profileId: string; width: number; height: number; priority?: boolean; className?: string }) {
   const c = getCharacter(profileId);
-  const color = c ? elementColor(c.element) : '#9aa2b5';
+  const color = c ? elementColor(c.element) : '#9a9aa3';
   return (
-    <div className={cx('relative overflow-hidden', className)}>
-      <div
-        aria-hidden
-        className={cx('absolute inset-0', layered && 'tilt-layer-bg')}
-        style={{ background: `radial-gradient(120% 75% at 50% 100%, ${color}3d 0%, ${color}12 50%, transparent 78%), var(--color-surface-2)` }}
+    <div className={cx('relative overflow-hidden bg-surface-2', className)}>
+      <div aria-hidden className="absolute inset-0" style={{ background: `radial-gradient(110% 70% at 50% 100%, ${color}33 0%, ${color}0f 55%, transparent 80%)` }} />
+      <GameImg
+        src={characterArtUrl(profileId)}
+        width={width}
+        height={height}
+        priority={priority}
+        className="relative h-full w-full object-cover object-top"
+        fallback={
+          <span aria-hidden className="display relative flex h-full w-full items-center justify-center text-[44px] text-ink-faint">
+            {initialsOf(profileId)}
+          </span>
+        }
       />
-      <div className={cx('absolute inset-0', layered && 'tilt-layer-art')}>
-        <GameImg
-          src={characterArtUrl(profileId)}
-          width={width}
-          height={height}
-          priority={priority}
-          className="h-full w-full object-cover object-top"
-          fallback={
-            <span aria-hidden className="flex h-full w-full items-center justify-center font-display text-[40px] font-bold text-ink-faint">
-              {initialsOf(profileId)}
-            </span>
-          }
-        />
-      </div>
     </div>
   );
 }

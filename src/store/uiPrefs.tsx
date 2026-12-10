@@ -1,6 +1,6 @@
 /**
  * Préférences d'interface (QOL) persistées séparément du compte : filtres et tri de la box,
- * vue cartes/liste, persos récents, derniers sets saisis, état de la carte stellaire.
+ * vue cartes/liste, persos récents, derniers sets saisis, thème.
  * Même politique que le compte : validation Zod à la lecture, valeur par défaut si invalide,
  * jamais de crash si le stockage est indisponible.
  */
@@ -15,6 +15,9 @@ const ShortText = z.string().max(40);
 
 export const BOX_SORTS = ['priority', 'name', 'completion-asc', 'completion-desc', 'rarity'] as const;
 export type BoxSort = (typeof BOX_SORTS)[number];
+
+export const THEMES = ['system', 'light', 'dark'] as const;
+export type Theme = (typeof THEMES)[number];
 
 export const BoxFiltersSchema = z.object({
   q: ShortText,
@@ -36,7 +39,8 @@ export const UiPrefsSchema = z.object({
   recentProfiles: z.array(ProfileId).max(8),
   recentSets: z.array(z.string().regex(/^\d{1,6}$/)).max(8),
   dropTarget: z.union([ProfileId, z.literal('')]),
-  starMapPaused: z.boolean(),
+  /** Thème : « system » suit prefers-color-scheme. Défaut pour les préférences enregistrées avant la v3. */
+  theme: z.enum(THEMES).default('system'),
 });
 export type UiPrefs = z.infer<typeof UiPrefsSchema>;
 
@@ -48,7 +52,7 @@ export const DEFAULT_UI_PREFS: UiPrefs = {
   recentProfiles: [],
   recentSets: [],
   dropTarget: '',
-  starMapPaused: false,
+  theme: 'system',
 };
 
 export function loadUiPrefs(storage: Pick<Storage, 'getItem'> | undefined): UiPrefs {
@@ -84,6 +88,9 @@ function safeStorage(): Storage | undefined {
 export function UiPrefsProvider({ children }: { children: ReactNode }) {
   const [prefs, setPrefs] = useState<UiPrefs>(() => loadUiPrefs(safeStorage()));
   useEffect(() => {
+    // Thème : attribut sur <html> (lu par index.css). « system » = pas d'attribut, la media query décide.
+    if (prefs.theme === 'system') document.documentElement.removeAttribute('data-theme');
+    else document.documentElement.setAttribute('data-theme', prefs.theme);
     try {
       safeStorage()?.setItem(UI_PREFS_KEY, JSON.stringify(prefs));
     } catch {

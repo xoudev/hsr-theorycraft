@@ -1,58 +1,130 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+/**
+ * Coquille de l'application : en-tête avec navigation principale (4 destinations réelles), recherche,
+ * bascule de thème ; menu en feuille sur mobile ; pied de page avec la provenance des données.
+ * La navigation est en haut plutôt qu'en barre latérale : 4 entrées seulement, le contenu garde
+ * toute la largeur, et l'app ne ressemble plus à un tableau de bord d'administration.
+ */
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { AccountProvider, useAccount } from './store/AccountStore';
 import { UiPrefsProvider, useUiPrefs } from './store/uiPrefs';
+import { NAV } from './ui/nav';
+import { ThemeChoice } from './ui/components/ThemeChoice';
 import { href, useRoute, type Route } from './ui/router';
 import { ACCOUNT } from './data/box';
-import { BOX, profileDisplayName } from './data/gameData';
 import { BoxView } from './ui/views/BoxView';
 import { CharacterView } from './ui/views/CharacterView';
 import { DropTesterView } from './ui/views/DropTesterView';
 import { PlannerView } from './ui/views/PlannerView';
 import { DataView } from './ui/views/DataView';
 import { CommandPalette } from './ui/components/CommandPalette';
-import { LogoMark, Wordmark } from './ui/components/Logo';
-import { Button, CharIcon, Kbd, cx } from './ui/components/primitives';
+import { Wordmark } from './ui/components/Logo';
+import { Button, Kbd, cx } from './ui/components/primitives';
 import { ToastProvider } from './ui/toast';
-import { useHotkey } from './ui/hooks';
+import { useHotkey, useSystemDark } from './ui/hooks';
 
-const NAV: { group: string; items: { route: Route; label: string; match: Route['name'][] }[] }[] = [
-  { group: 'Compte', items: [{ route: { name: 'box' }, label: 'Ma Box', match: ['box', 'char'] }] },
-  {
-    group: 'Outils',
-    items: [
-      { route: { name: 'drop' }, label: 'Testeur de drop', match: ['drop'] },
-      { route: { name: 'plan' }, label: 'Équipes & Farm', match: ['plan'] },
-    ],
-  },
-  { group: 'Données', items: [{ route: { name: 'data' }, label: 'Import, export & réglages', match: ['data'] }] },
-];
-
-const nameOf = (id: string) => {
-  const p = BOX.find((b) => b.id === id);
-  return p ? profileDisplayName(p) : id;
-};
-
-function NavLinks({ current, onNavigate }: { current: Route; onNavigate?: () => void }) {
+/** Thème réellement affiché (résout « system » via la media query). */
+function useEffectiveTheme(): 'light' | 'dark' {
   const { prefs } = useUiPrefs();
-  const recent = prefs.recentProfiles.slice(0, 5);
+  const systemDark = useSystemDark();
+  return prefs.theme === 'system' ? (systemDark ? 'dark' : 'light') : prefs.theme;
+}
+
+/** Icône « contraste » (disque à moitié plein) : désigne le thème, sans emprunter de bibliothèque d'icônes. */
+function ContrastGlyph() {
   return (
-    <nav aria-label="Navigation principale" className="space-y-5">
-      {NAV.map((g) => (
-        <div key={g.group}>
-          <p className="mb-1 px-2 text-[12px] font-medium text-ink-faint">{g.group}</p>
-          <ul className="space-y-0.5">
-            {g.items.map((it) => {
-              const active = it.match.includes(current.name);
+    <svg aria-hidden width="18" height="18" viewBox="0 0 18 18">
+      <circle cx="9" cy="9" r="7.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M9 1.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor" />
+    </svg>
+  );
+}
+
+function ThemeToggle() {
+  const { update } = useUiPrefs();
+  const effective = useEffectiveTheme();
+  const next = effective === 'dark' ? 'light' : 'dark';
+  return (
+    <button
+      type="button"
+      onClick={() => update({ theme: next })}
+      aria-label={`Passer au thème ${next === 'dark' ? 'sombre' : 'clair'}`}
+      title={`Passer au thème ${next === 'dark' ? 'sombre' : 'clair'}`}
+      className="inline-flex h-11 w-11 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink active:bg-surface-3"
+    >
+      <ContrastGlyph />
+    </button>
+  );
+}
+
+function SearchButton({ onClick }: { onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-haspopup="dialog"
+      aria-label="Rechercher un personnage ou une page"
+      className="flex min-h-11 items-center gap-3 rounded-md border border-line-strong bg-surface px-3 text-[14px] text-ink-muted transition-colors hover:text-ink active:bg-surface-2"
+    >
+      <span>Rechercher</span>
+      <span className="hidden gap-0.5 sm:flex" aria-hidden>
+        <Kbd>Ctrl</Kbd>
+        <Kbd>K</Kbd>
+      </span>
+    </button>
+  );
+}
+
+function MobileMenu({ route, onClose }: { route: Route; onClose: () => void }) {
+  const sheetRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    sheetRef.current?.querySelector<HTMLElement>('a, button')?.focus();
+  }, []);
+  // Piège à focus minimal : Tab reste dans la feuille tant qu'elle est ouverte ; Échap ferme.
+  const onKeyDown = (e: ReactKeyboardEvent) => {
+    if (e.key === 'Escape') {
+      e.preventDefault();
+      onClose();
+      return;
+    }
+    if (e.key !== 'Tab' || !sheetRef.current) return;
+    const items = [...sheetRef.current.querySelectorAll<HTMLElement>('a[href], button, input')].filter((el) => !el.hasAttribute('disabled'));
+    const first = items[0];
+    const last = items[items.length - 1];
+    if (!first || !last) return;
+    if (e.shiftKey && document.activeElement === first) {
+      e.preventDefault();
+      last.focus();
+    } else if (!e.shiftKey && document.activeElement === last) {
+      e.preventDefault();
+      first.focus();
+    }
+  };
+  return (
+    <div id="mobile-nav" className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu" onKeyDown={onKeyDown}>
+      {/* Voile hors tabulation : le bouton « Fermer » et Échap couvrent le clavier. */}
+      <button type="button" tabIndex={-1} aria-label="Fermer le menu" className="absolute inset-0 bg-black/40" onClick={onClose} />
+      <div ref={sheetRef} className="absolute inset-y-0 right-0 flex w-[min(22rem,100vw)] flex-col gap-6 overflow-y-auto bg-surface p-5 shadow-[var(--shadow)]">
+        <div className="flex items-center justify-between">
+          <p className="text-[13px] text-ink-faint">
+            {ACCOUNT.nickname} · UID <span className="num">{ACCOUNT.uid}</span>
+          </p>
+          <Button variant="secondary" onClick={onClose}>
+            Fermer
+          </Button>
+        </div>
+        <nav aria-label="Navigation principale">
+          <ul className="space-y-1">
+            {NAV.map((it) => {
+              const active = it.match.includes(route.name);
               return (
                 <li key={it.label}>
-                  {/* Barre gauche dorée = page courante (vrai état), doublée par la graisse du texte. */}
                   <a
                     href={href(it.route)}
-                    onClick={onNavigate}
+                    onClick={onClose}
                     aria-current={active ? 'page' : undefined}
                     className={cx(
-                      'flex min-h-10 items-center rounded-sm border-l-2 px-2 text-[14px]',
-                      active ? 'border-accent bg-surface-2 font-semibold text-ink' : 'border-transparent text-ink-muted hover:bg-surface-2 hover:text-ink active:bg-surface-3',
+                      'flex min-h-12 items-center rounded-md px-3 text-[17px] transition-colors',
+                      active ? 'bg-surface-2 font-semibold text-ink' : 'text-ink-muted hover:bg-surface-2 hover:text-ink',
                     )}
                   >
                     {it.label}
@@ -61,54 +133,10 @@ function NavLinks({ current, onNavigate }: { current: Route; onNavigate?: () => 
               );
             })}
           </ul>
-        </div>
-      ))}
-      {recent.length > 0 && (
-        <div>
-          <p className="mb-1 px-2 text-[12px] font-medium text-ink-faint">Consultés récemment</p>
-          <ul className="space-y-0.5">
-            {recent.map((id) => {
-              const active = current.name === 'char' && current.profileId === id;
-              return (
-                <li key={id}>
-                  <a
-                    href={href({ name: 'char', profileId: id })}
-                    onClick={onNavigate}
-                    aria-current={active ? 'page' : undefined}
-                    className={cx('flex min-h-10 items-center gap-2 rounded-sm px-2 text-[13px]', active ? 'bg-surface-2 text-ink' : 'text-ink-muted hover:bg-surface-2 hover:text-ink')}
-                  >
-                    <CharIcon profileId={id} size={24} />
-                    <span className="truncate">{nameOf(id)}</span>
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
-    </nav>
-  );
-}
-
-function SearchButton({ onClick, compact = false }: { onClick: () => void; compact?: boolean }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-haspopup="dialog"
-      className={cx(
-        'flex min-h-10 items-center gap-2 rounded-sm border border-line bg-bg px-2.5 text-[13px] text-ink-muted hover:border-line-strong hover:text-ink active:bg-surface-2',
-        compact ? '' : 'w-full justify-between',
-      )}
-    >
-      <span>Rechercher</span>
-      {!compact && (
-        <span className="flex gap-0.5">
-          <Kbd>Ctrl</Kbd>
-          <Kbd>K</Kbd>
-        </span>
-      )}
-    </button>
+        </nav>
+        <ThemeChoice name="theme-mobile" />
+      </div>
+    </div>
   );
 }
 
@@ -117,7 +145,7 @@ function Shell() {
   const { storageWarning, dismissWarning } = useAccount();
   const [menuOpen, setMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuTriggerRef = useRef<HTMLButtonElement>(null);
 
   const openPalette = useCallback(() => {
     setMenuOpen(false);
@@ -125,14 +153,11 @@ function Shell() {
   }, []);
   useHotkey(
     useCallback((e: KeyboardEvent) => (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k', []),
-    useCallback(
-      (e: KeyboardEvent) => {
-        e.preventDefault();
-        setPaletteOpen((o) => !o);
-        setMenuOpen(false);
-      },
-      [],
-    ),
+    useCallback((e: KeyboardEvent) => {
+      e.preventDefault();
+      setPaletteOpen((o) => !o);
+      setMenuOpen(false);
+    }, []),
     { allowInFields: true },
   );
   useHotkey(
@@ -146,108 +171,105 @@ function Shell() {
     ),
     { enabled: !paletteOpen },
   );
-
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        setMenuOpen(false);
-        triggerRef.current?.focus();
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    // Le focus entre dans le menu à l'ouverture (lecteurs d'écran, clavier).
-    document.querySelector<HTMLElement>('#mobile-nav a')?.focus();
-    return () => window.removeEventListener('keydown', onKey);
-  }, [menuOpen]);
   const closeMenu = useCallback(() => {
     setMenuOpen(false);
-    triggerRef.current?.focus();
+    menuTriggerRef.current?.focus();
   }, []);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [route]);
 
-  const account = (
-    <p className="num px-2 text-[12px] text-ink-faint">
-      {ACCOUNT.nickname} · UID {ACCOUNT.uid}
-    </p>
-  );
-
   return (
-    <div className="min-h-full lg:grid lg:grid-cols-[236px_1fr]">
-      <a href="#contenu" className="sr-only-focusable fixed top-2 left-2 z-50 rounded-sm bg-accent px-3 py-2 font-semibold text-bg">
+    <div className="flex min-h-full flex-col">
+      <a href="#contenu" className="sr-only-focusable fixed top-2 left-2 z-50 rounded-md bg-primary px-4 py-2.5 font-semibold text-on-primary">
         Aller au contenu
       </a>
-      <aside className="sticky top-0 hidden h-screen flex-col gap-5 overflow-y-auto border-r border-line bg-surface px-3 py-4 lg:flex">
-        <div className="space-y-1.5">
-          <a href={href({ name: 'box' })} className="block rounded-sm px-1 py-1" aria-label="HSR Theorycraft, accueil">
+      <header className="sticky top-0 z-30 border-b border-line bg-bg">
+        <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-6 px-4 sm:px-6">
+          <a href={href({ name: 'box' })} className="flex min-h-11 shrink-0 items-center rounded-md" aria-label="HSR Theorycraft, accueil">
             <Wordmark />
           </a>
-          {account}
-        </div>
-        <SearchButton onClick={openPalette} />
-        <NavLinks current={route} />
-        <p className="mt-auto px-2 text-[12px] leading-relaxed text-ink-faint">
-          <Kbd>/</Kbd> recherche · <Kbd>←</Kbd> <Kbd>→</Kbd> perso précédent / suivant sur une fiche
-        </p>
-      </aside>
-
-      <header className="sticky top-0 z-20 flex items-center justify-between gap-2 border-b border-line bg-surface px-3 py-2 lg:hidden">
-        <a href={href({ name: 'box' })} className="flex min-h-10 items-center gap-2" aria-label="HSR Theorycraft, accueil">
-          <LogoMark size={30} />
-          <span className="font-display text-[17px] font-semibold">HSR Theorycraft</span>
-        </a>
-        <div className="flex gap-2">
-          <SearchButton onClick={openPalette} compact />
-          <button
-            ref={triggerRef}
-            type="button"
-            aria-expanded={menuOpen}
-            aria-controls="mobile-nav"
-            onClick={() => setMenuOpen((o) => !o)}
-            className="min-h-10 rounded-sm border border-line px-3 text-[13px] hover:border-line-strong active:bg-surface-2"
-          >
-            Menu
-          </button>
-        </div>
-      </header>
-      {menuOpen && (
-        <div id="mobile-nav" className="fixed inset-0 z-30 lg:hidden" role="dialog" aria-modal="true" aria-label="Navigation">
-          {/* Voile cliquable hors tabulation : le bouton « Fermer » visible ci-dessous et Échap couvrent le clavier. */}
-          <button type="button" tabIndex={-1} aria-label="Fermer le menu" className="absolute inset-0 bg-black/60" onClick={closeMenu} />
-          <div className="absolute inset-y-0 left-0 w-72 space-y-4 overflow-y-auto border-r border-line bg-surface p-4">
-            <div className="flex items-start justify-between gap-2">
-              {account}
-              <Button variant="ghost" onClick={closeMenu}>
-                Fermer
-              </Button>
-            </div>
-            <NavLinks current={route} onNavigate={() => setMenuOpen(false)} />
-          </div>
-        </div>
-      )}
-
-      <main id="contenu" tabIndex={-1} className="min-w-0 px-4 py-5 outline-none lg:px-8 lg:py-6">
-        {storageWarning && (
-          <div role="alert" className="mb-4 flex items-center justify-between gap-3 rounded-sm border border-transition/50 bg-transition/10 px-3 py-2 text-transition">
-            <span>{storageWarning}</span>
-            <button type="button" className="min-h-9 px-2 text-[12px] underline" onClick={dismissWarning}>
-              Compris
+          <nav aria-label="Navigation principale" className="hidden lg:block">
+            <ul className="flex items-center gap-1">
+              {NAV.map((it) => {
+                const active = it.match.includes(route.name);
+                return (
+                  <li key={it.label}>
+                    {/* Page courante : texte plein + trait or dessous (forme ET couleur, jamais la couleur seule). */}
+                    <a
+                      href={href(it.route)}
+                      aria-current={active ? 'page' : undefined}
+                      className={cx(
+                        'relative flex min-h-11 items-center rounded-md px-3 text-[14px] transition-colors',
+                        active
+                          ? 'font-semibold text-ink after:absolute after:inset-x-3 after:-bottom-[10px] after:h-0.5 after:rounded-full after:bg-accent'
+                          : 'text-ink-muted hover:bg-surface-2 hover:text-ink active:bg-surface-3',
+                      )}
+                    >
+                      {it.label}
+                    </a>
+                  </li>
+                );
+              })}
+            </ul>
+          </nav>
+          <div className="ml-auto flex items-center gap-1.5">
+            <SearchButton onClick={openPalette} />
+            <span className="hidden lg:inline-flex">
+              <ThemeToggle />
+            </span>
+            <button
+              ref={menuTriggerRef}
+              type="button"
+              aria-expanded={menuOpen}
+              aria-controls="mobile-nav"
+              onClick={() => setMenuOpen(true)}
+              className={buttonMenuClass}
+            >
+              Menu
             </button>
           </div>
+        </div>
+      </header>
+      {menuOpen && <MobileMenu route={route} onClose={closeMenu} />}
+
+      <main id="contenu" tabIndex={-1} className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-8 outline-none sm:px-6 lg:py-10">
+        {storageWarning && (
+          <div role="alert" className="mb-6 flex items-center justify-between gap-3 rounded-md border border-warn/40 px-4 py-3 text-warn">
+            <span>{storageWarning}</span>
+            <Button variant="ghost" onClick={dismissWarning}>
+              Compris
+            </Button>
+          </div>
         )}
-        {route.name === 'box' && <BoxView onOpenSearch={openPalette} />}
+        {route.name === 'box' && <BoxView />}
         {route.name === 'char' && <CharacterView key={route.profileId} profileId={route.profileId} />}
         {route.name === 'drop' && <DropTesterView {...(route.profileId ? { initialTarget: route.profileId } : {})} />}
         {route.name === 'plan' && <PlannerView />}
         {route.name === 'data' && <DataView />}
       </main>
+
+      <footer className="border-t border-line">
+        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-6 text-[13px] text-ink-faint sm:px-6">
+          <p>
+            Compte {ACCOUNT.nickname} · UID <span className="num">{ACCOUNT.uid}</span> · données stockées sur cet appareil uniquement
+          </p>
+          <p>
+            Données du jeu : StarRailRes et StarRailScore.{' '}
+            <a href={href({ name: 'data' })} className="text-ink-muted underline underline-offset-2 hover:text-ink">
+              Détails dans Import et réglages
+            </a>
+          </p>
+        </div>
+      </footer>
       {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
     </div>
   );
 }
+
+const buttonMenuClass =
+  'inline-flex min-h-11 items-center rounded-md border border-line-strong bg-surface px-4 text-[14px] font-medium text-ink transition-colors hover:bg-surface-2 active:bg-surface-3 lg:hidden';
 
 export function App() {
   return (

@@ -9,7 +9,16 @@ import { useUiPrefs } from '../../store/uiPrefs';
 import { useDerived } from '../../store/useDerived';
 import { href, type Route } from '../router';
 import { matches, normalize } from '../search';
-import { CharIcon, ElementIcon, Kbd, PathIcon, STATUS_META, cx } from './primitives';
+import { NAV } from '../nav';
+import { CharIcon, ElementIcon, Kbd, PathIcon, StatusLabel } from './primitives';
+
+/** Mots que les joueurs tapent réellement pour chaque page (anciens noms compris). */
+const VIEW_KEYWORDS: Partial<Record<Route['name'], string>> = {
+  box: 'box accueil liste',
+  drop: 'drop garbage garder recycler testeur',
+  plan: 'farm planificateur endgame combinaisons',
+  data: 'import export sauvegarde vitrine uid theme sombre clair provenance',
+};
 
 interface Item {
   id: string;
@@ -20,12 +29,14 @@ interface Item {
   haystack: string;
 }
 
-const VIEWS: Item[] = [
-  { id: 'v-box', label: 'Ma Box', hint: 'Vue', route: { name: 'box' }, haystack: 'ma box personnages accueil' },
-  { id: 'v-drop', label: 'Testeur de drop', hint: 'Vue', route: { name: 'drop' }, haystack: 'testeur de drop relique garbage garder' },
-  { id: 'v-plan', label: 'Équipes & Farm', hint: 'Vue', route: { name: 'plan' }, haystack: 'equipes farm planificateur endgame' },
-  { id: 'v-data', label: 'Import, export & réglages', hint: 'Vue', route: { name: 'data' }, haystack: 'import export reglages vitrine uid sauvegarde' },
-];
+// Les pages viennent de la même liste que l'en-tête : un seul nom par destination dans toute l'app.
+const VIEWS: Item[] = NAV.map((n) => ({
+  id: `v-${n.route.name}`,
+  label: n.label,
+  hint: n.hint,
+  route: n.route,
+  haystack: normalize(`${n.label} ${n.hint} ${VIEW_KEYWORDS[n.route.name] ?? ''}`),
+}));
 
 /** Monté uniquement quand la palette est ouverte : chaque ouverture repart d'un état vierge. */
 export function CommandPalette({ onClose }: { onClose: () => void }) {
@@ -81,9 +92,9 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
 
   return (
     <div className="fixed inset-0 z-40 flex items-start justify-center px-3 pt-[12vh]" role="dialog" aria-modal="true" aria-label="Recherche rapide">
-      {/* Seul élément « verre » de l'app (dose R-10) : sépare la palette du contenu qu'elle survole. */}
-      <button type="button" aria-label="Fermer la recherche" tabIndex={-1} className="absolute inset-0 bg-bg/70 backdrop-blur-sm" onClick={close} />
-      <div className="relative w-full max-w-xl overflow-hidden rounded-lg border border-line-strong bg-surface shadow-[0_24px_60px_-20px_rgb(0_0_0/0.9)]">
+      {/* Voile simple, sans flou : la palette est le seul dialogue centré, son ombre suffit à la détacher. */}
+      <button type="button" aria-label="Fermer la recherche" tabIndex={-1} className="absolute inset-0 bg-black/40" onClick={close} />
+      <div className="relative w-full max-w-xl overflow-hidden rounded-lg border border-line-strong bg-surface shadow-[var(--shadow)]">
         <div className="flex items-center gap-2 border-b border-line px-3">
           <input
             ref={inputRef}
@@ -92,8 +103,8 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
             aria-controls={listId}
             aria-autocomplete="list"
             aria-activedescendant={results.length > 0 ? `${listId}-${active}` : undefined}
-            aria-label="Rechercher un personnage ou une vue"
-            placeholder="Personnage, voie, élément ou vue…"
+            aria-label="Rechercher un personnage ou une page"
+            placeholder="Un perso, une voie, un élément ou une page"
             className="min-h-12 flex-1 bg-transparent text-[15px] outline-none placeholder:text-ink-faint"
             value={query}
             maxLength={60}
@@ -123,7 +134,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
           <Kbd>Échap</Kbd>
         </div>
         <ul id={listId} role="listbox" aria-label="Résultats" className="max-h-[50vh] overflow-y-auto py-1">
-          {results.length === 0 && <li className="px-4 py-6 text-center text-ink-muted">Aucun résultat pour « {query} ». Essaie un nom, une voie (« Érudition ») ou un élément.</li>}
+          {results.length === 0 && <li className="px-4 py-6 text-center text-ink-muted">Aucun résultat pour « {query} ». Essaie un nom, une voie (Érudition) ou un élément (Glace).</li>}
           {results.map((item, i) => {
             const c = item.profileId ? getCharacter(item.profileId) : undefined;
             const report = item.profileId ? reports.get(item.profileId) : undefined;
@@ -137,22 +148,22 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
                 onPointerMove={() => setActive(i)}
                 onClick={() => go(item)}
               >
-                {item.profileId ? <CharIcon profileId={item.profileId} size={30} /> : <span aria-hidden className="w-[30px] text-center text-ink-faint">#</span>}
+                {item.profileId ? <CharIcon profileId={item.profileId} size={30} /> : <span aria-hidden className="flex h-[30px] w-[30px] items-center justify-center rounded-md bg-surface-2 text-[12px] text-ink-faint">page</span>}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate">{item.label}</span>
                   <span className="flex items-center gap-1.5 text-[12px] text-ink-faint">
                     {c && <PathIcon path={c.path} size={13} />}
                     {c && <ElementIcon element={c.element} size={13} />}
                     {item.hint}
-                    {i < recentCount && <span className="text-ink-muted">· récent</span>}
+                    {i < recentCount && <span>· consulté récemment</span>}
                   </span>
                 </span>
-                {report && <span className={cx('text-[12px]', STATUS_META[report.status].cls)}>{STATUS_META[report.status].label}</span>}
+                {report && <StatusLabel status={report.status} className="shrink-0 text-[12px]" />}
               </li>
             );
           })}
         </ul>
-        <p className="flex flex-wrap gap-x-4 gap-y-1 border-t border-line px-3 py-2 text-[12px] text-ink-faint">
+        <p className="hidden flex-wrap gap-x-4 gap-y-1 border-t border-line px-3 py-2 text-[12px] text-ink-faint sm:flex">
           <span>
             <Kbd>↑</Kbd> <Kbd>↓</Kbd> naviguer
           </span>

@@ -1,5 +1,5 @@
 /**
- * « Éditer les critères de build » : surcharge CUSTOM sauvegardée dans localStorage.
+ * « Modifier les critères » : surcharge CUSTOM sauvegardée dans localStorage.
  * Validée par CustomBuildSchema avant écriture (slug Prydwen inclus, car injecté dans une URL).
  */
 import { useState } from 'react';
@@ -47,27 +47,29 @@ export function BuildEditor({ build, onClose }: { build: ResolvedBuild; onClose:
     const r = CustomBuildSchema.safeParse(override);
     if (!r.success) {
       const i = r.error.issues[0];
-      setError(`Critère invalide (${i?.path.join('.') ?? ''}) : ${i?.message ?? ''}`);
+      setError(`Un critère n’est pas valide (${i?.path.join('.') ?? ''}) : ${i?.message ?? ''}`);
       return;
     }
     const previous = state.customBuilds[build.profileId];
     dispatch({ type: 'setCustomBuild', profileId: build.profileId, override: r.data as CustomBuildOverride });
-    toast({ message: 'Critères CUSTOM enregistrés.', tone: 'success', undo: () => dispatch({ type: 'setCustomBuild', profileId: build.profileId, override: previous }) });
+    toast({ message: 'Critères enregistrés pour ce personnage.', tone: 'success', undo: () => dispatch({ type: 'setCustomBuild', profileId: build.profileId, override: previous }) });
     onClose();
   };
 
   const allSets = Object.values(relicSets).sort((a, b) => a.name.localeCompare(b.name, 'fr'));
 
   return (
-    <div className="space-y-5">
-      <section>
-        <h3 className="mb-2 text-[13px] font-semibold">Poids des sous-stats</h3>
-        <p className="mb-2 text-[11px] text-ink-faint">Les stats plates (PV / ATQ / DÉF) valent automatiquement 40 % du poids de leur équivalent en %.</p>
-        <div className="grid gap-1.5 sm:grid-cols-2">
+    <div className="space-y-8">
+      <section aria-labelledby="be-w">
+        <h3 id="be-w" className="text-[15px] font-semibold">
+          Importance des sous-stats
+        </h3>
+        <p className="mt-1 mb-3 text-[13px] text-ink-muted">0 = inutile, 1 = indispensable. Les valeurs fixes (PV, ATQ, DÉF sans %) comptent automatiquement pour 40 % de leur version en %.</p>
+        <div className="grid gap-x-8 gap-y-2 md:grid-cols-2">
           {EDITABLE_SUBSTATS.map((k) => (
-            <div key={k} className="flex items-center justify-between gap-2">
-              <span className="w-20 text-ink-muted">{shortStat(k)}</span>
-              <div role="radiogroup" aria-label={`Poids ${shortStat(k)}`} className="flex">
+            <div key={k} className="flex items-center justify-between gap-3">
+              <span className="text-[14px] text-ink-muted">{shortStat(k)}</span>
+              <div role="radiogroup" aria-label={`Importance de ${shortStat(k)}`} className="inline-flex rounded-md border border-line-strong p-0.5">
                 {STEPS.map((s) => {
                   const active = snap(weights[k]) === s;
                   return (
@@ -77,7 +79,7 @@ export function BuildEditor({ build, onClose }: { build: ResolvedBuild; onClose:
                       role="radio"
                       aria-checked={active}
                       onClick={() => setWeights({ ...weights, [k]: s })}
-                      className={cx('num min-h-8 w-11 border border-line text-[12px] first:rounded-l-sm last:rounded-r-sm', active ? 'bg-ink text-bg' : 'text-ink-muted hover:text-ink')}
+                      className={cx('num min-h-11 w-11 rounded-[7px] text-[13px] transition-colors', active ? 'bg-primary font-semibold text-on-primary' : 'text-ink-muted hover:text-ink')}
                     >
                       {s}
                     </button>
@@ -89,13 +91,17 @@ export function BuildEditor({ build, onClose }: { build: ResolvedBuild; onClose:
         </div>
       </section>
 
-      <section>
-        <h3 className="mb-2 text-[13px] font-semibold">Main stats acceptées</h3>
-        <div className="grid gap-3 sm:grid-cols-2">
+      <section aria-labelledby="be-m">
+        <h3 id="be-m" className="mb-3 text-[15px] font-semibold">
+          Stats principales acceptées
+        </h3>
+        <div className="grid gap-5 sm:grid-cols-2">
           {VARIABLE_SLOTS.map((slot) => (
-            <div key={slot}>
-              <Label>{SLOT_LABEL_FR[slot]}</Label>
-              <div className="flex flex-wrap gap-1">
+            <div key={slot} role="group" aria-labelledby={`be-m-${slot}`}>
+              <p id={`be-m-${slot}`} className="mb-1.5 text-[13px] font-medium text-ink">
+                {SLOT_LABEL_FR[slot]}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
                 {mainStatPool(slot).map((m) => {
                   const on = mainStats[slot].includes(m);
                   return (
@@ -104,7 +110,10 @@ export function BuildEditor({ build, onClose }: { build: ResolvedBuild; onClose:
                       type="button"
                       aria-pressed={on}
                       onClick={() => setMainStats({ ...mainStats, [slot]: toggle(mainStats[slot], m) })}
-                      className={cx('min-h-8 rounded-sm border px-2 text-[12px]', on ? 'border-ink bg-ink text-bg' : 'border-line text-ink-muted hover:text-ink')}
+                      className={cx(
+                        'min-h-11 rounded-md border px-3 text-[13px] transition-colors',
+                        on ? 'border-transparent bg-primary font-semibold text-on-primary' : 'border-line-strong text-ink-muted hover:text-ink active:bg-surface-2',
+                      )}
                     >
                       {shortStat(m)}
                     </button>
@@ -116,96 +125,108 @@ export function BuildEditor({ build, onClose }: { build: ResolvedBuild; onClose:
         </div>
       </section>
 
-      <section className="grid gap-3 sm:grid-cols-2">
+      <section className="grid gap-6 sm:grid-cols-2">
         {(['cavern', 'planar'] as const).map((kind) => {
           const selected = kind === 'cavern' ? cavernSets : planarSets;
           const set = kind === 'cavern' ? setCavernSets : setPlanarSets;
           return (
-            <div key={kind}>
-              <h3 className="mb-2 text-[13px] font-semibold">{kind === 'cavern' ? 'Sets de caverne acceptés' : 'Sets planaires acceptés'}</h3>
-              <div className="max-h-48 space-y-0.5 overflow-y-auto rounded-sm border border-line p-2">
+            <fieldset key={kind}>
+              <legend className="mb-2 text-[15px] font-semibold">{kind === 'cavern' ? 'Sets de caverne acceptés' : 'Sets planaires acceptés'}</legend>
+              <div className="max-h-56 overflow-y-auto rounded-md border border-line-strong p-1.5">
                 {allSets
                   .filter((s) => s.kind === kind)
                   .map((s) => (
-                    <label key={s.id} className="flex min-h-7 cursor-pointer items-center gap-2 text-[13px]">
-                      <input type="checkbox" checked={selected.includes(s.id)} onChange={() => set(toggle(selected, s.id))} />
+                    <label key={s.id} className="flex min-h-11 items-center gap-2.5 rounded-sm px-2 text-[14px] hover:bg-surface-2">
+                      <input type="checkbox" className="h-4 w-4 accent-[var(--accent)]" checked={selected.includes(s.id)} onChange={() => set(toggle(selected, s.id))} />
                       {s.name}
                     </label>
                   ))}
               </div>
-              <p className="mt-1 text-[11px] text-ink-faint">Aucune case = set non vérifié lors du scan.</p>
-            </div>
+              <p className="mt-1.5 text-[13px] text-ink-faint">Aucune case cochée : le set ne sera pas vérifié.</p>
+            </fieldset>
           );
         })}
       </section>
 
-      <section>
-        <div className="mb-2 flex items-center justify-between">
-          <h3 className="text-[13px] font-semibold">Paliers (hors combat)</h3>
+      <section aria-labelledby="be-t">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h3 id="be-t" className="text-[15px] font-semibold">
+            Stats à atteindre
+          </h3>
           <Button variant="ghost" onClick={() => setThresholds([...thresholds, { stat: 'spd', min: 0, context: 'oc' }])}>
-            Ajouter un palier
+            Ajouter une stat
           </Button>
         </div>
-        <div className="space-y-1.5">
+        <div className="space-y-4">
           {thresholds.map((t, i) => (
-            <div key={i} className="flex flex-wrap items-center gap-1.5">
-              <select
-                aria-label="Stat"
-                className="field"
-                value={t.stat}
-                onChange={(e) => setThresholds(thresholds.map((x, j) => (j === i ? { ...x, stat: e.target.value as Threshold['stat'] } : x)))}
-              >
-                {CHAR_STAT_KEYS.map((k) => (
-                  <option key={k} value={k}>
-                    {CHAR_STAT_META[k].label}
-                  </option>
-                ))}
-              </select>
+            <div key={i} className="flex flex-wrap items-end gap-3 border-b border-line pb-4 last:border-0 last:pb-0">
+              <div>
+                <Label htmlFor={`thr-stat-${i}`}>Stat</Label>
+                <select
+                  id={`thr-stat-${i}`}
+                  className="field"
+                  value={t.stat}
+                  onChange={(e) => setThresholds(thresholds.map((x, j) => (j === i ? { ...x, stat: e.target.value as Threshold['stat'] } : x)))}
+                >
+                  {CHAR_STAT_KEYS.map((k) => (
+                    <option key={k} value={k}>
+                      {CHAR_STAT_META[k].label}
+                    </option>
+                  ))}
+                </select>
+              </div>
               {(['min', 'max'] as const).map((b) => (
-                <input
-                  key={b}
-                  aria-label={b}
-                  placeholder={b}
-                  inputMode="decimal"
-                  className="field num w-24"
-                  value={t[b] ?? ''}
-                  onChange={(e) => {
-                    const v = e.target.value === '' ? undefined : Number(e.target.value);
-                    setThresholds(thresholds.map((x, j) => (j === i ? { ...x, [b]: v !== undefined && Number.isFinite(v) ? v : undefined } : x)));
-                  }}
-                />
+                <div key={b}>
+                  <Label htmlFor={`thr-${b}-${i}`}>{b === 'min' ? 'Minimum' : 'Maximum'}</Label>
+                  <input
+                    id={`thr-${b}-${i}`}
+                    inputMode="decimal"
+                    className="field num w-24"
+                    value={t[b] ?? ''}
+                    onChange={(e) => {
+                      const v = e.target.value === '' ? undefined : Number(e.target.value);
+                      setThresholds(thresholds.map((x, j) => (j === i ? { ...x, [b]: v !== undefined && Number.isFinite(v) ? v : undefined } : x)));
+                    }}
+                  />
+                </div>
               ))}
-              <select
-                aria-label="Contexte"
-                className="field"
-                value={t.context}
-                onChange={(e) => setThresholds(thresholds.map((x, j) => (j === i ? { ...x, context: e.target.value as 'oc' | 'ic' } : x)))}
-              >
-                <option value="oc">hors combat</option>
-                <option value="ic">en combat</option>
-              </select>
+              <div>
+                <Label htmlFor={`thr-ctx-${i}`}>Mesurée</Label>
+                <select
+                  id={`thr-ctx-${i}`}
+                  className="field"
+                  value={t.context}
+                  onChange={(e) => setThresholds(thresholds.map((x, j) => (j === i ? { ...x, context: e.target.value as 'oc' | 'ic' } : x)))}
+                >
+                  <option value="oc">hors combat</option>
+                  <option value="ic">en combat</option>
+                </select>
+              </div>
               <Button variant="ghost" onClick={() => setThresholds(thresholds.filter((_, j) => j !== i))}>
-                Retirer
+                Retirer <span className="sr-only">{CHAR_STAT_META[t.stat].label}</span>
               </Button>
             </div>
           ))}
-          {thresholds.length === 0 && <p className="text-ink-faint">Aucun palier.</p>}
+          {thresholds.length === 0 && <p className="text-ink-faint">Aucune stat à atteindre.</p>}
         </div>
       </section>
 
       <section>
-        <Label htmlFor="slug">Slug Prydwen ({build.slugOrigin === 'derived' ? 'dérivé du nom anglais' : 'personnalisé'})</Label>
-        <input id="slug" className="field num w-full max-w-sm" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase().slice(0, 80))} />
+        <Label htmlFor="slug" hint={build.slugOrigin === 'derived' ? '(déduit du nom anglais)' : '(personnalisé)'}>
+          Adresse de la page Prydwen
+        </Label>
+        <input id="slug" className="field w-full max-w-sm" value={slug} onChange={(e) => setSlug(e.target.value.toLowerCase().slice(0, 80))} />
+        <p className="mt-1.5 text-[13px] text-ink-faint">Le dernier morceau de l’adresse, par exemple « castorice ». À changer seulement si le lien Guide Prydwen ne marche pas.</p>
       </section>
 
       {error && (
-        <p role="alert" className="text-garbage-ink">
+        <p role="alert" className="text-fail">
           {error}
         </p>
       )}
-      <div className="flex flex-wrap gap-2 border-t border-line pt-3">
+      <div className="flex flex-wrap items-center gap-2 border-t border-line pt-5">
         <Button variant="primary" onClick={save}>
-          Enregistrer (CUSTOM)
+          Enregistrer mes critères
         </Button>
         <Button onClick={onClose}>Annuler</Button>
         {existing && (
@@ -214,14 +235,14 @@ export function BuildEditor({ build, onClose }: { build: ResolvedBuild; onClose:
             onClick={() => {
               const previous = state.customBuilds[build.profileId];
               dispatch({ type: 'setCustomBuild', profileId: build.profileId, override: undefined });
-              toast({ message: 'Critères CUSTOM supprimés.', undo: () => dispatch({ type: 'setCustomBuild', profileId: build.profileId, override: previous }) });
+              toast({ message: 'Retour au build conseillé.', undo: () => dispatch({ type: 'setCustomBuild', profileId: build.profileId, override: previous }) });
               onClose();
             }}
           >
-            Revenir aux données {build.confidence === 'CUSTOM' ? 'source' : ''}
+            Revenir au build conseillé
           </Button>
         )}
-        <Num className="ml-auto self-center text-[11px] text-ink-faint">{existing ? `modifié le ${existing.updatedAt.slice(0, 10)}` : ''}</Num>
+        {existing && <span className="ml-auto text-[13px] text-ink-faint">Modifié le <Num>{new Date(existing.updatedAt).toLocaleDateString('fr-FR')}</Num></span>}
       </div>
     </div>
   );
