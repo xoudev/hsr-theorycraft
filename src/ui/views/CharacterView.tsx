@@ -1,9 +1,9 @@
 /**
- * Fiche personnage v5 : une vitrine façon site de lancement, puis le détail qui défile.
+ * Fiche personnage v7 : la vitrine (de nuit), puis le détail qui défile (suit le thème).
  * Décision de l'écran : « que dois-je améliorer sur ce perso ? ».
- *  - Vitrine (un écran de haut) : l'art en pied du perso au centre, en très grand, sur deux orbites qui
- *    reprennent le rail du logo ; les six reliques en arc tout autour (caverne à gauche, pieds et
- *    ornements à droite) ; en bas, le nom en très grand, la phrase qui résume, trois chiffres clés.
+ *  - Vitrine (un écran de haut) : à gauche le nom en très grand (palettes), la phrase qui résume, trois
+ *    chiffres clés en cases et les actions ; à droite l'art en pied ; en bas, le plan de ligne des six
+ *    reliques (stations dans la couleur de l'élément, Caverne puis Planaire, voir RelicStage).
  *  - Sous la vitrine : une barre de sections collante (À faire, Build conseillé, Détail des reliques,
  *    Stats et traces) et les sections elles-mêmes, qui apparaissent au défilement.
  *  - Saisie d'une relique et critères du build : panneau par-dessus la page, la vitrine reste derrière.
@@ -13,7 +13,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { CHAR_STAT_KEYS, CHAR_STAT_META, RELIC_SLOTS, SLOT_LABEL_FR, FLAT_TO_PERCENT, type CharStatKey, type RelicSlot, type SubstatKey } from '../../domain/stats';
 import type { TraceKey } from '../../domain/types';
-import { BOX, FRIBBELS_URL, PRYDWEN_BASE, ROLL_TABLE, characterArtUrl, coneArtUrl, coneIconUrl, elementColor, getCharacter, getLightCone, profileDisplayName, setPieceIconUrl } from '../../data/gameData';
+import { BOX, FRIBBELS_URL, PRYDWEN_BASE, ROLL_TABLE, coneArtUrl, coneIconUrl, elementColor, getCharacter, getLightCone, profileDisplayName, setPieceIconUrl } from '../../data/gameData';
 import { weightCoherenceWarnings } from '../../engine/buildResolver';
 import { formatThreshold, traceLabel, type GapReport } from '../../engine/gapAnalysis';
 import { effectiveWeights, scoreRelic, targetFromBuild } from '../../engine/relicScorer';
@@ -28,9 +28,11 @@ import { BuildEditor } from '../components/BuildEditor';
 import { Drawer, Portrait } from '../components/media';
 import { RelicForm, draftFromRelic, emptyDraft, relicFromDraft, type RelicDraft } from '../components/RelicForm';
 import { RelicScoreView } from '../components/RelicScoreView';
-import { RelicOrbit, equippedSets } from '../components/RelicStage';
+import { RelicLine } from '../components/RelicStage';
 import { Reveal } from '../components/motion';
-import { CountUp, NameReveal, usePointerDepth } from '../components/depth';
+import { usePointerDepth } from '../components/depth';
+import { FlapText } from '../components/flap';
+import { lineColor } from '../color';
 import { useReducedMotion } from '../hooks';
 import {
   Button,
@@ -49,6 +51,8 @@ import {
   StatusLabel,
   VERDICT_TONE,
   VerdictTag,
+  DOT,
+  SEP,
   cx,
 } from '../components/primitives';
 
@@ -104,9 +108,9 @@ export function CharacterView({ profileId }: { profileId: string }) {
   const toast = useToast();
   const [activeSection, setActiveSection] = useState<SectionId>('todo');
   const reduced = useReducedMotion();
-  // Vitrine par plans : suit le pointeur, ou la relique focalisée au clavier et à la manette.
+  // Vitrine par plans : l'art suit le pointeur, ou la relique focalisée au clavier et à la manette.
   const heroRef = useRef<HTMLElement>(null);
-  usePointerDepth(heroRef, { followFocus: true });
+  usePointerDepth(heroRef);
   const [editingBuild, setEditingBuild] = useState(false);
   const [editingSlot, setEditingSlot] = useState<RelicSlot | null>(null);
   const [draft, setDraft] = useState<RelicDraft | null>(null);
@@ -225,37 +229,30 @@ export function CharacterView({ profileId }: { profileId: string }) {
     window.scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
     document.querySelector<HTMLElement>('[data-slot="HEAD"]')?.focus({ preventScroll: true });
   };
-  const worn = equippedSets(ch?.relics ?? {});
-  const wornList = [...worn.cavern, ...worn.planar];
-  /** Boutons « pilule » des pages de détail de télé : translucides, pleins (couleur inverse) quand ils ont le focus. */
-  const pill =
-    'tv-pill inline-flex min-h-12 items-center gap-2.5 rounded-full bg-surface-3/85 px-6 text-meta font-medium text-ink transition-colors hover:bg-surface-3 active:bg-surface-2';
-
-
+  /** Boutons de la vitrine : un seul plein (l'action principale, rouge Express), les autres en filet ; pleins en couleur inverse au focus (manette). */
+  const pillBase = 'tv-pill inline-flex min-h-12 items-center gap-2.5 rounded-md border-2 px-5 text-meta font-bold transition-colors';
+  const pillMain = cx(pillBase, 'border-primary bg-primary text-on-primary hover:brightness-110 active:brightness-95');
+  const pill = cx(pillBase, 'border-line-strong bg-bg/80 text-ink hover:bg-surface-2 active:bg-surface-3');
+  const line = lineColor(elementColor(c.element));
 
   return (
-    <div className="stage relative isolate bg-bg text-ink">
-      {/* Vitrine : un écran de haut, l'art en pied au centre, les reliques en arc autour. Toujours sombre (.stage) ;
-          la barre des sections dépasse sous la vitrine, ce qui annonce qu'il y a une suite en dessous. */}
+    <div className="relative isolate">
+      {/* Vitrine : un écran de haut, toujours de nuit (.stage). Le nom à gauche, l'art en pied à droite, le plan de
+          ligne des six reliques en bas. La barre des sections dépasse dessous : il y a une suite. */}
       <section
         ref={heroRef}
         aria-labelledby="fiche-name"
-        style={{ '--element': elementColor(c.element) } as CSSProperties}
-        className="depth-host relative isolate flex flex-col overflow-hidden px-5 pt-3 pb-8 sm:px-8 tv:grid tv:min-h-[calc(100svh-4.5rem)] tv:grid-rows-[auto_minmax(0,1fr)_auto] tv:px-[4vw] tv:pt-[2.5vh] tv:pb-[3.5vh]"
+        className="stage depth-host relative isolate flex flex-col overflow-hidden bg-bg px-5 pt-3 pb-8 text-ink sm:px-8 tv:grid tv:min-h-[calc(100svh-var(--bar-h))] tv:grid-rows-[auto_minmax(0,1fr)_auto] tv:px-[4vw] tv:pt-[2.5vh] tv:pb-[4vh]"
       >
-        {/* Ambiance : l'art très flou teinte l'écran aux couleurs du perso. Décoratif. */}
-        <GameImg src={characterArtUrl(profileId)} width={376} height={512} className="depth-far absolute inset-0 -z-30 h-full w-full scale-125 object-cover opacity-15 blur-3xl tv:opacity-30" />
-        {/* Lumière de l'élément qui suit le pointeur (ou la relique focalisée à la manette). Décoratif. */}
-        <div aria-hidden className="element-light" />
-        <OrbitRings />
-        {/* vt-char-art : l'affiche cliquée sur l'accueil se transforme en cet art (transition de page). */}
+        {/* vt-char-art : le billet cliqué sur l'accueil se transforme en cet art (transition de page). */}
         <Portrait
           profileId={profileId}
           priority
-          className="vt-char-art depth-mid scroll-recede relative -z-10 order-2 mx-auto mt-2 aspect-[4/5] w-full max-w-[560px] tv:absolute tv:inset-x-[14%] tv:top-[1vh] tv:bottom-[-2vh] tv:order-none tv:mx-0 tv:mt-0 tv:aspect-auto tv:w-auto tv:max-w-none"
+          className="vt-char-art depth-mid scroll-recede relative -z-10 order-2 mx-auto mt-2 aspect-[4/5] w-full max-w-[520px] tv:absolute tv:top-[1vh] tv:right-[3vw] tv:bottom-[18vh] tv:order-none tv:mx-0 tv:mt-0 tv:aspect-auto tv:w-[50%] tv:max-w-none"
         />
-        {/* Voile du bas : le nom et les chiffres passent sur les jambes du perso, le contraste ne dépend pas de l'art (mesuré). */}
-        <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 hidden h-[50%] bg-gradient-to-t from-bg from-30% via-bg/80 via-60% to-transparent tv:block" />
+        {/* Voiles (TV) : le nom passe à gauche de l'art, le plan de ligne sur ses jambes ; le contraste ne dépend pas de l'art (mesuré). */}
+        <div aria-hidden className="absolute inset-y-0 left-0 -z-10 hidden w-[58%] bg-gradient-to-r from-bg from-55% to-transparent tv:block" />
+        <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 hidden h-[42%] bg-gradient-to-t from-bg from-50% via-bg/85 via-75% to-transparent tv:block" />
 
         <div className="order-1 tv:order-none tv:row-start-1">
           <nav aria-label="Retour et personnages voisins" className="flex flex-wrap items-center gap-x-2 text-[15px]">
@@ -263,7 +260,7 @@ export function CharacterView({ profileId }: { profileId: string }) {
               <span aria-hidden>‹</span> Mes personnages
             </a>
             <span aria-hidden className="text-ink-faint">
-              ·
+              {DOT}
             </span>
             <a
               href={href({ name: 'char', profileId: prevId })}
@@ -284,29 +281,49 @@ export function CharacterView({ profileId }: { profileId: string }) {
           </nav>
         </div>
 
-        <div className="order-3 mt-4 min-w-0 tv:order-none tv:row-start-3 tv:mt-0 tv:flex tv:items-end tv:justify-between tv:gap-[4vw]">
-          {/* Voile local (TV) : un halo sombre sous le bloc d'identité seulement, pour que les libellés et le nom
-              restent lisibles quand ils passent sur l'art, sans assombrir le perso au centre (contraste mesuré). */}
-          <div className="relative min-w-0 tv:max-w-[62%] tv:before:pointer-events-none tv:before:absolute tv:before:-inset-x-[5vw] tv:before:-inset-y-[5vh] tv:before:-z-10 tv:before:bg-[radial-gradient(closest-side,var(--bg)_70%,transparent)]">
+        <div className="order-3 mt-4 min-w-0 tv:order-none tv:row-start-2 tv:mt-0 tv:self-center tv:py-[2vh]">
+          <div className="min-w-0 tv:max-w-[56%]">
             <p className="hero-in flex flex-wrap items-center gap-x-5 gap-y-1 text-meta text-ink-muted">
               <RarityMark rarity={c.rarity} large />
               <ElementIcon element={c.element} size={22} withLabel />
               <PathIcon path={c.path} size={22} withLabel />
               {build.role && <span>{ROLE_LABEL[build.role]}</span>}
             </p>
-            {/* Le nom en très grand, la signature des sites de lancement : seule exception à l'échelle de titres. */}
-            {/* Le nom monte lettre par lettre à chaque ouverture de fiche (une fois). */}
-            <h1 id="fiche-name" aria-label={name} className="display mt-1 text-[clamp(3rem,min(12vh,10vw),9.5rem)] leading-[0.92] [text-wrap:balance]">
-              <NameReveal text={name} replayKey={profileId} />
+            {/* Le nom en très grand, en capitales de panneau : il s'affiche palette par palette à chaque ouverture (une fois). */}
+            <h1 id="fiche-name" aria-label={name} className="display mt-2 text-[clamp(2.75rem,min(11vh,9vw),9rem)] uppercase [text-wrap:balance]">
+              <FlapText text={name} replayKey={profileId} />
             </h1>
-            <p className="hero-in mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-lead" style={{ '--hero-delay': '220ms' } as CSSProperties}>
+            <p className="hero-in mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-lead" style={{ '--hero-delay': '220ms' } as CSSProperties}>
               <StatusLabel status={report.status} large />
               <span>{statusSentence(report)}</span>
             </p>
-            <div className="hero-in mt-6 flex flex-wrap gap-3" style={{ '--hero-delay': '320ms' } as CSSProperties}>
-              <button type="button" data-tv-autofocus onClick={() => goToSection('todo')} className={pill}>
+            {/* Trois chiffres clés en cases de tableau : elles se retournent quand la valeur change. */}
+            {report.status !== 'NO_DATA' && (
+              <dl className="hero-in mt-5 flex flex-wrap gap-x-[clamp(1.5rem,2.5vw,3rem)] gap-y-3" style={{ '--hero-delay': '300ms' } as CSSProperties}>
+                <div>
+                  <dt className="sign text-[13px] text-ink-muted tv:text-[clamp(0.8125rem,1.45vh,1rem)]">Avancement</dt>
+                  <dd className="mt-1 text-[clamp(1.5rem,3.4vh,2.25rem)]">
+                    <FlapText text={pct === null ? '?' : `${Math.round(pct * 100)}%`} tiles delay={400} />
+                  </dd>
+                </div>
+                <div>
+                  <dt className="sign text-[13px] text-ink-muted tv:text-[clamp(0.8125rem,1.45vh,1rem)]">Actions</dt>
+                  <dd className="mt-1 text-[clamp(1.5rem,3.4vh,2.25rem)]">
+                    <FlapText text={todoCount === null ? '?' : String(todoCount)} tiles delay={520} />
+                  </dd>
+                </div>
+                <div>
+                  <dt className="sign text-[13px] text-ink-muted tv:text-[clamp(0.8125rem,1.45vh,1rem)]">Reliques</dt>
+                  <dd className="mt-1 text-[clamp(1.5rem,3.4vh,2.25rem)]">
+                    <FlapText text={`${relicCount}/6`} tiles delay={640} />
+                  </dd>
+                </div>
+              </dl>
+            )}
+            <div className="hero-in mt-6 flex flex-wrap gap-3" style={{ '--hero-delay': '380ms' } as CSSProperties}>
+              <button type="button" data-tv-autofocus onClick={() => goToSection('todo')} className={pillMain}>
                 Voir quoi faire
-                {todoCount !== null && <Num className="text-ink-muted">{todoCount}</Num>}
+                {todoCount !== null && <Num>{todoCount}</Num>}
               </button>
               <button type="button" aria-haspopup="dialog" onClick={() => setEditingBuild(true)} className={pill}>
                 Modifier les critères
@@ -323,46 +340,13 @@ export function CharacterView({ profileId }: { profileId: string }) {
               </div>
             )}
           </div>
-
-          <div className="hero-in mt-6 min-w-0 tv:mt-0 tv:max-w-[34%] tv:text-right" style={{ '--hero-delay': '420ms' } as CSSProperties}>
-            {report.status !== 'NO_DATA' && (
-              <dl className="flex flex-wrap gap-x-[clamp(1.5rem,3vw,3.5rem)] gap-y-3 tv:justify-end">
-                <div>
-                  <dt className="text-meta text-ink-muted">Avancement</dt>
-                  <dd className="num text-title font-semibold">{pct === null ? '?' : <CountUp key={profileId} value={Math.round(pct * 100)} format={(n) => `${Math.round(n)} %`} />}</dd>
-                </div>
-                <div>
-                  <dt className="text-meta text-ink-muted">Actions</dt>
-                  <dd className="num text-title font-semibold">{todoCount === null ? '?' : <CountUp key={profileId} value={todoCount} />}</dd>
-                </div>
-                <div>
-                  <dt className="text-meta text-ink-muted">Reliques</dt>
-                  <dd className="num text-title font-semibold">
-                    <CountUp key={profileId} value={relicCount} />
-                    /6
-                  </dd>
-                </div>
-              </dl>
-            )}
-            {wornList.length > 0 && (
-              <p className="mt-3 text-meta text-ink-muted">
-                Sets portés :{' '}
-                {wornList.map(([id, n], i) => (
-                  <span key={id}>
-                    {i > 0 && ' · '}
-                    <span className="text-ink">{setName(id)}</span> <Num>({n})</Num>
-                  </span>
-                ))}
-              </p>
-            )}
-          </div>
         </div>
 
-        <RelicOrbit relics={ch?.relics ?? {}} scores={report.relicScores} activeSlot={editingSlot} onOpen={openSlot} className="depth-near order-4 mt-8 tv:order-none tv:row-start-2 tv:mt-0 tv:self-center tv:py-[2vh]" />
+        <RelicLine relics={ch?.relics ?? {}} scores={report.relicScores} activeSlot={editingSlot} onOpen={openSlot} lineColor={line} className="order-4 mt-8 tv:order-none tv:row-start-3 tv:mt-0" />
       </section>
 
-      {/* Barre des sections : collée en haut pendant le défilement ; la section lue est soulignée d'or. */}
-      <nav aria-label="Sections de la fiche" className="sticky top-0 z-20 border-y border-line bg-bg/95">
+      {/* Barre des sections : collée sous la barre de ligne pendant le défilement ; la section lue porte le trait rouge (vous êtes ici). */}
+      <nav aria-label="Sections de la fiche" className="sticky top-0 z-20 border-y border-line bg-bg/95 tv:top-[var(--bar-h)]">
         <ul className="tv-scroll flex gap-1 overflow-x-auto px-3 py-2 sm:px-6 tv:px-[calc(4vw-0.75rem)]">
           {SECTIONS.map((s) => {
             const on = activeSection === s.id;
@@ -399,7 +383,7 @@ export function CharacterView({ profileId }: { profileId: string }) {
           )}
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
           <section aria-labelledby="todo-title">
-            <h3 id="todo-title" className="text-[18px] font-semibold">
+            <h3 id="todo-title" className="display text-[1.625rem] uppercase">
               Actions, de la plus urgente à la moins urgente
             </h3>
             {report.status === 'NO_DATA' ? (
@@ -448,7 +432,7 @@ export function CharacterView({ profileId }: { profileId: string }) {
 
           <section aria-labelledby="thr-title">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <h3 id="thr-title" className="text-[18px] font-semibold">
+              <h3 id="thr-title" className="display text-[1.625rem] uppercase">
                 Stats à atteindre
               </h3>
               <OriginTag origin={build.thresholdOrigin} />
@@ -488,7 +472,8 @@ export function CharacterView({ profileId }: { profileId: string }) {
           <ConfidenceBadge confidence={build.confidence} />
           {ch && (
             <span>
-              {ch.source === 'demo' ? <span className="font-medium text-warn">Données d’exemple (démo)</span> : SOURCE_LABEL[ch.source]} · mis à jour le{' '}
+              {ch.source === 'demo' ? <span className="font-medium text-warn">Données d’exemple (démo)</span> : SOURCE_LABEL[ch.source]}
+              {SEP}mis à jour le{' '}
               <Num>{new Date(ch.updatedAt).toLocaleDateString('fr-FR')}</Num>
             </span>
           )}
@@ -506,7 +491,7 @@ export function CharacterView({ profileId }: { profileId: string }) {
           <div className="space-y-8">
             <section aria-labelledby="sets-title">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 id="sets-title" className="text-[18px] font-semibold">
+                <h3 id="sets-title" className="display text-[1.625rem] uppercase">
                   Sets de reliques
                 </h3>
                 <OriginTag origin={build.setOrigin} />
@@ -552,7 +537,7 @@ export function CharacterView({ profileId }: { profileId: string }) {
                             ))}
                           </span>
                           <span>
-                            <Num className="font-medium">Orbe et corde</Num> <span className="text-ink-muted">{activeOption.planar.map(setName).join(' ou ')}</span>
+                            <Num className="font-medium">Sphère et corde</Num> <span className="text-ink-muted">{activeOption.planar.map(setName).join(' ou ')}</span>
                           </span>
                         </li>
                       )}
@@ -575,7 +560,7 @@ export function CharacterView({ profileId }: { profileId: string }) {
             </section>
 
             <section aria-labelledby="main-title">
-              <h3 id="main-title" className="text-[18px] font-semibold">
+              <h3 id="main-title" className="display text-[1.625rem] uppercase">
                 Stat principale conseillée
               </h3>
               <table className="mt-3 w-full text-[14px]">
@@ -610,7 +595,7 @@ export function CharacterView({ profileId }: { profileId: string }) {
 
             <section aria-labelledby="w-title">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
-                <h3 id="w-title" className="text-[18px] font-semibold">
+                <h3 id="w-title" className="display text-[1.625rem] uppercase">
                   Sous-stats utiles
                 </h3>
                 <OriginTag origin={build.weightOrigin} />
@@ -651,7 +636,7 @@ export function CharacterView({ profileId }: { profileId: string }) {
 
           <div className="space-y-8">
             <section aria-labelledby="lc-title">
-              <h3 id="lc-title" className="text-[18px] font-semibold">
+              <h3 id="lc-title" className="display text-[1.625rem] uppercase">
                 Cônes de lumière, du meilleur au plus accessible
               </h3>
               {build.lightCones.length === 0 ? (
@@ -694,7 +679,7 @@ export function CharacterView({ profileId }: { profileId: string }) {
             </section>
 
             <section aria-labelledby="tr-title">
-              <h3 id="tr-title" className="text-[18px] font-semibold">
+              <h3 id="tr-title" className="display text-[1.625rem] uppercase">
                 Traces à monter en priorité
               </h3>
               {build.traces.length === 0 ? (
@@ -866,37 +851,14 @@ export function CharacterView({ profileId }: { profileId: string }) {
   );
 }
 
-/** Orbites tracées derrière le perso : le rail elliptique du logo, en grand (motif d'identité). Décoratif. */
-function OrbitRings() {
-  return (
-    <svg aria-hidden viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" className="depth-near pointer-events-none absolute inset-0 -z-20 hidden h-full w-full tv:block">
-      <ellipse className="orbit-ring" pathLength={1} cx="800" cy="420" rx="560" ry="300" transform="rotate(-10 800 420)" fill="none" stroke="var(--color-accent)" strokeOpacity=".32" strokeWidth="1.5" />
-      <ellipse
-        className="orbit-ring"
-        style={{ animationDelay: '450ms' }}
-        pathLength={1}
-        cx="800"
-        cy="420"
-        rx="720"
-        ry="380"
-        transform="rotate(7 800 420)"
-        fill="none"
-        stroke="var(--color-ink)"
-        strokeOpacity=".12"
-        strokeWidth="1"
-      />
-    </svg>
-  );
-}
-
-/** Section du détail : grand titre serif, contenu qui monte à l'écran la première fois qu'on l'atteint. */
+/** Section du détail : grand titre de panneau (capitales condensées), contenu qui monte à l'écran la première fois qu'on l'atteint. */
 function FicheSection({ id, title, aside, children }: { id: SectionId; title: string; aside?: ReactNode; children: ReactNode }) {
   const domId = sectionDomId(id);
   return (
     <Reveal as="section" id={domId} labelledBy={`${domId}-title`} className="scroll-mt-20 border-b border-line py-[clamp(3rem,9vh,6.5rem)] last:border-b-0">
       <div className="mb-[clamp(1.5rem,4vh,3rem)] flex flex-wrap items-end justify-between gap-x-8 gap-y-2">
         {/* tabIndex -1 : la barre des sections y pose le focus après le défilement. */}
-        <h2 id={`${domId}-title`} tabIndex={-1} className="display text-[clamp(2.5rem,min(8vh,7vw),5.5rem)] outline-none">
+        <h2 id={`${domId}-title`} tabIndex={-1} className="display text-[clamp(2.5rem,min(8vh,7vw),5.5rem)] uppercase outline-none">
           {title}
         </h2>
         {aside}
@@ -927,7 +889,7 @@ function StatsAndTraces({ profileId }: { profileId: string }) {
   return (
     <div className="space-y-10">
       <section aria-labelledby="st-title">
-        <h3 id="st-title" className="text-[18px] font-semibold">
+        <h3 id="st-title" className="display text-[1.625rem] uppercase">
           Stats du personnage
         </h3>
         <p className="mt-1 max-w-2xl text-[14px] text-ink-muted">
@@ -950,7 +912,7 @@ function StatsAndTraces({ profileId }: { profileId: string }) {
         </div>
       </section>
       <section aria-labelledby="tl-title">
-        <h3 id="tl-title" className="text-[18px] font-semibold">
+        <h3 id="tl-title" className="display text-[1.625rem] uppercase">
           Niveaux des traces
         </h3>
         <p className="mt-1 text-[14px] text-ink-muted">De 1 à 15. Laisse vide si le perso n’a pas cette trace.</p>

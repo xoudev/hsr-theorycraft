@@ -3,14 +3,14 @@
  * Motif ARIA combobox + listbox (aria-activedescendant) : le focus reste dans le champ,
  * ↑/↓ déplacent la sélection, Entrée valide, Échap ferme et rend le focus à l'élément d'origine.
  */
-import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BOX, getCharacter, labels, profileDisplayName } from '../../data/gameData';
 import { useUiPrefs } from '../../store/uiPrefs';
 import { useDerived } from '../../store/useDerived';
 import { href, type Route } from '../router';
 import { matches, normalize } from '../search';
 import { NAV } from '../nav';
-import { CharIcon, ElementIcon, Kbd, PathIcon, StatusLabel } from './primitives';
+import { CharIcon, DOT, ElementIcon, Kbd, PathIcon, SEP, StatusLabel } from './primitives';
 
 /** Mots que les joueurs tapent réellement pour chaque page (anciens noms compris). */
 const VIEW_KEYWORDS: Partial<Record<Route['name'], string>> = {
@@ -55,7 +55,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
         const name = profileDisplayName(p);
         const path = c ? (labels.paths[c.path] ?? '') : '';
         const el = c ? (labels.elements[c.element]?.name ?? '') : '';
-        return { id: `c-${p.id}`, label: name, hint: [path, el].filter(Boolean).join(' · '), route: { name: 'char' as const, profileId: p.id }, profileId: p.id, haystack: normalize(`${name} ${path} ${el} ${c?.nameEn ?? ''}`) };
+        return { id: `c-${p.id}`, label: name, hint: [path, el].filter(Boolean).join(SEP), route: { name: 'char' as const, profileId: p.id }, profileId: p.id, haystack: normalize(`${name} ${path} ${el} ${c?.nameEn ?? ''}`) };
       }).sort((a, b) => a.label.localeCompare(b.label, 'fr')),
     [],
   );
@@ -68,12 +68,26 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
     return [...VIEWS, ...characterItems].filter((i) => matches(i.haystack, query)).slice(0, 60);
   }, [query, prefs.recentProfiles, characterItems]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    // Focus après le rendu du dialogue.
-    const h = requestAnimationFrame(() => inputRef.current?.focus());
-    return () => cancelAnimationFrame(h);
+    // Focus avant la première image : une frappe ou un Échap juste après l'ouverture va bien au champ
+    // (avec une image de retard, ils partaient encore au bouton qui a ouvert la recherche).
+    inputRef.current?.focus();
   }, []);
+
+  // Échap ferme la recherche où que soit le focus. Écouté en capture sur la fenêtre : il passe avant le
+  // « retour » de la navigation TV (clavier, ou touche B de la manette, qui envoie un Échap).
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      onClose();
+      returnFocus.current?.focus();
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, [onClose]);
 
   useEffect(() => {
     document.getElementById(`${listId}-${active}`)?.scrollIntoView({ block: 'nearest' });
@@ -122,9 +136,6 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
               } else if (e.key === 'Enter') {
                 e.preventDefault();
                 go(results[active]);
-              } else if (e.key === 'Escape') {
-                e.preventDefault();
-                close();
               } else if (e.key === 'Tab') {
                 // Piège de focus minimal : le champ est le seul élément focalisable du dialogue.
                 e.preventDefault();
@@ -155,7 +166,7 @@ export function CommandPalette({ onClose }: { onClose: () => void }) {
                     {c && <PathIcon path={c.path} size={13} />}
                     {c && <ElementIcon element={c.element} size={13} />}
                     {item.hint}
-                    {i < recentCount && <span>· consulté récemment</span>}
+                    {i < recentCount && <span>{DOT} consulté récemment</span>}
                   </span>
                 </span>
                 {report && <StatusLabel status={report.status} className="shrink-0 text-[12px]" />}

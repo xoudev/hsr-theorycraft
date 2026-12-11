@@ -1,10 +1,11 @@
 /**
- * « Tester une relique » v4 : tu viens d'obtenir une pièce, faut-il la garder ?
- * Mode TV, trois colonnes comme un lecteur IPTV (liste des chaînes, guide, aperçu) :
- *  - à gauche, « Pour qui ? » : la liste des persos, comme une liste de chaînes (facultatif) ;
+ * « Tester une relique » (v4, habillé en v7) : tu viens d'obtenir une pièce, faut-il la garder ?
+ * Mode TV, trois colonnes :
+ *  - à gauche, « Pour qui ? » : la liste des persos (facultatif) ;
  *  - au centre, la pièce à recopier ;
- *  - à droite, le verdict en très grand, sur l'ambiance du perso visé, puis les autres persos de la box
- *    qui en tireraient une bonne qualité. « À recycler » n'apparaît que si AUCUN profil ne dépasse « Bonne ».
+ *  - à droite (de nuit), le billet de la pièce composté d'un tampon « À garder » ou « À recycler », puis les
+ *    autres persos de la box qui en tireraient une bonne qualité. « À recycler » n'apparaît que si AUCUN
+ *    profil ne dépasse « Bonne ».
  * Chaque colonne défile seule, au rythme du focus. Sous 1536 px de large, la liste « chaînes » laisse la place à
  * une liste déroulante (la pièce garde assez de largeur) ; sur téléphone, tout se suit.
  */
@@ -21,7 +22,7 @@ import { RelicForm, emptyDraft, relicFromDraft, type RelicDraft } from '../compo
 import { RelicScoreView } from '../components/RelicScoreView';
 import { Stage } from '../components/media';
 import { PageHero } from '../components/PageHero';
-import { Button, CharIcon, GameImg, Label, Num, Rail, VERDICT_TONE, VerdictTag, cx } from '../components/primitives';
+import { Button, CharIcon, GameImg, Label, Num, Rail, SEP, VERDICT_TONE, VerdictTag, cx } from '../components/primitives';
 
 const nameOf = (id: string) => {
   const p = BOX.find((b) => b.id === id);
@@ -64,8 +65,8 @@ export function DropTesterView({ initialTarget }: { initialTarget?: string }) {
       <PageHero title="Tester une relique" lead="Recopie la pièce que tu viens d’obtenir : l’app te dit si elle vaut la peine d’être gardée, pour ton perso ou pour n’importe quel autre de ta box." art={target ? [target] : []} />
       <div className="px-5 pt-6 pb-10 sm:px-8 tv:grid tv:items-start tv:grid-cols-[minmax(0,1fr)_minmax(22rem,36%)] tv:p-0 2xl:tv:grid-cols-[minmax(16rem,21rem)_minmax(0,1fr)_minmax(24rem,31%)]">
       {/* Colonne 1 (mode TV) : pour qui ? */}
-      <nav aria-label="Pour qui tester la pièce" className="tv-scroll hidden 2xl:tv:block tv:sticky tv:top-0 tv:h-[100svh] tv:overflow-y-auto tv:border-r tv:border-line tv:bg-surface-2/60 tv:px-3 tv:py-[4vh]">
-        <p className="px-3 pb-3 text-meta font-semibold">Pour qui ?</p>
+      <nav aria-label="Pour qui tester la pièce" className="tv-scroll hidden 2xl:tv:block tv:sticky tv:top-[var(--bar-h)] tv:h-[calc(100svh-var(--bar-h))] tv:overflow-y-auto tv:border-r tv:border-line tv:bg-surface-2/60 tv:px-3 tv:py-[4vh]">
+        <p className="display px-3 pb-3 text-[1.75rem] uppercase">Pour qui ?</p>
         <ul role="radiogroup" aria-label="Personnage visé" className="space-y-1">
           {channels.map((id, i) => {
             const checked = target === id;
@@ -80,11 +81,11 @@ export function DropTesterView({ initialTarget }: { initialTarget?: string }) {
                   data-tv-autofocus={checked || undefined}
                   onClick={() => setTarget(id)}
                   className={cx(
-                    'tv-pill relative flex min-h-14 w-full items-center gap-3 rounded-xl px-3 text-left text-meta transition-colors',
-                    checked ? 'bg-surface-3 font-semibold text-ink' : 'text-ink-muted hover:bg-surface-3/70 hover:text-ink',
+                    'tv-pill relative flex min-h-14 w-full items-center gap-3 rounded-md px-3 text-left text-meta transition-colors',
+                    checked ? 'bg-surface-3 font-bold text-ink' : 'text-ink-muted hover:bg-surface-3/70 hover:text-ink',
                   )}
                 >
-                  {/* Cible choisie : pastille + trait or + gras (pas la couleur seule). */}
+                  {/* Cible choisie : trait rouge (« vous êtes ici », comme la barre) + fond + gras (pas la couleur seule). */}
                   {checked && <span aria-hidden className="absolute top-3 bottom-3 left-0 w-[3px] rounded-full bg-accent" />}
                   {id ? (
                     <CharIcon profileId={id} size={40} className="rounded-lg" />
@@ -103,7 +104,7 @@ export function DropTesterView({ initialTarget }: { initialTarget?: string }) {
 
       {/* Colonne 2 : la pièce. */}
       <section aria-labelledby="drop-title" className="tv:min-h-[100svh] tv:px-[3vw] tv:py-[4vh]">
-        <h2 id="drop-title" className="text-lead font-semibold">
+        <h2 id="drop-title" className="display text-[clamp(1.75rem,3.6vh,2.5rem)] uppercase">
           La pièce obtenue
         </h2>
 
@@ -124,7 +125,7 @@ export function DropTesterView({ initialTarget }: { initialTarget?: string }) {
         </div>
 
         <div className="mt-8 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-lead font-semibold">La pièce</h2>
+          <h2 className="sign text-meta">Sa fiche</h2>
           <div className="flex flex-wrap gap-1">
             <Button variant="ghost" title="Garde l’emplacement, le set et la stat principale ; vide les sous-stats" onClick={() => setDraft({ ...emptyDraft(draft.slot, draft.setId), main: draft.main })}>
               Pièce suivante
@@ -150,13 +151,13 @@ export function DropTesterView({ initialTarget }: { initialTarget?: string }) {
       <Stage
         aria-label="Verdict"
         backdropProfileId={target || undefined}
-        className="tv-scroll mt-10 rounded-xl border-0 tv:sticky tv:top-0 tv:mt-0 tv:h-[100svh] tv:overflow-y-auto tv:rounded-none"
+        className="tv-scroll mt-10 rounded-lg border-0 tv:sticky tv:top-[var(--bar-h)] tv:mt-0 tv:h-[calc(100svh-var(--bar-h))] tv:overflow-y-auto tv:rounded-none"
       >
         <div className="space-y-8 px-6 py-8 tv:px-[2.2vw] tv:py-[4vh]">
           {!diagnosis ? (
             <div role="status">
-              <p className="text-meta text-ink-muted">Verdict{target ? ` pour ${nameOf(target)}` : ''}</p>
-              <p className="display mt-2 text-title">En attente de la pièce</p>
+              <p className="sign text-meta text-ink-muted">Verdict{target ? ` pour ${nameOf(target)}` : ''}</p>
+              <p className="display mt-2 text-title uppercase">En attente de la pièce</p>
               <p className="mt-3 text-meta text-ink-muted">Il s’affiche ici dès que tu as choisi un set, la stat principale et au moins une sous-stat.</p>
             </div>
           ) : (
@@ -168,18 +169,18 @@ export function DropTesterView({ initialTarget }: { initialTarget?: string }) {
                 othersCount={others.length}
                 solid={t.solid}
                 pieceIcon={relic ? setPieceIconUrl(relic.setId, relic.slot) : undefined}
-                pieceLabel={relic ? `${SLOT_LABEL_FR[relic.slot]} · ${setName(relic.setId)}` : ''}
+                pieceLabel={relic ? `${SLOT_LABEL_FR[relic.slot]}${SEP}${setName(relic.setId)}` : ''}
               />
               {diagnosis.target && (
                 <section aria-labelledby="for-target">
-                  <h2 id="for-target" className="mb-3 text-lead font-semibold">
+                  <h2 id="for-target" className="display mb-3 text-[1.75rem] uppercase">
                     Pour {nameOf(diagnosis.target.profileId)}
                   </h2>
                   <RelicScoreView score={diagnosis.target.score} />
                 </section>
               )}
               <section aria-labelledby="others">
-                <h2 id="others" className="text-lead font-semibold">
+                <h2 id="others" className="display text-[1.75rem] uppercase">
                   {target ? 'Autres persos qui en voudraient' : 'Persos qui en voudraient'}
                 </h2>
                 <p className="mt-1 text-[0.9375rem] text-ink-muted">
@@ -191,8 +192,8 @@ export function DropTesterView({ initialTarget }: { initialTarget?: string }) {
                   <ul className="mt-3 space-y-1">
                     {others.map((k) => (
                       <li key={k.profileId}>
-                        <a href={href({ name: 'char', profileId: k.profileId })} className="tv-pill flex min-h-14 items-center gap-3 rounded-xl px-2 py-1.5 transition-colors hover:bg-surface-2">
-                          <CharIcon profileId={k.profileId} size={44} className="rounded-lg" />
+                        <a href={href({ name: 'char', profileId: k.profileId })} className="tv-pill flex min-h-14 items-center gap-3 rounded-md px-2 py-1.5 transition-colors hover:bg-surface-2">
+                          <CharIcon profileId={k.profileId} size={44} className="rounded-md" />
                           <span className="min-w-0 flex-1">
                             <span className="flex items-baseline justify-between gap-2">
                               <span className="truncate font-medium">{nameOf(k.profileId)}</span>
@@ -249,25 +250,38 @@ function Decision({
     title = 'À recycler';
     body = `Aucun personnage de ta box n’en tirerait une qualité d’au moins ${solid} %. Tu peux t’en servir comme matériau.`;
   }
-  // Le verdict est le point focal de l'écran : un mot, en très grand, dans la couleur du verdict (le mot porte le sens, pas la couleur seule).
-  // Révélation façon tirage (une fois par nouveau verdict, voir `key` à l'appel) : faisceau or quand la pièce
-  // sert au perso visé, vert quand elle sert à d'autres, aucun faisceau et pièce ternie quand elle part au recyclage.
-  const beam = decision === 'KEEP_FOR_TARGET' ? 'var(--accent)' : decision === 'KEEP_FOR_OTHERS' ? 'var(--ok)' : null;
+  // Destination du billet : le perso visé, les autres persos de la box, ou le recyclage.
+  const destination =
+    decision === 'KEEP_FOR_TARGET' ? (targetName ?? 'Ce perso') : decision === 'KEEP_FOR_OTHERS' ? `${othersCount} perso${othersCount > 1 ? 's' : ''} de ta box` : 'Recyclage (matériau)';
+  // Le verdict est le point focal de l'écran : le billet de la pièce est composté, un tampon tombe dessus avec
+  // le mot en très grand, dans la couleur du verdict (le mot porte le sens, pas la couleur seule). Une fois
+  // par nouveau verdict (voir `key` à l'appel) ; le billet encaisse le coup (`.stamp-hit`).
   return (
-    <div role="status" className="flex items-start gap-5">
-      <span className="relative isolate shrink-0">
-        {beam && <span aria-hidden className="verdict-beam" style={{ '--beam': beam } as CSSProperties} />}
-        <span className={cx('verdict-card flex size-[clamp(4.5rem,10vh,7rem)] items-center justify-center rounded-xl bg-surface-2', !beam && 'verdict-recycle')}>
-          <GameImg src={pieceIcon} width={96} height={96} alt="" className="size-[80%]" />
-        </span>
-      </span>
-      <div className="min-w-0">
-        <p className="text-[0.9375rem] text-ink-muted">{pieceLabel}</p>
-        <p className={cx('display mt-1 -mb-[0.15em] overflow-hidden pb-[0.15em] text-hero', keep ? 'text-ok' : 'text-fail')}>
-          <span className="verdict-word">{title}</span>
-        </p>
-        <p className="mt-3 text-meta">{body}</p>
+    <div role="status">
+      <p className="sign text-[0.9375rem] text-ink-muted tv:text-meta">Verdict{targetName ? ` pour ${targetName}` : ''}</p>
+      <div className="stamp-hit mt-3">
+        <div className="ticket" style={{ '--stub': '3.5rem' } as CSSProperties}>
+          <div className="flex items-center gap-4 px-4 pt-4">
+            <span className="flex size-[clamp(3.5rem,8vh,5rem)] shrink-0 items-center justify-center rounded-md bg-surface-2">
+              <GameImg src={pieceIcon} width={96} height={96} alt="" className="size-[80%]" />
+            </span>
+            <span className="min-w-0">
+              <span className="sign block text-[13px] text-ink-muted">Pièce testée</span>
+              <span className="block font-bold tv:text-meta">{pieceLabel}</span>
+            </span>
+          </div>
+          {/* Le tampon, sur le billet : double filet, incliné, il tombe et s'imprime (index.css, `.stamp`). */}
+          {/* Taille bornée par la largeur de la colonne (≈ 4 vw) : le mot tient sur une ligne, sans déborder du billet. */}
+          <p className="px-4 pt-6 pb-7 text-center text-[clamp(2.25rem,min(7vh,11vw),4.5rem)] tv:text-[clamp(2.25rem,min(6.5vh,3.4vw),4.5rem)]">
+            <span className={cx('stamp whitespace-nowrap', keep ? 'text-ok' : 'text-fail')}>{title}</span>
+          </p>
+          <div className="ticket-stub flex items-center justify-between gap-3 px-4 text-[0.9375rem] tv:text-meta">
+            <span className="sign text-ink-muted">Destination</span>
+            <span className="truncate font-bold">{destination}</span>
+          </div>
+        </div>
       </div>
+      <p className="mt-4 text-meta">{body}</p>
     </div>
   );
 }

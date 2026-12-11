@@ -1,103 +1,118 @@
 @import "tailwindcss";
 
 /*
- * Mode TV : grand écran assez haut (1024 x 576 et plus) : rail de navigation, texte à l'échelle de l'écran.
- * Depuis la v5, les pages défilent aussi en mode TV (demande du propriétaire) : le focus amène à l'écran
- * l'élément choisi, à la manette comme au clavier.
+ * Mode TV : grand écran assez haut (1024 x 576 et plus) : barre de ligne en haut, texte à l'échelle de l'écran.
+ * Les pages défilent aussi en mode TV ; le focus amène à l'écran l'élément choisi, à la manette comme au clavier.
  */
 @custom-variant tv (@media (min-width: 64rem) and (min-height: 36rem));
 
 /*
- * Design system HSR Theorycraft v3. Les choix et leurs raisons sont tracés dans DESIGN.md.
+ * Design system HSR Theorycraft v7 « Express ». Choix et raisons dans DESIGN.md (section Version 7).
  *
+ * Idée : l'app est la gare de l'Astral Express. Signalétique ferroviaire (condensée, capitales, tableau
+ * des départs à palettes), billets perforés pour les persos, plan de ligne pour les six reliques.
  * Deux thèmes, mêmes noms de jetons :
- *  - clair « papier » (fond blanc cassé chaud) et sombre « graphite » (gris neutres, pas de bleu nuit) ;
- *  - par défaut, le thème suit le système (prefers-color-scheme) ; le choix explicite de l'utilisateur
- *    est posé sur <html data-theme> par /theme-init.js avant le premier rendu (pas de flash).
- * L'art des personnages est la seule source de couleur riche : l'interface reste neutre.
- * Contrastes mesurés (WCAG AA) : voir DESIGN.md, chaque couple texte / fond utilisé passe 4,5:1.
+ *  - « Jour » : papier de billet (crème chaud), encre brun-noir ;
+ *  - « Nuit » : noir chaud de voiture-lit, texte crème.
+ * Accent unique : le rouge Express (bouton principal, station courante, tampons). Le focus est à l'encre
+ * (contraste maximal, ne se confond pas avec un état). Les statuts suivent la signalisation : orange
+ * « travaux » pour ce qui est à corriger, jaune pour le provisoire, vert pour ce qui roule.
+ * Contrastes mesurés (WCAG AA) : voir DESIGN.md.
  */
 :root {
   color-scheme: light;
-  --bg: #f6f5f2;
-  --surface: #ffffff;
-  --surface-2: #f0efeb;
-  --surface-3: #e6e4df;
-  --line: rgb(26 26 30 / 0.1);
-  --line-strong: rgb(26 26 30 / 0.2);
-  --ink: #1a1a1e;
-  --ink-muted: #45454c;
-  --ink-faint: #5f5f67;
-  /* Or : seul accent (logo, page active, focus, sélection). Variante texte plus sombre pour le contraste. */
-  --accent: #c08a2e;
-  --accent-ink: #8a6220;
-  /* Bouton principal : encre pleine, lisible sur les deux thèmes sans dépendre de l'accent. */
-  --primary: #1a1a1e;
-  --on-primary: #ffffff;
-  --fail: #c0362c;
-  --warn: #a15c07;
-  --ok: #18794e;
-  --best: #6e56cf;
-  --shadow: 0 1px 2px rgb(26 26 30 / 0.06), 0 8px 24px -12px rgb(26 26 30 / 0.18);
+  --bg: #f2eadb;
+  --surface: #fbf6ec;
+  --surface-2: #ebe2d0;
+  --surface-3: #dfd3bd;
+  --line: rgb(24 19 15 / 0.12);
+  --line-strong: rgb(24 19 15 / 0.26);
+  --ink: #18130f;
+  --ink-muted: #4a4036;
+  --ink-faint: #5b5044;
+  --accent: #b8241c;
+  --accent-ink: #9c1e17;
+  --on-accent: #fff8ee;
+  /* Bouton principal : rouge Express plein, texte crème (mesuré sur les deux thèmes). */
+  --primary: #b8241c;
+  --on-primary: #fff8ee;
+  --fail: #a64600;
+  --warn: #7a5d00;
+  --ok: #18693c;
+  --best: #1d5899;
+  /* Rareté (convention du jeu : or 5★, violet 4★), en version texte lisible sur papier. */
+  --r5: #8f5c00;
+  --r4: #5c43b5;
+  --shadow: 0 1px 2px rgb(24 19 15 / 0.08), 0 14px 30px -16px rgb(24 19 15 / 0.35);
   /* Glyphes blancs du jeu (Voies, stats) rendus en encre sur fond clair. */
   --glyph-filter: brightness(0);
-  --glyph-opacity: 0.72;
+  --glyph-opacity: 0.75;
+  /* Tableau à palettes : objet physique, sombre dans les deux thèmes. */
+  --tile: #2f2825;
+  --tile-ink: #f6eedd;
+  --tile-hinge: rgb(0 0 0 / 0.6);
+  --board: #0d0b0a;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #111113;
-    --surface: #19191c;
-    --surface-2: #212125;
-    --surface-3: #2a2a2f;
-    --line: rgb(255 255 255 / 0.08);
-    --line-strong: rgb(255 255 255 / 0.16);
-    --ink: #ededef;
-    --ink-muted: #b0b0b8;
-    --ink-faint: #9a9aa3;
-    --accent: #e0b565;
-    --accent-ink: #e0b565;
-    --primary: #ededef;
-    --on-primary: #111113;
-    --fail: #ff8a80;
-    --warn: #f5b94c;
-    --ok: #4cc38a;
-    --best: #b9a3f5;
-    --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -12px rgb(0 0 0 / 0.7);
+    --bg: #100d0c;
+    --surface: #191513;
+    --surface-2: #221d1a;
+    --surface-3: #2d2622;
+    --line: rgb(244 236 220 / 0.1);
+    --line-strong: rgb(244 236 220 / 0.22);
+    --ink: #f4ecdc;
+    --ink-muted: #c8bca8;
+    --ink-faint: #ab9f8b;
+    --accent: #c42b22;
+    --accent-ink: #ff8a7c;
+    --on-accent: #fff8ee;
+    --primary: #c42b22;
+    --on-primary: #fff8ee;
+    --fail: #ff9a4d;
+    --warn: #f2cf5b;
+    --ok: #62d394;
+    --best: #8fc6ff;
+    --r5: #f0bf5c;
+    --r4: #b9a0ff;
+    --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 16px 34px -14px rgb(0 0 0 / 0.8);
     --glyph-filter: none;
-    --glyph-opacity: 0.85;
+    --glyph-opacity: 0.88;
   }
 }
 /*
- * `.stage` : la scène de la vue Vitrine (fiche perso) reste sombre dans les deux thèmes, comme un écran
- * de lecture vidéo posé dans une page claire. Mêmes jetons que le thème sombre, donc mêmes contrastes.
+ * `.stage` : scènes toujours de nuit (bandeaux de l'accueil et de la fiche, barre de ligne, tableau des
+ * départs), comme un quai éclairé la nuit posé dans la page de jour. Mêmes jetons que le thème Nuit.
  */
 :root[data-theme="dark"],
 .stage {
   color-scheme: dark;
-  --bg: #111113;
-  --surface: #19191c;
-  --surface-2: #212125;
-  --surface-3: #2a2a2f;
-  --line: rgb(255 255 255 / 0.08);
-  --line-strong: rgb(255 255 255 / 0.16);
-  --ink: #ededef;
-  --ink-muted: #b0b0b8;
-  --ink-faint: #9a9aa3;
-  --accent: #e0b565;
-  --accent-ink: #e0b565;
-  --primary: #ededef;
-  --on-primary: #111113;
-  --fail: #ff8a80;
-  --warn: #f5b94c;
-  --ok: #4cc38a;
-  --best: #b9a3f5;
-  --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -12px rgb(0 0 0 / 0.7);
+  --bg: #100d0c;
+  --surface: #191513;
+  --surface-2: #221d1a;
+  --surface-3: #2d2622;
+  --line: rgb(244 236 220 / 0.1);
+  --line-strong: rgb(244 236 220 / 0.22);
+  --ink: #f4ecdc;
+  --ink-muted: #c8bca8;
+  --ink-faint: #ab9f8b;
+  --accent: #c42b22;
+  --accent-ink: #ff8a7c;
+  --on-accent: #fff8ee;
+  --primary: #c42b22;
+  --on-primary: #fff8ee;
+  --fail: #ff9a4d;
+  --warn: #f2cf5b;
+  --ok: #62d394;
+  --best: #8fc6ff;
+  --r5: #f0bf5c;
+  --r4: #b9a0ff;
+  --shadow: 0 1px 2px rgb(0 0 0 / 0.5), 0 16px 34px -14px rgb(0 0 0 / 0.8);
   --glyph-filter: none;
-  --glyph-opacity: 0.85;
-  /* La couleur du texte hérite de body, calculée avec l'encre du thème clair : on la remet à l'encre de la
-     scène, sinon un texte sans classe de couleur (le nom de l'app dans le rail déplié) devient sombre sur sombre. */
+  --glyph-opacity: 0.88;
+  /* La couleur du texte hérite de body (encre du thème clair) : on la remet à l'encre de la scène. */
   color: var(--ink);
 }
 
@@ -113,41 +128,48 @@
   --color-ink-faint: var(--ink-faint);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
+  --color-on-accent: var(--on-accent);
   --color-primary: var(--primary);
   --color-on-primary: var(--on-primary);
   --color-fail: var(--fail);
   --color-warn: var(--warn);
   --color-ok: var(--ok);
   --color-best: var(--best);
+  --color-r5: var(--r5);
+  --color-r4: var(--r4);
+  --color-tile: var(--tile);
+  --color-tile-ink: var(--tile-ink);
+  --color-board: var(--board);
 }
 
 @theme {
   /*
-   * Instrument Sans (texte, interface) : sans humaniste légèrement étroite, calme et lisible à 14-15 px,
-   * accents français soignés ; elle remplace la condensée « plaque de jeu » de la v2, jugée trop « dashboard ».
-   * Instrument Serif (titres de page, noms de persos) : donne le ton « codex de collection » qui
-   * distingue l'app d'un tableau de bord, sans décor ajouté. Utilisée uniquement en grand.
+   * Big Shoulders Display (titres, noms, tableau) : condensée dessinée pour la signalétique de Chicago ;
+   * en capitales elle donne la voix « panneau de gare » et tient les noms longs en très grand.
+   * Overpass (texte, interface) : dérivée de Highway Gothic, la police des panneaux routiers, faite pour
+   * se lire de loin : c'est la distance d'un écran de télé vu du canapé.
    */
-  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Instrument Serif", ui-serif, Georgia, serif;
+  --font-sans: "Overpass Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Big Shoulders Display Variable", "Arial Narrow", ui-sans-serif, sans-serif;
 
-  --radius-sm: 6px;
-  --radius-md: 10px;
-  --radius-lg: 16px;
+  /* Angles de signalétique : petits rayons partout, le cercle est réservé aux stations et aux pastilles. */
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 5px;
+  --radius-xl: 6px;
 
   /*
-   * Échelle « 10 pieds » (v4) : un écran de télé se lit de loin. Les tailles suivent la hauteur d'écran
-   * (vh) avec un plancher lisible sur téléphone et un plafond ; à 1080 px de haut : 80 / 45 / 23 / 19 px.
-   * Repères : guides Android TV (corps 14 sp à 1080p, soit 21 px environ) et Fire TV (faible densité).
+   * Échelle « 10 pieds » : les tailles suivent la hauteur d'écran (vh) avec un plancher lisible sur
+   * téléphone et un plafond. La condensée tient plus de lettres : le titre peut monter plus haut.
    */
-  --text-hero: clamp(2.5rem, min(7.4vh, 9vw), 5.5rem);
-  --text-hero--line-height: 1;
-  --text-title: clamp(1.75rem, min(4.2vh, 7vw), 3rem);
-  --text-title--line-height: 1.1;
+  --text-hero: clamp(2.75rem, min(9vh, 10vw), 6.5rem);
+  --text-hero--line-height: 0.9;
+  --text-title: clamp(1.9rem, min(5vh, 8vw), 3.5rem);
+  --text-title--line-height: 0.95;
   --text-lead: clamp(1rem, 2.1vh, 1.5rem);
-  --text-lead--line-height: 1.4;
+  --text-lead--line-height: 1.45;
   --text-meta: clamp(0.9375rem, 1.75vh, 1.25rem);
-  --text-meta--line-height: 1.4;
+  --text-meta--line-height: 1.45;
 }
 
 @layer base {
@@ -165,10 +187,11 @@
     -webkit-font-smoothing: antialiased;
     text-rendering: optimizeLegibility;
   }
+  /* Focus à l'encre : contraste maximal sur papier comme sur la nuit, jamais confondu avec l'accent rouge. */
   :focus-visible,
   /* À la manette, le focus est posé par programme : on l'affiche quand même (data-input, voir TvInput). */
   html[data-input="gamepad"] :focus {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--ink);
     outline-offset: 2px;
   }
   /* R-39 : toute commande activable montre qu'elle est cliquable, les désactivées l'inverse. */
@@ -202,28 +225,35 @@
   opacity: var(--glyph-opacity);
 }
 
-/* Chiffres alignés dans les colonnes de stats, sans changer de police (pas de monospace « terminal »). */
+/* Chiffres alignés dans les colonnes de stats, sans changer de police. */
 .num {
   font-variant-numeric: tabular-nums;
 }
 
-/* Titres éditoriaux : la serif n'est lisible qu'en grand, on ne l'emploie jamais sous 28 px. */
+/* Voix « panneau » : la condensée, grasse, serrée. Jamais sous 18 px (elle n'est pas faite pour le texte courant). */
 .display {
   font-family: var(--font-display);
-  font-weight: 400;
-  letter-spacing: -0.01em;
-  line-height: 1.05;
+  font-weight: 800;
+  letter-spacing: 0;
+  line-height: 0.9;
+}
+/* Libellé de panneau (en-têtes de colonnes du tableau, emplacement d'une station) : capitales, léger espacement. */
+.sign {
+  font-family: var(--font-display);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  line-height: 1.1;
 }
 
 .field {
   background: var(--surface);
   border: 1px solid var(--line-strong);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   padding: 0.5rem 0.75rem;
   min-height: 2.75rem;
   color: var(--ink);
 }
-/* Mode TV : champs plus grands, lisibles et visables de loin (même seuil que la variante `tv`). */
 @media (min-width: 64rem) and (min-height: 36rem) {
   .field {
     min-height: 3rem;
@@ -237,7 +267,7 @@
   border-color: var(--ink-faint);
 }
 .field:focus-visible {
-  outline: 2px solid var(--accent);
+  outline: 2px solid var(--ink);
   outline-offset: 0;
   border-color: transparent;
 }
@@ -246,32 +276,31 @@
 }
 
 /*
- * Motif d'identité : le « rail gradué » du logo. Les jauges de qualité portent des graduations aux
- * seuils de verdict (40 / 65 / 85 % par défaut) : on voit d'un coup d'œil quel palier est franchi.
+ * Jauge « voie » : une barre droite, des traverses aux seuils de verdict (40 / 65 / 85 % par défaut) :
+ * on voit d'un coup d'œil quel palier est franchi.
  */
 .rail {
   position: relative;
   height: 6px;
-  border-radius: 999px;
+  border-radius: 1px;
   background: var(--surface-3);
 }
 .rail-fill {
   position: absolute;
   inset: 0 auto 0 0;
-  border-radius: 999px;
+  border-radius: 1px;
   transition: width 300ms ease-out;
 }
 .rail-tick {
   position: absolute;
-  top: -2px;
+  top: -3px;
   width: 2px;
-  height: 10px;
-  border-radius: 1px;
+  height: 12px;
   background: var(--ink-faint);
   transform: translateX(-1px);
 }
 
-/* Scènes et affiches : focus plus épais, lisible de loin comme sur une interface de télé (navigation aux flèches). */
+/* Scènes et cartes : focus plus épais, lisible de loin (navigation aux flèches). */
 .stage :focus-visible,
 .tv-focus:focus-visible,
 html[data-input="gamepad"] .stage :focus,
@@ -279,11 +308,7 @@ html[data-input="gamepad"] .tv-focus:focus {
   outline-width: 3px;
   outline-offset: 3px;
 }
-/*
- * Carte « TV » : l'élément focalisé grossit légèrement et passe devant ses voisins, comme une affiche
- * sélectionnée à la télécommande. Le contour reste le signal principal ; l'agrandissement est coupé si le
- * système demande moins d'animations.
- */
+/* Carte « TV » : l'élément focalisé grossit légèrement et passe devant ses voisins. */
 .tv-card {
   transition: transform 160ms ease-out;
 }
@@ -291,96 +316,38 @@ html[data-input="gamepad"] .tv-focus:focus {
 html[data-input="gamepad"] .tv-card:focus,
 .tv-card:has(:focus-visible),
 html[data-input="gamepad"] .tv-card:has(:focus) {
-  transform: scale(1.06);
+  transform: scale(1.04);
   position: relative;
   z-index: 2;
 }
-@media (prefers-reduced-motion: reduce) {
-  .tv-card {
-    transition: none;
-  }
-  .tv-card:focus-visible,
-  html[data-input="gamepad"] .tv-card:focus,
-  .tv-card:has(:focus-visible),
-  html[data-input="gamepad"] .tv-card:has(:focus) {
-    transform: none;
-  }
-}
-/*
- * Rail de navigation (v4, modèle « tiroir de navigation » des TV) : replié en icônes, il se déplie avec
- * ses libellés quand il a le focus au clavier ou à la manette (ou au survol), et passe par-dessus le
- * contenu, qu'un voile assombrit. Après un clic souris, le lien cliqué garde le focus : le rail ne doit
- * pas rester déplié pour autant, d'où la condition sur la modalité d'entrée (html[data-input]).
- * La largeur repliée est un jeton : le contenu s'écarte d'autant.
- */
-:root {
-  --rail-w: 5.5rem;
-}
-.app-rail {
-  width: var(--rail-w);
-  transition: width 180ms ease-out;
-}
-html:not([data-input="pointer"]) .app-rail:focus-within,
-.app-rail:hover {
-  width: 19rem;
-}
-.app-rail .rail-label {
-  opacity: 0;
-  transition: opacity 120ms ease-out;
-}
-html:not([data-input="pointer"]) .app-rail:focus-within .rail-label,
-.app-rail:hover .rail-label {
-  opacity: 1;
-}
-.rail-scrim {
-  opacity: 0;
-  transition: opacity 180ms ease-out;
-}
-html:not([data-input="pointer"]) .app:has(.app-rail:focus-within) .rail-scrim,
-.app:has(.app-rail:hover) .rail-scrim {
-  opacity: 1;
-}
-/*
- * Entrée du rail et bouton « pilule » focalisés : pastille pleine en couleur inverse, le signal
- * « télécommande » des TV (le contour or reste autour, pour la cohérence avec le reste de l'app).
- */
-.rail-item:focus-visible,
-html[data-input="gamepad"] .rail-item:focus,
+/* Bouton « pilule » focalisé : plein, en couleur inverse (le signal « télécommande » des TV). */
 .tv-pill:focus-visible,
 html[data-input="gamepad"] .tv-pill:focus {
   background: var(--ink);
   color: var(--bg);
   outline-offset: 2px;
 }
-/* Texte secondaire et couleurs d'état à l'intérieur : même couleur inverse, sinon il deviendrait illisible sur la pastille. */
-.rail-item:focus-visible *,
-html[data-input="gamepad"] .rail-item:focus *,
 .tv-pill:focus-visible *,
 html[data-input="gamepad"] .tv-pill:focus * {
   color: inherit;
 }
 
-/* Panneau qui défile au focus (mode TV) : pas de barre visible, la page ne bouge jamais d'elle-même. */
+/* Panneau qui défile au focus (mode TV) : pas de barre visible. */
 .tv-scroll {
   scrollbar-width: none;
 }
 .tv-scroll::-webkit-scrollbar {
   display: none;
 }
-/* Rangées d'affiches : barre de défilement discrète mais présente (indice qu'il y a plus à droite). */
-.rail-scroll {
-  scrollbar-width: thin;
-  scrollbar-color: var(--line-strong) transparent;
-}
 
-/* Touche de clavier dans l'aide de la vitrine : une touche dessinée, pas un badge décoratif. */
+/* Touche de clavier dans les aides : une touche dessinée, pas un badge décoratif. */
 .kbd {
   display: inline-block;
   min-width: 1.6em;
   padding: 0 0.4em;
   border: 1px solid var(--line-strong);
   border-bottom-width: 2px;
-  border-radius: 4px;
+  border-radius: 3px;
   background: var(--surface);
   color: var(--ink);
   font: inherit;
@@ -414,30 +381,318 @@ html[data-input="gamepad"] .tv-pill:focus * {
 }
 
 /*
- * ---------------------------------------------------------------- Mouvement v5 (« effet waouh » demandé)
+ * ---------------------------------------------------------------- Barre de ligne (navigation)
+ * Les rubriques sont les stations d'une ligne. La station courante porte la « rame » : une pastille
+ * rouge Express (forme + couleur) et son nom passe en gras. Au changement de rubrique, la rame glisse
+ * d'une station à l'autre (View Transitions, nom `nav-train`).
+ */
+:root {
+  --bar-h: 4.5rem;
+}
+/* Mode TV : la barre est fixe en haut, un élément amené à l'écran (ancre, focus) ne passe jamais dessous. */
+@media (min-width: 64rem) and (min-height: 36rem) {
+  html {
+    scroll-padding-top: calc(var(--bar-h) + 0.75rem);
+  }
+}
+.line-track {
+  position: absolute;
+  height: 3px;
+  background: var(--line-strong);
+  pointer-events: none;
+}
+.station-dot {
+  position: relative;
+  width: 0.95rem;
+  height: 0.95rem;
+  flex: none;
+  border-radius: 999px;
+  border: 3px solid var(--ink-faint);
+  background: var(--bg);
+}
+.nav-train {
+  position: absolute;
+  inset: -0.4rem -0.55rem;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 0 3px var(--bg);
+  view-transition-name: nav-train;
+}
+.nav-train::after {
+  content: "";
+  position: absolute;
+  inset: 0.38rem 0.5rem;
+  border-radius: 999px;
+  background: var(--on-accent);
+}
+::view-transition-group(nav-train) {
+  animation-duration: 560ms;
+  animation-timing-function: cubic-bezier(0.65, 0, 0.35, 1);
+}
+
+/*
+ * ---------------------------------------------------------------- Palettes (tableau des départs)
+ * Chaque lettre est une palette : pendant l'animation, des caractères défilent devant la vraie lettre
+ * (attribut data-g, dessiné par ::before) qui reste dans le DOM. Le texte lu (lecteur d'écran, copie,
+ * tests) est donc toujours le vrai. Une palette tombe à chaque changement (data-f alterne 0 / 1 pour
+ * relancer l'animation). Joue une fois par affichage, jamais en boucle.
+ */
+.flap {
+  position: relative;
+  display: inline-block;
+}
+.flap[data-g] {
+  -webkit-text-fill-color: transparent;
+}
+.flap[data-g]::before {
+  content: attr(data-g);
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  -webkit-text-fill-color: currentColor;
+  transform-origin: 50% 0;
+}
+.flap[data-f="0"]::before {
+  animation: flap-fall-a 90ms ease-in both;
+}
+.flap[data-f="1"]::before {
+  animation: flap-fall-b 90ms ease-in both;
+}
+@keyframes flap-fall-a {
+  from {
+    transform: perspective(300px) rotateX(-75deg);
+    opacity: 0.35;
+  }
+}
+@keyframes flap-fall-b {
+  from {
+    transform: perspective(300px) rotateX(-75deg);
+    opacity: 0.35;
+  }
+}
+/* Version « cases » : chaque lettre dans sa palette sombre, avec la charnière au milieu. */
+.tiles {
+  display: inline-flex;
+  gap: 0.07em;
+  font-family: var(--font-display);
+  font-weight: 700;
+  line-height: 1;
+}
+.tiles .flap {
+  min-width: 0.78em;
+  padding: 0.14em 0.1em 0.1em;
+  border-radius: 2px;
+  background: var(--tile);
+  color: var(--tile-ink);
+  text-align: center;
+}
+.tiles .flap::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  top: 50%;
+  height: 1px;
+  background: var(--tile-hinge);
+}
+
+/*
+ * ---------------------------------------------------------------- Billet (carte d'un perso)
+ * Un billet : l'art en haut, le talon en bas, séparés par une ligne perforée et deux encoches. Le
+ * masque est sur la carte intérieure (le contour de focus, sur le lien, n'est jamais rogné).
+ */
+.ticket {
+  --stub: clamp(4.25rem, 9.5vh, 5.75rem);
+  --notch: 9px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  mask:
+    radial-gradient(circle var(--notch) at 0 calc(100% - var(--stub)), #0000 97%, #000) 0 0 / 51% 100% no-repeat,
+    radial-gradient(circle var(--notch) at 100% calc(100% - var(--stub)), #0000 97%, #000) 100% 0 / 51% 100% no-repeat;
+}
+.ticket-stub {
+  height: var(--stub);
+  flex: none;
+  border-top: 2px dashed var(--line-strong);
+}
+/* Prise en main : le billet se soulève et pivote un peu, comme pris entre deux doigts. */
+.ticket-host {
+  transition: translate 220ms cubic-bezier(0.16, 1, 0.3, 1), rotate 220ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ticket-host:hover,
+.ticket-host:focus-visible,
+html[data-input="gamepad"] .ticket-host:focus {
+  translate: 0 -6px;
+  rotate: -1.2deg;
+}
+.ticket-host .ticket-art img {
+  transition: scale 500ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ticket-host:hover .ticket-art img,
+.ticket-host:focus-visible .ticket-art img {
+  scale: 1.05;
+}
+
+/*
+ * ---------------------------------------------------------------- Plan de ligne (fiche perso)
+ * Les six reliques sont les stations de la ligne du perso, dans la couleur de son élément. La ligne se
+ * trace de Tête à Corde à l'ouverture, les stations apparaissent au passage. Correspondance (tirets)
+ * entre les quatre pièces de Caverne et les deux ornements Planaires : deux familles de sets du jeu.
+ */
+/*
+ * Chaque station porte ses deux demi-segments de ligne (avant / après elle) : la ligne suit la mise en
+ * page sans calcul de position. Téléphone : la ligne descend (segments verticaux) ; mode TV : elle va de
+ * gauche à droite. Les segments se tracent l'un après l'autre (`--seg-delay`), une fois.
+ * --stop : diamètre d'une station ; --stop-y : position verticale de son centre dans la ligne de liste.
+ */
+.metro {
+  --stop: clamp(3.25rem, 7.2vh, 5.25rem);
+  --stop-y: calc(0.75rem + var(--stop) / 2);
+}
+.metro-seg {
+  position: absolute;
+  pointer-events: none;
+  left: calc(var(--stop) / 2 - 4px);
+  width: 8px;
+  background: var(--line-color);
+  transform-origin: 50% 0;
+  animation: seg-draw-y 260ms var(--seg-delay, 0ms) linear both;
+}
+.metro-seg[data-half="a"] {
+  top: 0;
+  height: var(--stop-y);
+}
+.metro-seg[data-half="b"] {
+  top: var(--stop-y);
+  bottom: 0;
+}
+/* Correspondance Caverne / Planaire : tirets, deux familles de sets du jeu. */
+.metro-seg[data-link] {
+  width: 0;
+  left: calc(var(--stop) / 2 - 2px);
+  background: none;
+  border-left: 4px dashed var(--line-color);
+}
+@keyframes seg-draw-y {
+  from {
+    transform: scaleY(0);
+  }
+}
+@media (min-width: 64rem) and (min-height: 36rem) {
+  .metro {
+    --stop-y: calc(var(--stop) / 2);
+  }
+  /* Mêmes sélecteurs que plus haut (même poids) : chaque propriété posée sur téléphone est redéfinie ici. */
+  .metro-seg[data-half] {
+    width: auto;
+    height: 8px;
+    top: calc(var(--stop-y) - 4px);
+    bottom: auto;
+    transform-origin: 0 50%;
+    animation-name: seg-draw-x;
+  }
+  .metro-seg[data-half="a"] {
+    left: 0;
+    right: 50%;
+  }
+  .metro-seg[data-half="b"] {
+    left: 50%;
+    /* 1 px de recouvrement avec la station suivante : pas de fente entre deux segments (arrondi des colonnes). */
+    right: -1px;
+  }
+  .metro-seg[data-half][data-link] {
+    width: auto;
+    height: 0;
+    top: calc(var(--stop-y) - 2px);
+    border-left: 0;
+    border-top: 4px dashed var(--line-color);
+  }
+}
+@keyframes seg-draw-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+.metro-stop {
+  animation: stop-in 600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--stop-delay, 0ms);
+}
+@keyframes stop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+/*
+ * ---------------------------------------------------------------- Tampon (verdict du testeur)
+ * Le verdict est un tampon posé sur le billet de la pièce : il tombe, s'écrase, s'imprime (une fois par
+ * nouveau verdict). Double filet, légère inclinaison, couleur du verdict ; le mot porte le sens.
+ */
+.stamp {
+  display: inline-block;
+  padding: 0.12em 0.32em 0.04em;
+  border: 0.09em solid currentColor;
+  outline: 0.035em solid currentColor;
+  outline-offset: 0.06em;
+  border-radius: 4px;
+  font-family: var(--font-display);
+  font-weight: 900;
+  text-transform: uppercase;
+  line-height: 0.95;
+  rotate: -5deg;
+  animation: stamp-down 520ms cubic-bezier(0.2, 0.9, 0.3, 1.2) both;
+}
+@keyframes stamp-down {
+  0% {
+    opacity: 0;
+    scale: 2.1;
+  }
+  55% {
+    opacity: 1;
+    scale: 0.94;
+  }
+  100% {
+    scale: 1;
+  }
+}
+/* Le billet encaisse le coup : une secousse courte au moment où le tampon touche. */
+.stamp-hit {
+  animation: stamp-hit 360ms 260ms ease-out both;
+}
+@keyframes stamp-hit {
+  30% {
+    translate: 0 3px;
+  }
+}
+
+/*
+ * ---------------------------------------------------------------- Mouvement
  * Toutes ces animations jouent une fois, en réponse à une action (changement de page, chargement d'une
  * image, arrivée d'une section à l'écran). Rien ne boucle ; tout est coupé en mouvement réduit (plus bas).
  */
 
-/* Transition entre pages (View Transitions API) : l'ancienne page recule et s'estompe, la nouvelle entre
-   par un balayage de droite à gauche. Le rail et la barre du bas restent fixes (groupes à part). */
+/* Transition entre pages : l'ancienne page s'estompe, la nouvelle entre comme une rame à quai (de droite). */
 ::view-transition-old(root) {
-  animation: vt-out 320ms cubic-bezier(0.4, 0, 1, 1) both;
+  animation: vt-out 300ms cubic-bezier(0.4, 0, 1, 1) both;
 }
 ::view-transition-new(root) {
-  animation: vt-in 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: vt-in 640ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 @keyframes vt-out {
   to {
     opacity: 0;
-    transform: scale(0.97);
-    filter: blur(6px);
+    transform: translateX(-3%);
   }
 }
 @keyframes vt-in {
   from {
     clip-path: inset(0 0 0 100%);
-    transform: translateX(6%);
+    transform: translateX(8%);
   }
   to {
     clip-path: inset(0 0 0 0);
@@ -450,7 +705,7 @@ html[data-input="gamepad"] .tv-pill:focus * {
 .vt-bottombar {
   view-transition-name: app-bottombar;
 }
-/* L'affiche cliquée devient l'art de la fiche : même nom de transition, le navigateur anime de l'une à l'autre. */
+/* Le billet cliqué devient l'art de la fiche : même nom de transition, le navigateur anime de l'un à l'autre. */
 .vt-char-art {
   view-transition-name: char-art;
 }
@@ -463,16 +718,12 @@ html[data-input="gamepad"] .tv-pill:focus * {
   animation: none;
 }
 
-/* Déplacement au clavier ou à la manette : l'élément focalisé s'arrête avec un peu d'air, pas collé
-   au bord de l'écran. Spécificité basse (:where) pour que la règle de la fiche ci-dessous l'emporte. */
 :where(#contenu) :is(a[href], button, input, select, summary) {
   scroll-margin-block: 1.5rem;
 }
-
-/* Fiche v5 : la barre des sections colle en haut (et la barre de navigation en bas sur téléphone) ; un
-   élément amené à l'écran au clavier ou à la manette ne doit passer sous aucune des deux. */
+/* Fiche : la barre des sections colle sous la barre de ligne ; un élément amené à l'écran ne passe pas dessous. */
 .fiche-sections :is(a, button, input, select, summary, h2) {
-  scroll-margin-top: 5.5rem;
+  scroll-margin-top: 10rem;
   scroll-margin-bottom: 6.5rem;
 }
 
@@ -506,7 +757,7 @@ html[data-input="gamepad"] .tv-pill:focus * {
   transform: none;
 }
 
-/* Écran d'ouverture : le logo se trace, la barre suit la vraie progression, puis le rideau se lève. */
+/* Écran d'ouverture : le tableau affiche le nom de l'app, la barre suit la vraie progression, le rideau se lève. */
 .intro {
   transition: clip-path 800ms cubic-bezier(0.76, 0, 0.24, 1);
   clip-path: inset(0 0 0 0);
@@ -514,58 +765,11 @@ html[data-input="gamepad"] .tv-pill:focus * {
 .intro.is-leaving {
   clip-path: inset(0 0 100% 0);
 }
-.intro-draw path {
-  stroke-dasharray: 220;
-  stroke-dashoffset: 220;
-  animation: intro-draw 1100ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
-}
-.intro-draw path:nth-child(2) {
-  animation-delay: 150ms;
-}
-.intro-draw path:nth-child(n + 3) {
-  animation-delay: 380ms;
-}
-@keyframes intro-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-.intro-title {
-  animation: intro-rise 900ms 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-@keyframes intro-rise {
-  from {
-    opacity: 0;
-    transform: translateY(18px);
-    letter-spacing: 0.08em;
-  }
-}
 .intro-bar {
   transition: transform 450ms cubic-bezier(0.16, 1, 0.3, 1);
   transform-origin: left;
 }
 
-/* Vitrine de la fiche : les orbites se dessinent, les reliques arrivent l'une après l'autre. */
-.orbit-ring {
-  stroke-dasharray: 1;
-  stroke-dashoffset: 1;
-  animation: orbit-draw 1600ms 200ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
-}
-@keyframes orbit-draw {
-  to {
-    stroke-dashoffset: 0;
-  }
-}
-.orbit-node {
-  animation: orbit-in 800ms cubic-bezier(0.16, 1, 0.3, 1) both;
-  animation-delay: var(--node-delay, 0ms);
-}
-@keyframes orbit-in {
-  from {
-    opacity: 0;
-    transform: translateY(16px) scale(0.92);
-  }
-}
 .hero-in {
   animation: hero-in 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
   animation-delay: var(--hero-delay, 0ms);
@@ -576,133 +780,18 @@ html[data-input="gamepad"] .tv-pill:focus * {
     transform: translateY(24px);
   }
 }
-/* Changement de perso dans le héros de l'accueil : fondu croisé court. */
+/* Changement de perso dans le bandeau de l'accueil : l'art glisse en place, comme une rame qui entre en gare. */
 .swap-in {
-  animation: swap-in 520ms ease-out both;
+  animation: swap-in 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 @keyframes swap-in {
   from {
     opacity: 0;
-    transform: translateX(24px);
+    transform: translateX(6%);
   }
 }
 
-/*
- * ---------------------------------------------------------------- Profondeur v6 (« impressionne-moi »)
- * Variables écrites par usePointerDepth (depth.tsx) : --px, --py de -1 à 1, --mx, --my en %. Au repos,
- * tout est à 0 / 50 % : rien ne bouge tant que le pointeur ou le focus n'est pas sur l'élément.
- */
-.holo-host,
-.depth-host {
-  --px: 0;
-  --py: 0;
-  --mx: 50%;
-  --my: 50%;
-}
-
-/* Carte de collection. Inclinaison : la carte « suit » le pointeur, jusqu'à 9° ; au repos elle revient
-   lentement (600 ms), en suivi elle répond vite (140 ms). Pas d'ombre portée : elle déborderait sur le nom
-   écrit sous l'affiche et en baisserait le contraste ; le léger grossissement suffit à la soulever. */
-.holo-tilt {
-  transform: perspective(900px) rotateY(calc(var(--px) * 9deg)) rotateX(calc(var(--py) * -9deg));
-  transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-.holo-host[data-lit] .holo-tilt {
-  transform: perspective(900px) rotateY(calc(var(--px) * 9deg)) rotateX(calc(var(--py) * -9deg)) scale(1.035);
-  transition-duration: 140ms;
-}
-/* Reflet : une tache de lumière blanche sous le pointeur, en lumière douce (n'éclaircit pas les noirs). */
-.holo-glare {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(circle at var(--mx) var(--my), rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 42%);
-  mix-blend-mode: soft-light;
-  transition: opacity 400ms ease-out;
-}
-/* Feuille holographique : des bandes fines de la couleur de la rareté (or pour 5★, violet pour 4★), en
-   mode « éclaircir » (screen) : la teinte reste celle de la rareté, jamais un arc-en-ciel. Elle glisse avec
-   le pointeur et ne se voit que près de lui (masque radial). */
-.holo-foil {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  background-image: repeating-linear-gradient(115deg, var(--foil-a) 0%, var(--foil-b) 4%, var(--foil-c) 8%, var(--foil-a) 12%);
-  background-size: 260% 260%;
-  background-position: var(--mx) var(--my);
-  mix-blend-mode: screen;
-  mask-image: radial-gradient(circle at var(--mx) var(--my), #000 0%, rgb(0 0 0 / 0.35) 35%, transparent 70%);
-  transition: opacity 400ms ease-out;
-}
-[data-rarity='5'] > .holo-foil {
-  --foil-a: rgb(224 181 101 / 0);
-  --foil-b: rgb(224 181 101 / 0.75);
-  --foil-c: rgb(255 241 201 / 0.95);
-}
-[data-rarity='4'] > .holo-foil {
-  --foil-a: rgb(157 134 234 / 0);
-  --foil-b: rgb(157 134 234 / 0.7);
-  --foil-c: rgb(232 224 255 / 0.9);
-}
-.holo-host[data-lit] .holo-glare {
-  opacity: 1;
-}
-.holo-host[data-lit] .holo-foil {
-  opacity: 0.5;
-}
-/* Clavier et manette : à l'arrivée du focus, la lumière balaie la carte une fois (900 ms). */
-html:is([data-input='keyboard'], [data-input='gamepad']) .holo-host:focus .holo-foil {
-  animation: foil-sweep 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-@keyframes foil-sweep {
-  from {
-    background-position: 0% 0%;
-    opacity: 0.75;
-  }
-  to {
-    background-position: 100% 30%;
-    opacity: 0.5;
-  }
-}
-
-/* Vitrine de la fiche par plans : le plus proche bouge le plus. Propriété `translate` (et pas `transform`)
-   pour s'ajouter aux animations d'entrée existantes sans les remplacer. Retour au repos en 1,2 s. */
-.depth-far,
-.depth-mid,
-.depth-near {
-  transition: translate 1200ms cubic-bezier(0.16, 1, 0.3, 1);
-}
-.depth-far {
-  translate: calc(var(--px) * -14px) calc(var(--py) * -8px);
-}
-.depth-mid {
-  translate: calc(var(--px) * 12px) calc(var(--py) * 6px);
-}
-.depth-near {
-  translate: calc(var(--px) * 26px) calc(var(--py) * 12px);
-}
-.depth-host[data-lit] :is(.depth-far, .depth-mid, .depth-near) {
-  transition-duration: 700ms;
-}
-/* Lumière de l'élément : une lueur large et faible (couleur officielle de l'élément du perso) suit le
-   pointeur sur la scène. Seule lueur de la fiche ; derrière l'art et le texte, contraste mesuré. */
-.element-light {
-  position: absolute;
-  inset: 0;
-  z-index: -20;
-  pointer-events: none;
-  opacity: 0;
-  background: radial-gradient(38vmax 38vmax at var(--mx) var(--my), color-mix(in srgb, var(--element) 34%, transparent), transparent 70%);
-  transition: opacity 900ms ease-out;
-}
-.depth-host[data-lit] .element-light {
-  opacity: 1;
-}
-
-/* Défilement : l'art de la fiche recule et s'efface pendant qu'on descend vers les sections (lié au
-   défilement, navigateurs qui le proposent ; sinon l'art reste fixe). */
+/* Bandeau : l'art recule et s'efface pendant qu'on descend vers la suite (lié au défilement, si disponible). */
 @supports (animation-timeline: scroll()) {
   .scroll-recede {
     animation: scroll-recede linear both;
@@ -711,14 +800,13 @@ html:is([data-input='keyboard'], [data-input='gamepad']) .holo-host:focus .holo-
   }
   @keyframes scroll-recede {
     to {
-      scale: 1.08;
+      scale: 1.06;
       opacity: 0.35;
     }
   }
 }
 
-/* Lignes de liste qui entrent à l'écran au rythme du défilement (pas au chargement : celles qu'on n'a pas
-   encore atteintes attendent). Une ligne est entièrement là dès qu'elle est entièrement à l'écran. */
+/* Lignes de liste qui entrent à l'écran au rythme du défilement. */
 @supports (animation-timeline: view()) {
   @media (prefers-reduced-motion: no-preference) {
     .scroll-in {
@@ -735,101 +823,30 @@ html:is([data-input='keyboard'], [data-input='gamepad']) .holo-host:focus .holo-
   }
 }
 
-/* Nom en très grand : chaque lettre monte derrière un cache (marges pour les accents et le jambage). */
-.name-reveal-mask {
-  display: inline-block;
-  overflow: hidden;
-  padding: 0.16em 0.02em 0.1em;
-  margin: -0.16em -0.02em -0.1em;
-  vertical-align: bottom;
+/* Parallaxe légère de l'art (pointeur ou élément focalisé), écrite par usePointerDepth (depth.tsx). */
+.depth-host {
+  --px: 0;
+  --py: 0;
 }
-.name-reveal-ch {
-  display: inline-block;
-  animation: name-up 950ms cubic-bezier(0.16, 1, 0.3, 1) both;
+.depth-mid {
+  translate: calc(var(--px) * 14px) calc(var(--py) * 8px);
+  transition: translate 1200ms cubic-bezier(0.16, 1, 0.3, 1);
 }
-@keyframes name-up {
-  from {
-    transform: translateY(110%) rotate(6deg);
-  }
+.depth-host[data-lit] .depth-mid {
+  transition-duration: 700ms;
 }
 
-/* Verdict du testeur révélé comme un tirage : la pièce se retourne, un faisceau de la couleur du verdict
-   monte derrière elle puis s'éteint, le mot monte. Une fois par nouveau verdict ; « À recycler » sans faisceau. */
-.verdict-card {
-  animation: verdict-flip 800ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-@keyframes verdict-flip {
-  from {
-    transform: perspective(600px) rotateY(-100deg) scale(0.8);
-    opacity: 0;
-  }
-}
-.verdict-beam {
-  position: absolute;
-  inset: -60% 18%;
-  z-index: -1;
-  pointer-events: none;
-  border-radius: 999px;
-  background: linear-gradient(to top, transparent, color-mix(in srgb, var(--beam) 70%, transparent) 45%, transparent);
-  filter: blur(14px);
-  animation: verdict-beam 1300ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-@keyframes verdict-beam {
-  0% {
-    opacity: 0;
-    transform: scaleY(0.2);
-  }
-  30% {
-    opacity: 1;
-  }
-  100% {
-    opacity: 0;
-    transform: scaleY(1.15);
-  }
-}
-.verdict-word {
-  display: inline-block;
-  animation: name-up 900ms 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.verdict-recycle {
-  animation: verdict-dim 900ms ease-out both;
-}
-@keyframes verdict-dim {
-  from {
-    filter: none;
-  }
-  to {
-    filter: grayscale(0.85) brightness(0.8);
-  }
-}
-
-/* Changement de page : un trait or vertical, gradué comme le rail du logo, passe devant le bord de la
-   nouvelle page qui entre (mêmes durée et courbe que son balayage). */
+/* Changement de page : le nez de la rame (trait rouge Express) passe devant le bord de la page qui entre. */
 .rail-sweep {
   position: fixed;
   inset-block: 0;
   left: 0;
   z-index: 60;
-  width: 2px;
+  width: 5px;
   pointer-events: none;
-  background: color-mix(in srgb, var(--accent) 85%, transparent);
+  background: var(--accent);
   view-transition-name: rail-sweep;
-  animation: rail-sweep 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-.rail-sweep::before,
-.rail-sweep::after {
-  content: '';
-  position: absolute;
-  left: -5px;
-  width: 12px;
-  height: 2px;
-  background: inherit;
-}
-.rail-sweep::before {
-  top: 38%;
-}
-.rail-sweep::after {
-  top: 62%;
+  animation: rail-sweep 640ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 @keyframes rail-sweep {
   from {
@@ -866,21 +883,17 @@ html:is([data-input='keyboard'], [data-input='gamepad']) .holo-host:focus .holo-
     filter: none;
     transform: none;
   }
-  .orbit-ring {
-    stroke-dashoffset: 0;
-  }
-  .holo-tilt,
-  .depth-far,
   .depth-mid,
-  .depth-near {
-    transform: none !important;
+  .ticket-host,
+  .ticket-host .ticket-art img {
     translate: none !important;
+    rotate: none !important;
+    scale: none !important;
   }
-  .holo-foil,
-  .holo-glare,
-  .element-light,
-  .rail-sweep,
-  .verdict-beam {
+  .stamp {
+    scale: none;
+  }
+  .rail-sweep {
     display: none;
   }
   .scroll-recede {

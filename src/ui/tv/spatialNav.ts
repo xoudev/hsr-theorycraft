@@ -82,6 +82,9 @@ export function navScope(doc: Document = document): ParentNode {
 function isNavigable(el: HTMLElement): boolean {
   if (el.tabIndex < 0) return false;
   if (el.closest('[inert], [aria-hidden="true"]')) return false;
+  // Éléments réservés à la tabulation (lien d'évitement « Aller au contenu ») : collés en haut à gauche,
+  // ils se trouvent sur le chemin des flèches vers la barre de ligne (v7) et y bloqueraient le focus.
+  if (el.closest('[data-tv-ignore]')) return false;
   // Les radios d'un groupe n'ont qu'une entrée : celle cochée (comme la tabulation).
   if (el instanceof HTMLInputElement && el.type === 'radio' && !el.checked) {
     const group = el.form ?? el.ownerDocument;
@@ -154,8 +157,16 @@ export function moveFocus(dir: Direction, { smooth = true } = {}): boolean {
     return true;
   }
   const others = items.filter((el) => el !== active);
-  const index = pickNext(boxOf(active), others.map(boxOf), dir);
-  const next = others[index];
+  // Barre de ligne fixe en haut (v7) : page défilée, « haut » remonte d'abord dans la page (contenu
+  // passé au-dessus de l'écran) ; la barre n'est prise qu'en dernier recours. Start / Retour y mènent directement.
+  const content = dir === 'up' && window.scrollY > 0 ? others.filter((el) => !el.closest('[data-tv-bar]')) : others;
+  let pool = content;
+  let index = pickNext(boxOf(active), pool.map(boxOf), dir);
+  if (index < 0 && pool !== others) {
+    pool = others;
+    index = pickNext(boxOf(active), pool.map(boxOf), dir);
+  }
+  const next = pool[index];
   if (!next) return false;
   // Entrée dans une zone qui a une porte d'entrée (rail : la rubrique courante), comme sur une télé :
   // on n'atterrit pas sur l'élément le plus proche mais sur celui désigné par `data-tv-entry`.

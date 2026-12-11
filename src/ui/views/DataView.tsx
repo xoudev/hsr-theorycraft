@@ -14,7 +14,7 @@ import { ImportError, type ImportResult } from '../../import/ImportAdapter';
 import { parseAccountExport, serializeAccount } from '../../import/nativeAdapter';
 import { useAccount, emptyAccount } from '../../store/AccountStore';
 import { MAX_IMPORT_BYTES, SettingsSchema } from '../../store/schemas';
-import { Button, Explain, Label, Num, Panel, cx } from '../components/primitives';
+import { Button, Explain, Label, Num, Panel, SEP, cx } from '../components/primitives';
 import { ThemeChoice } from '../components/ThemeChoice';
 import { PageHero } from '../components/PageHero';
 import { useToast } from '../toast';
@@ -153,8 +153,8 @@ export function DataView() {
     <>
       <PageHero title="Réglages" lead="Tes données restent sur cet appareil, dans ce navigateur. Pense à faire une sauvegarde avant de changer d’appareil." />
       <div className="space-y-10 px-5 pt-6 pb-10 sm:px-8 tv:grid tv:items-start tv:grid-cols-[minmax(16rem,24rem)_minmax(0,1fr)] tv:space-y-0 tv:p-0">
-      <div className="tv-scroll hidden tv:sticky tv:top-0 tv:block tv:h-[100svh] tv:overflow-y-auto tv:border-r tv:border-line tv:bg-surface-2/60 tv:px-4 tv:py-[4vh]">
-        {/* Marqueur de la catégorie courante : barre + gras + couleur, pas la couleur seule. */}
+      <div className="tv-scroll hidden tv:sticky tv:top-[var(--bar-h)] tv:block tv:h-[calc(100svh-var(--bar-h))] tv:overflow-y-auto tv:border-r tv:border-line tv:bg-surface-2/60 tv:px-4 tv:py-[4vh]">
+        {/* Marqueur de la catégorie courante : trait rouge (« vous êtes ici », comme la barre) + fond + gras, pas la couleur seule. */}
         <nav aria-label="Catégories des réglages">
           <ul className="space-y-1">
             {SECTIONS.map(([id, label]) => {
@@ -168,11 +168,11 @@ export function DataView() {
                     data-tv-autofocus={current || undefined}
                     onClick={() => setActive(id)}
                     className={cx(
-                      'tv-pill relative flex min-h-14 w-full items-center rounded-xl px-4 text-left text-meta transition-colors',
-                      current ? 'bg-surface-3 font-semibold text-ink' : 'text-ink-muted hover:bg-surface-3/70 hover:text-ink active:bg-surface-3',
+                      'tv-pill relative flex min-h-14 w-full items-center rounded-md px-4 text-left text-meta transition-colors',
+                      current ? 'bg-surface-3 font-bold text-ink' : 'text-ink-muted hover:bg-surface-3/70 hover:text-ink active:bg-surface-3',
                     )}
                   >
-                    {current && <span aria-hidden className="absolute top-3 bottom-3 left-0 w-[3px] rounded-full bg-accent" />}
+                    {current && <span aria-hidden className="absolute top-3 bottom-3 left-0 w-1 rounded-[1px] bg-accent" />}
                     {label}
                   </button>
                 </li>
@@ -288,7 +288,7 @@ export function DataView() {
             </div>
           </Panel>
 
-          <Panel id="appearance" className={shown('appearance')} title="Apparence" description="« Système » suit le réglage clair ou sombre de ton appareil. L’accueil, la fiche perso et le menu restent sombres dans les deux thèmes, comme un écran de télé.">
+          <Panel id="appearance" className={shown('appearance')} title="Apparence" description="« Système » suit le réglage clair ou sombre de ton appareil. Le haut de l’accueil, la vitrine de la fiche perso et la barre de navigation restent de nuit dans les deux thèmes ; le reste suit ce réglage.">
             <ThemeChoice name="theme-settings" />
           </Panel>
 
@@ -362,7 +362,8 @@ export function DataView() {
               <ul className="space-y-1">
                 {meta.sources.map((s) => (
                   <li key={s.url} className="num break-all text-[12px]">
-                    {s.url.replace('https://raw.githubusercontent.com/', '')} · sha256 {s.sha256.slice(0, 12)}…
+                    {s.url.replace('https://raw.githubusercontent.com/', '')}
+                    {SEP}sha256 {s.sha256.slice(0, 12)}…
                   </li>
                 ))}
               </ul>

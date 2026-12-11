@@ -1,5 +1,5 @@
 /**
- * Mouvements v5 (vitrine façon site de lancement) : apparition des sections au défilement, mise au point
+ * Mouvements (v5, repris en v7) : apparition des sections au défilement, mise au point
  * des grandes images une fois chargées, écran d'ouverture. Les classes CSS associées sont dans index.css
  * (`.reveal`, `.img-reveal`, `.intro*`) et sont toutes neutralisées en mouvement réduit.
  *
@@ -7,6 +7,7 @@
  * premier affichage de la session) et ne joue qu'une fois.
  */
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { FlapText } from './flap';
 import { LogoMark } from './Logo';
 import { cx } from './primitives';
 
@@ -73,7 +74,7 @@ export function Reveal({
 const INTRO_KEY = 'hsr-intro-vue';
 /** Au-delà, on ouvre quoi qu'il arrive : une image lente ne doit pas bloquer l'accès à l'outil. */
 const INTRO_MAX_MS = 2600;
-/** Le temps que le logo finisse de se tracer (animation CSS `intro-draw`). */
+/** Le temps que le tableau finisse d'afficher le nom (palettes, voir flap.tsx). */
 const INTRO_MIN_MS = 1300;
 
 function introAlreadySeen(): boolean {
@@ -170,12 +171,12 @@ export function Intro() {
   const pct = Math.round((Math.min(done, STEPS.length) / STEPS.length) * 100);
   const current = STEPS[Math.min(done, STEPS.length - 1)] ?? STEPS[0];
   return (
-    <div data-intro className={cx('intro stage fixed inset-0 z-[70] flex flex-col items-center justify-center bg-bg text-ink', leaving && 'is-leaving')}>
-      <div className="intro-draw">
-        <LogoMark size={132} />
-      </div>
-      <p className="intro-title display mt-8 text-[clamp(2.5rem,6vw,4.5rem)]">
-        HSR <span className="text-ink-muted">Theorycraft</span>
+    <div data-intro className={cx('intro stage fixed inset-0 z-[70] flex flex-col items-center justify-center bg-bg px-4 text-ink', leaving && 'is-leaving')}>
+      <LogoMark size={96} />
+      {/* Le nom de l'app arrive sur le tableau des départs, palette par palette (motif de la v7). */}
+      <p className="mt-8 flex flex-col items-center gap-[0.12em] text-[clamp(2rem,7vw,5.5rem)]">
+        <FlapText text="HSR" tiles />
+        <FlapText text="THEORYCRAFT" tiles delay={150} />
       </p>
       <div className="mt-10 w-[min(22rem,70vw)]">
         <div
@@ -198,12 +199,12 @@ export function Intro() {
   );
 }
 
-// ------------------------------------------------------------------ Trait « rail » entre deux pages
+// ------------------------------------------------------------------ Nez de la rame entre deux pages
 /** Vrai après le premier affichage : le tout premier écran n'a pas de transition, donc pas de trait. */
 let firstRouteShown = false;
 
 /**
- * Trait or gradué (le rail du logo) qui passe devant le bord de la nouvelle page pendant la transition.
+ * Trait rouge Express (le nez de la rame) qui passe devant le bord de la nouvelle page pendant la transition.
  * À rendre avec `key` = l'adresse de la page : il se recrée et rejoue à chaque changement. Absent sans
  * l'API View Transitions (pas de balayage à accompagner) et en mouvement réduit.
  */

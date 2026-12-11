@@ -3,7 +3,7 @@
  *  - Portrait : l'art en pied plein format, qui apparaît en fondu par-dessus l'art carte déjà chargé ;
  *  - Drawer : un panneau latéral modal (sections de la fiche, saisie d'une relique, critères), fermé par Échap ou B ;
  *  - Stage : une scène sombre dans les deux thèmes, dont l'ambiance vient de l'art d'un perso (flou) ;
- *  - PosterCard : l'affiche d'un perso (art seul), un lien vers sa fiche ;
+ *  - PosterCard : le billet d'un perso (v7 : art + talon perforé), un lien vers sa fiche ;
  *  - Shelf : une rangée horizontale (« étagère ») qui défile au rythme du focus.
  * La navigation aux flèches et à la manette est générale (ui/tv/spatialNav). Mouvement : seulement des
  * transitions courtes, coupées si le système le demande.
@@ -14,7 +14,6 @@ import { characterArtUrl, characterPortraitUrl, getCharacter } from '../../data/
 import type { CharacterStatus } from '../../engine/gapAnalysis';
 import { href } from '../router';
 import { useReducedMotion } from '../hooks';
-import { usePointerDepth } from './depth';
 import { CharArt, GameImg, Num, STATUS_META, cx } from './primitives';
 
 // ------------------------------------------------------------------ Portrait
@@ -124,7 +123,7 @@ export function Drawer({
       <button type="button" tabIndex={-1} aria-label="Fermer le panneau" className="absolute inset-0 bg-black/55" onClick={onClose} />
       <div ref={panelRef} className={cx('absolute inset-y-0 right-0 flex w-full flex-col bg-surface shadow-[var(--shadow)]', size === 'lg' ? 'sm:w-[min(1180px,94vw)]' : 'sm:w-[min(760px,92vw)] 2xl:w-[min(980px,56vw)]')}>
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3 sm:px-6">
-          <h2 id={titleId} className="text-[18px] font-semibold tv:text-lead">
+          <h2 id={titleId} className="display text-[1.5rem] uppercase tv:text-[clamp(1.5rem,3vh,2rem)]">
             {title}
           </h2>
           <button type="button" onClick={onClose} className="inline-flex min-h-11 items-center rounded-md px-3 text-[14px] text-ink-muted hover:bg-surface-2 hover:text-ink">
@@ -157,12 +156,13 @@ export function Stage({ backdropProfileId, className, children, ...rest }: HTMLA
 }
 
 
-// ------------------------------------------------------------------ Affiche
+// ------------------------------------------------------------------ Billet
 /**
- * Affiche d'un perso, au format des rangées de télé : l'art seul, sans texte dessus (le nom et le statut
- * s'affichent en grand dans le bandeau quand l'affiche a le focus). Le nom complet et le statut sont dans
- * le nom accessible ; sur téléphone (pas de bandeau qui suit le focus), le nom s'affiche sous l'art.
- * Un mince trait d'avancement, de la couleur du statut, est posé au pied de l'art.
+ * Billet d'un perso (v7) : l'art en haut, le talon en bas, séparés par la ligne perforée. Le talon porte
+ * ce qu'un billet porte : le nom (destination), le statut (signal de couleur + mot) et l'avancement en
+ * chiffres. Un trait de rareté (or 5★, violet 4★, la convention du jeu) borde le haut de l'art.
+ * Le nom accessible du lien reprend tout ; le contenu visible du talon est masqué aux lecteurs d'écran
+ * pour ne pas le lire deux fois.
  */
 export function PosterCard({
   profileId,
@@ -171,7 +171,6 @@ export function PosterCard({
   completion,
   autoFocus = false,
   detail,
-  showName = false,
 }: {
   profileId: string;
   name: string;
@@ -180,31 +179,29 @@ export function PosterCard({
   autoFocus?: boolean;
   /** Complément du nom accessible (ex. « Survie dans cette équipe »). */
   detail?: string;
-  /** Nom visible sous l'affiche aussi en mode TV (grilles de l'accueil ; les rangées de télé n'en ont pas besoin). */
-  showName?: boolean;
 }) {
   const pct = status !== 'NO_DATA' && completion !== null ? Math.round(completion * 100) : null;
   const label = [name, STATUS_META[status].label, pct !== null ? `avancement ${pct} %` : null, detail].filter(Boolean).join(', ');
-  const ref = useRef<HTMLAnchorElement>(null);
-  usePointerDepth(ref);
-  // Rareté du perso : la feuille holographique est dorée pour un 5★, violette pour un 4★ (comme les cartes du jeu de cartes à collectionner).
   const rarity = getCharacter(profileId)?.rarity ?? 4;
   return (
     // data-spot : l'accueil suit le perso focalisé ou survolé pour mettre à jour son bandeau.
-    <a ref={ref} href={href({ name: 'char', profileId })} data-spot={profileId} data-tv-autofocus={autoFocus || undefined} aria-label={label} onClick={morphToFiche} className="holo-host tv-focus group block rounded-lg">
-      <span className="holo-tilt relative block overflow-hidden rounded-lg" data-rarity={rarity === 5 ? '5' : '4'}>
-        <CharArt profileId={profileId} width={376} height={512} className="aspect-[3/4] rounded-lg transition-[filter] group-active:brightness-95" />
-        {/* Carte de collection : la feuille (couleur de la rareté) et le reflet suivent le pointeur ou s'allument au focus. Décoratif. */}
-        <span aria-hidden className="holo-foil" />
-        <span aria-hidden className="holo-glare" />
-        {pct !== null && (
-          <span aria-hidden className="absolute inset-x-2 bottom-2 h-1 overflow-hidden rounded-full bg-black/55">
-            <span className={cx('block h-full rounded-full', STATUS_META[status].fill)} style={{ width: `${Math.max(4, pct)}%` }} />
+    <a href={href({ name: 'char', profileId })} data-spot={profileId} data-tv-autofocus={autoFocus || undefined} aria-label={label} onClick={morphToFiche} className="ticket-host tv-focus group block rounded-xl">
+      <span className="ticket">
+        <span className="ticket-art relative block overflow-hidden">
+          <CharArt profileId={profileId} width={376} height={512} className="aspect-[4/5] transition-[filter] group-active:brightness-95" />
+          {/* Rareté : trait or (5★) ou violet (4★) en haut du billet, la convention de couleur du jeu. */}
+          <span aria-hidden className={cx('absolute inset-x-0 top-0 h-1.5', rarity === 5 ? 'bg-r5' : 'bg-r4')} />
+        </span>
+        <span aria-hidden className="ticket-stub flex flex-col justify-center gap-1 px-3">
+          <span className="display truncate text-[clamp(1.15rem,2.3vh,1.5rem)] uppercase">{name}</span>
+          <span className="flex items-center justify-between gap-2 text-[13px] tv:text-[clamp(0.8125rem,1.45vh,1rem)]">
+            <span className="flex min-w-0 items-center gap-1.5 font-semibold">
+              <span className={cx('size-2.5 shrink-0 rounded-[1px]', STATUS_META[status].fill)} />
+              <span className="truncate">{STATUS_META[status].label}</span>
+            </span>
+            {pct !== null && <Num className="font-bold">{pct}&nbsp;%</Num>}
           </span>
-        )}
-      </span>
-      <span aria-hidden className={cx('mt-2 block truncate text-[14px] font-medium', showName ? 'tv:text-meta' : 'tv:hidden')}>
-        {name}
+        </span>
       </span>
     </a>
   );
@@ -240,7 +237,7 @@ export function Shelf<T>({
   items,
   itemKey,
   renderItem,
-  itemClassName = 'w-[clamp(7.5rem,13vh,11rem)]',
+  itemClassName = 'w-[clamp(9rem,15vh,12.5rem)]',
 }: {
   id: string;
   title: ReactNode;
@@ -268,7 +265,7 @@ export function Shelf<T>({
   const arrow = 'absolute top-1/2 z-10 hidden h-14 w-11 -translate-y-1/2 items-center justify-center rounded-md bg-bg/85 text-[26px] text-ink opacity-0 transition-opacity group-hover/shelf:opacity-100 hover:bg-surface-2 disabled:hidden sm:flex';
   return (
     <section aria-labelledby={titleId} className="group/shelf">
-      <h2 id={titleId} className="flex items-baseline gap-2.5 text-meta font-semibold">
+      <h2 id={titleId} className="display flex items-baseline gap-3 text-[clamp(1.5rem,3vh,2.25rem)] uppercase">
         {title}
         {count !== undefined && <Num className="font-normal text-ink-muted">{count}</Num>}
       </h2>

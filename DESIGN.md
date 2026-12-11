@@ -2,15 +2,94 @@
 
 ## Lecture du projet
 
-Application compagnon personnelle pour un seul joueur de Honkai: Star Rail. On l'ouvre pour répondre à trois questions : « ce perso est-il prêt ? », « cette pièce vaut-elle la peine ? », « quoi farmer ensuite ? ». Le langage visuel est calme et éditorial : papier clair ou graphite sombre, titres en serif, et l'art des personnages comme seule source de couleur riche.
+Application compagnon personnelle pour un seul joueur de Honkai: Star Rail. On l'ouvre pour répondre à trois questions : « ce perso est-il prêt ? », « cette pièce vaut-elle la peine ? », « quoi farmer ensuite ? ». Depuis la v7, l'app est une gare de l'Astral Express : la signalétique ferroviaire (tableau des départs, plan de ligne, billets) répond à ces questions, sur papier crème ou de nuit, avec l'art des personnages comme seule image riche.
+
+**Design Read (v7)** : « Reading this as: outil personnel pour un seul fan de HSR, à la télé (manette) et au téléphone, dans un langage de signalétique ferroviaire, réglages ÉNERGIE 3 / RYTHME 3 / MOUVEMENT 3. »
 
 | Réglage | Valeur | Effet |
 |---|---|---|
-| ÉNERGIE | 3 (v5, site de lancement) | l'art du perso en très grand au centre de la fiche, les noms en serif géant, des pages qui s'ouvrent comme une affiche ; la couleur reste réservée aux statuts, à un seul accent et à l'art |
-| RYTHME | 3 | chaque page alterne une scène plein cadre (fiche, accueil, en-têtes de page) et des sections de lecture plus calmes ; les compositions changent d'une section à l'autre (orbite de reliques, affiches, colonnes) |
-| MOUVEMENT | 3 (chorégraphie courte, réactive en v6) | écran de chargement, transition entre les pages, apparition des sections au défilement, reliques qui entrent l'une après l'autre ; chaque mouvement a un but écrit (tableau « Mouvement v5 »), joue une seule fois, rien ne boucle, et tout est coupé en mouvement réduit |
+| ÉNERGIE | 3 | noms en lettres condensées géantes, tableau des départs en cases, art en pied ; la couleur reste réservée à l'art, aux statuts (toujours avec un libellé), à la ligne de l'élément du perso et à un seul accent, le rouge Express |
+| RYTHME | 3 | chaque page a sa composition : quai + tableau puis billets (accueil), art + plan de ligne puis sections (fiche), billet tamponné à côté du formulaire (testeur), rames et ligne d'arrêts (équipes) ; scènes de nuit et sections de lecture alternent |
+| MOUVEMENT | 3 (chorégraphies courtes) | palettes qui tournent, ligne qui se trace, rame qui glisse, tampon ; chaque mouvement a un but écrit (« Mouvement v7 »), joue une fois, rien ne boucle, tout est coupé en mouvement réduit |
 
 Version 3 : la v2 (nuit et or, carte stellaire WebGL, cartes inclinées) a été jugée « dashboard » et difficile à comprendre par le propriétaire. Cette refonte repart de la question que chaque écran doit trancher.
+
+## Version 7 : l'Express (refonte complète)
+
+Demande du propriétaire : « repense tout le design de 0 car il n'est pas incroyable, prends ton temps et fais un truc de fou », avec la mise en garde déjà donnée contre le « design IA ». Lecture retenue : les v4 à v6 empilaient des effets (lueur, cartes holographiques, orbites) sur une base d'app de streaming générique ; aucun élément ne disait « Star Rail ». La v7 part du monde du jeu plutôt que d'une tendance d'interface : on voyage à bord de l'Astral Express, l'app devient donc une gare, et chaque écran emprunte l'objet de signalétique ferroviaire qui répond déjà à sa question.
+
+**Références** (méthode, rien de copié : ni logo, ni plan, ni mise en page relevée d'un réseau réel ou d'un site) :
+
+| Source | Ce qui en est repris |
+|---|---|
+| Tableaux de départs à palettes (convention des gares et aéroports) | des lettres qui défilent avant de se poser ; une ligne par départ ; colonnes N°, Destination, Voie, État |
+| Plans de ligne de métro (convention) | des stations sur un trait à la couleur de la ligne, une correspondance en pointillé, la station courante cerclée |
+| Billets de train (convention) | talon séparé par un pointillé, encoches, tampon de contrôle |
+| [Big Shoulders](https://github.com/xotypeco/big_shoulders) (README du dépôt officiel) | « créée pour le Chicago Design System », des formes ancrées dans l'histoire ferroviaire de Chicago : la voix des titres |
+| [Overpass](https://github.com/RedHatOfficial/Overpass) (README du dépôt officiel) | « inspirée de Highway Gothic », la police de la signalisation routière américaine : lisible de loin, la voix du texte courant |
+
+Galeries visées mais non consultables : Codrops et Prydwen répondent par une vérification Cloudflare (403), Awwwards par « upstream request failed », activetheory.net renvoie vers une page « navigateur non pris en charge ». Rien n'en est tiré.
+
+Jeu de mots assumé : en français, « Voie » désigne à la fois la Voie du perso (Chasse, Érudition…) et le quai d'une gare ; le tableau des départs a donc une colonne « Voie ».
+
+| Élément | Où | Raison |
+|---|---|---|
+| Barre de ligne | toutes les pages, mode TV | les 4 rubriques sont les stations d'une ligne en haut de l'écran (72 px, fixe) ; la station courante porte la rame rouge (forme, couleur, gras et `aria-current`), qui glisse d'une station à l'autre au changement de page. Aux flèches, on y entre par la station courante, et Bas ramène à l'élément du contenu quitté. Sur téléphone, la même ligne en bas |
+| Quai | haut de l'accueil, nuit dans les deux thèmes | par défaut, le perso renseigné dont l'action est la plus urgente, sous l'écriteau « Prochain départ » ; un perso choisi sur le tableau est « À quai ». Le nom en très grand se pose en palettes, avec son statut et deux actions ; à droite, le tableau des départs |
+| Tableau des départs | accueil | jusqu'à 8 persos à mettre à quai (le prochain départ, les récents, puis les deux premiers de chaque statut). Une ligne : numéro en cases (rouge sur la ligne à quai), art, nom en palettes, Voie (à partir de 1440 px), avancement en cases, État (à partir de 640 px ; sur téléphone, sous le nom). Choisir une ligne met ce perso à quai (`aria-pressed`). Colonnes de largeur fixe : toutes les lignes s'alignent |
+| Billets | accueil, plus bas (suit le thème) | chaque perso est un billet perforé : art, filet de rareté (or 5★, violet 4★), talon pointillé avec nom, statut et avancement ; billets groupés par statut. Il se soulève et pivote un peu au survol ou au focus |
+| Plan de ligne des reliques | fiche | les 6 pièces sont les stations d'une ligne à la couleur de l'élément du perso (éclaircie si besoin pour garder 3:1 sur la nuit, `lineColor`) : Caverne (Tête, Mains, Corps, Pieds), une correspondance en pointillé, puis Planaire (Sphère, Corde). Les sets réellement portés sont écrits au-dessus de chaque tronçon. Chaque station dit la pièce, la stat principale (en rouge si elle est à changer), le verdict et la qualité ; une station vide est en pointillé (« Saisir la pièce »). Horizontale en mode TV, verticale sur téléphone |
+| Billet tamponné | Tester une relique | la pièce testée est un billet ; le verdict tombe dessus comme un tampon de contrôle (« À garder » en vert, « À recycler » en orange) et le talon donne la destination : le perso visé, d'autres persos de la box, ou le recyclage |
+| Rames attelées | Équipes | chaque équipe est une rame, ses membres des voitures reliées par un attelage |
+| Prochains arrêts | Équipes | les sets à farmer sont les arrêts d'une ligne verticale, dans l'ordre ; seul le premier est cerclé de rouge (le prochain arrêt) |
+| En-tête de page | Tester, Équipes, Réglages | titre en capitales condensées sur la nuit, posé sur un « quai » (pastille de station et trait), puis la phrase qui dit à quoi sert la page |
+| Écran d'ouverture | une fois par session | « HSR / THEORYCRAFT » en cases de tableau qui défilent puis se posent, pendant le chargement réel |
+
+Retirés en v7 : cartes holographiques, lumière de l'élément, orbite de reliques et ses ellipses, nom révélé derrière un cache, chiffres qui montent, tirage du verdict avec faisceau, rail de navigation à gauche, polices Instrument Serif et Instrument Sans.
+
+### Mouvement v7
+
+| Mouvement | Déclencheur | Durée | But | Arrêt |
+|---|---|---|---|---|
+| Palettes | nom à quai, lignes du tableau, nom de la fiche, ouverture | 50 ms par pas, quelques caractères par lettre, de gauche à droite (environ 1 s) | le geste du tableau des départs : un nouveau départ s'affiche | une fois, à l'entrée à l'écran ; texte posé d'emblée en mouvement réduit |
+| Tracé de la ligne | ouverture de la fiche | 260 ms par segment, à la suite ; stations en 600 ms, 110 ms d'écart | lire l'ordre des emplacements, Caverne puis Planaire | une fois ; coupé en mouvement réduit |
+| Rame qui glisse | changement de rubrique | 560 ms | dire d'où l'on part et où l'on arrive, dans la barre | API View Transitions requise ; coupé en mouvement réduit |
+| Nez de la rame | changement de page | 640 ms | un trait rouge passe devant le bord de la page qui entre | idem |
+| Tampon | nouveau verdict | 520 ms, puis le billet encaisse le coup (360 ms) | un verdict est une décision : il se tamponne | une fois par verdict ; tampon déjà posé en mouvement réduit |
+| Billet soulevé | survol, focus clavier ou manette | 220 ms | dire « ce billet se prend » | instantané en mouvement réduit |
+| Transition de page, sections au défilement, art qui recule | inchangés (v5) | | | |
+
+Rien ne boucle. Pendant que les palettes tournent, les lettres séparées sont cachées aux lecteurs d'écran, qui lisent une copie entière du texte (sinon le nom serait épelé) ; en cases, le conteneur porte `role="img"` et le libellé complet.
+
+### Accent v7 : le rouge Express
+
+Un seul accent, `#b8241c` (clair) et `#c42b22` (nuit). Il veut dire « vous êtes ici », « ce que vous avez choisi » et « l'action principale », rien d'autre :
+
+- position : station courante et rame (barre de ligne et barre du bas), nez de la rame, barre de l'écran d'ouverture ;
+- choix : trait de l'élément choisi dans une liste (cible du testeur, combinaison, catégorie de réglage), emplacement et set choisis dans le formulaire, case du numéro de la ligne à quai, anneau de la relique ouverte dans le tiroir, soulignement de la section courante de la fiche, carte de stat en cours de modification ;
+- prochain : premier arrêt de la ligne de farm ;
+- action principale : bouton principal (« Ouvrir la fiche », « Voir quoi faire »), lien d'évitement, cases à cocher.
+
+Jamais pour un statut (« À corriger » est orange, `--fail`), ni en fond de section, ni en décoration. Le petit carré « Critères personnalisés » est passé de l'accent à l'encre en v7 pour cette raison. Le bouton principal devient rouge (il était encre en v3) : dans une gare, l'action se lit à sa couleur, et elle reste unique par écran.
+
+### Contraste mesuré (v7)
+
+Méthode des versions précédentes (texte rendu transparent, capture du fond réel, pire pixel sous chaque texte visible ; petites icônes et pastille de quai masquées pour la mesure, car la boîte de ligne des très grands titres les touche sans qu'aucune lettre ne les recouvre ; texte passé sous une barre fixe non compté). 12 vues (accueil en haut et défilé, deux fiches, les 4 sections de la fiche, Tester avant et après verdict, Équipes, Réglages), deux thèmes, 1920 × 1080, 1280 × 720 et 390 × 844, plus l'accueil en 1600 × 900 : aucun texte sous le seuil AA ; le pire cas est 5,02:1 (« Urgent », thème clair). Jetons, calculés : texte le plus pâle 6,57:1 (clair) et 7,43:1 (nuit) sur le fond ; texte sur accent 6,02:1 et 5,36:1 ; texte des cases 12,54:1.
+
+### Défauts trouvés par la vérification v7 et corrigés
+
+| Défaut | Cause | Correction |
+|---|---|---|
+| Aux flèches, le focus restait bloqué sur « Aller au contenu » en remontant vers la barre | le lien d'évitement est collé en haut à gauche, sur le chemin des flèches vers la barre de ligne | les éléments `data-tv-ignore` sont exclus de la navigation spatiale ; le lien reste atteint au premier Tab |
+| Un titre en palettes était lu lettre par lettre (« P o u r … ») pendant l'animation | chaque lettre est une boîte à part | copie entière masquée à l'écran pour les lecteurs d'écran, lettres cachées aux technologies d'assistance |
+| « Corps ·Actrice des songes étoilés » | Overpass dessine le point médian U+00B7 avec une chasse nulle (mesuré : 0 px) | séparateur U+2219, même dessin, vraie chasse (7 px à 28 px) : constantes `DOT` et `SEP` |
+| Au-delà de 1440 px, la colonne État du tableau passait à la ligne | variante `min-[1440px]` (px) rangée avant `sm:` (rem) par Tailwind | seuil écrit en rem (`min-[90rem]`) |
+| La colonne Voie se décalait d'une ligne à l'autre | chaque ligne est sa propre grille, colonnes « auto » | colonnes de largeur fixe (cases : 3,4 fois leur taille, de quoi loger « 100% » ; État : la place de « Pas encore importé ») |
+| Une frappe ou un Échap juste après l'ouverture de la recherche partaient au bouton | le champ recevait le focus une image plus tard | focus avant la première image ; Échap écouté sur la fenêtre tant que la recherche est ouverte |
+
+Note de méthode : quelques classes ont été modifiées en lot par `sed` ou par un court script Python pendant la v7 (barre de navigation dans `App.tsx`, classes de `PlannerView`, du testeur et d'un libellé de `media.tsx`, un commentaire de `motion.tsx`). Ce sont des remplacements ponctuels dans le source, relus et vérifiés par la compilation, le lint et le parcours ; aucun script ne reste dans le dépôt et aucune fonctionnalité ne dépend d'un correctif appliqué au CSS.
+
+Les sections « Version 6 » à « Mode TV et manette (v3.2) » ci-dessous sont l'historique des versions précédentes : ce qu'elles décrivent et que la liste « Retirés en v7 » nomme n'existe plus. Les sections générales (à partir de « Principes et sources ») décrivent l'état actuel.
 
 ## Version 6 : profondeur et cartes de collection
 
@@ -195,53 +274,55 @@ Noms de sets genrés : le jeu choisit la forme selon le Pionnier du joueur ; l'a
 
 ## Navigation
 
-v4 : rail à gauche en mode TV, barre en bas sur téléphone (voir « Version 4 »). Quatre destinations, la page courante marquée par `aria-current`, une pastille de fond, un trait or et le gras (la marque reste visible sans la couleur, rail replié compris). La recherche (`Ctrl K`, `/`, Y ou le bouton « Rechercher ») est dans les deux barres. Le lien d'évitement « Aller au contenu » déplace le focus sans changer l'adresse (le routeur lit le hash).
+v7 : barre de ligne en haut en mode TV, la même ligne en bas sur téléphone (voir « Version 7 »). Quatre stations, la page courante marquée par `aria-current`, la rame rouge posée sur sa pastille et le gras (forme et graisse en plus de la couleur). La recherche (`Ctrl K`, `/`, Y ou le bouton « Rechercher ») est dans les deux barres. Le lien d'évitement « Aller au contenu » déplace le focus sans changer l'adresse (le routeur lit le hash) ; il est atteint au premier Tab, jamais aux flèches.
 
 ## Thème
 
-Clair et sombre, choix du propriétaire. Par défaut l'app suit le système ; « Système / Clair / Sombre » se règle dans Réglages, catégorie Apparence. L'accueil, la fiche perso, le rail, la barre du bas et le verdict du testeur restent sombres dans les deux thèmes (`.stage`, mêmes jetons que le thème sombre), comme un écran de télé ; formulaires, équipes et réglages suivent le thème. `public/theme-init.js` pose le thème avant le premier rendu pour éviter un flash.
+Clair et sombre, choix du propriétaire. Par défaut l'app suit le système ; « Système / Clair / Sombre » se règle dans Réglages, catégorie Apparence. En v7, le haut de l'accueil (quai et tableau), la vitrine de la fiche, les en-têtes de page, la colonne du verdict et les barres de navigation restent de nuit dans les deux thèmes (`.stage`, mêmes jetons que le thème sombre), comme un quai éclairé la nuit ; le reste (billets, sections de la fiche, formulaires, équipes, réglages) suit le réglage, sur papier crème en clair. `public/theme-init.js` pose le thème avant le premier rendu pour éviter un flash.
 
 ## Palette
 
-Jetons dans `src/index.css` (`:root` clair, `[data-theme="dark"]` et `prefers-color-scheme` pour le sombre), exposés à Tailwind par `@theme inline`.
+Jetons dans `src/index.css` (`:root` clair, `[data-theme="dark"]` et `prefers-color-scheme` pour le sombre), exposés à Tailwind par `@theme inline`. Contrastes calculés sur le fond de chaque thème.
 
-| Rôle | Clair | Sombre | Raison |
+| Rôle | Clair | Nuit | Raison |
 |---|---|---|---|
-| Fond | `#f6f5f2` | `#111113` | papier chaud et graphite neutre, pas de bleu nuit : la couleur reste à l'art |
-| Surfaces | `#fff`, `#f0efeb`, `#e6e4df` | `#19191c`, `#212125`, `#2a2a2f` | trois niveaux pour page, panneau et élément actif, sans ombre |
-| Texte | `#1a1a1e` / `#45454c` / `#5f5f67` | `#ededef` / `#b0b0b8` / `#9a9aa3` | le plus faible passe AA sur la surface la plus foncée de son thème (4,98:1 et 5,12:1) |
-| Accent | `#c08a2e`, texte `#8a6220` | `#e0b565` | or discret, rappel de l'univers du jeu ; variante foncée pour le texte en clair |
-| Bouton principal | encre sur blanc | clair sur graphite | le bouton principal est noir/blanc, pas doré : l'accent garde sa rareté |
-| Statuts | `#c0362c`, `#a15c07`, `#18794e`, `#6e56cf` | `#ff8a80`, `#f5b94c`, `#4cc38a`, `#b9a3f5` | à corriger, à améliorer, prêt, excellente ; toujours accompagnés d'un libellé texte |
+| Fond | `#f2eadb` | `#100d0c` | papier de billet crème et nuit chaude (brun très sombre, pas de bleu) : la couleur reste à l'art |
+| Surfaces | `#fbf6ec`, `#ebe2d0`, `#dfd3bd` | `#191513`, `#221d1a`, `#2d2622` | trois niveaux pour page, panneau et élément actif |
+| Texte | `#18130f` / `#4a4036` / `#5b5044` | `#f4ecdc` / `#c8bca8` / `#ab9f8b` | encre d'imprimerie ; le plus pâle est à 6,57:1 (clair) et 7,43:1 (nuit) sur le fond |
+| Accent (rouge Express) | `#b8241c`, texte `#9c1e17` | `#c42b22`, texte `#ff8a7c` | le rouge des voitures de l'Express ; texte clair dessus à 6,02:1 et 5,36:1. Voir « Accent v7 » |
+| Cases du tableau | `#2f2825`, lettres `#f6eedd` | idem | les palettes sont un objet, pas une surface du thème : mêmes couleurs partout (12,54:1) |
+| Statuts | `#a64600`, `#7a5d00`, `#18693c`, `#1d5899` | `#ff9a4d`, `#f2cf5b`, `#62d394`, `#8fc6ff` | à corriger (orange, distinct du rouge Express), à améliorer, prêt, excellente ; toujours avec un libellé texte et un carré |
+| Ligne de l'élément | couleur officielle de l'élément | idem, éclaircie si besoin | seule couleur propre à chaque perso hors de son art, sur le plan de ligne ; au moins 3:1 sur la nuit (`lineColor`, testé) |
 
 ## Accent : où et pourquoi
 
-Uniquement pour orienter : trait de la rubrique courante (rail, barre du bas) et de l'élément choisi dans une liste, anneau de focus, pièce sélectionnée dans le testeur, premier set à farmer, set récent. Jamais sur un bouton principal ni en fond de section.
+Voir « Accent v7 : le rouge Express » plus haut.
 
 ## Typographie
 
 | Usage | Police | Raison |
 |---|---|---|
-| Titres de page (H1), nom du perso, verdict du testeur | Instrument Serif | ton éditorial et posé ; un seul niveau en serif pour marquer le titre de chaque page |
-| Échelle TV (v4) | `text-hero` 40 à 88 px, `text-title` 28 à 48 px, `text-lead` 16 à 24 px, `text-meta` 15 à 20 px (`clamp()` sur la hauteur de l'écran) | lisible à 3 m sur une télé, sans grossir sur un petit écran |
-| Tout le reste | Instrument Sans (variable) | sans-serif lisible en petite taille, même famille de dessin que le serif |
-| Chiffres | Instrument Sans, `tabular-nums` (`.num`) | les colonnes de stats s'alignent sans police monospace |
+| Titres, noms des persos, écriteaux, tampon | Big Shoulders Display (variable), capitales | condensée « American Gothic » créée pour la signalétique de Chicago, dessinée d'après son histoire ferroviaire (README officiel) : beaucoup de lettres dans peu de largeur, lisible de loin, la voix d'un quai |
+| Texte courant, formulaires | Overpass (variable) | inspirée de Highway Gothic, la police des panneaux routiers américains (README officiel) : faite pour être lue vite et de loin, chiffres nets |
+| Chiffres | Overpass, `tabular-nums` (`.num`) | les colonnes de stats s'alignent sans police monospace |
+| Échelle TV | `text-hero`, `text-title`, `text-lead`, `text-meta` (`clamp()` sur la hauteur de l'écran) | lisible à 3 m sur une télé, sans grossir sur un petit écran |
 
-Auto-hébergées via `@fontsource`, aucune requête vers un service de polices.
+Auto-hébergées via `@fontsource-variable` (licence OFL-1.1), aucune requête vers un service de polices. Séparateur de texte : `∙` (U+2219) et non `·`, qu'Overpass dessine sans chasse (voir « Défauts trouvés »).
 
-## Motif d'identité : le rail gradué
+## Motif d'identité : la ligne
 
-Le logo (hexagone de relique traversé d'un rail en orbite) porte trois graduations. Le même rail gradué sert de barre d'avancement et de qualité partout dans l'app, avec les graduations aux seuils de qualité réglés par l'utilisateur (« Provisoire », « Bonne », « Excellente »). Aucun élément de marque HoYoverse.
+v7 : la ligne de l'Express (stations sur un trait) est le motif répété : barre de navigation, plan des reliques, prochains arrêts du farm, attelages des équipes, quai sous les titres de page. Le logo (hexagone de relique traversé d'un rail en orbite) reste ; le rail gradué reste la barre d'avancement et de qualité, avec les graduations aux seuils réglés par l'utilisateur (« Provisoire », « Bonne », « Excellente »). Aucun élément de marque HoYoverse.
 
 ## Doses
 
 | Effet | Où | Raison |
 |---|---|---|
-| Ombre | toasts, panneaux latéraux, palette de recherche | seuls éléments posés au-dessus de la page ; tout le reste est à plat |
+| Ombre | toasts, panneaux latéraux, palette de recherche | seuls éléments posés au-dessus de la page ; tout le reste est à plat (v7 : la rame n'a qu'un liseré de 3 px couleur du fond, pour se détacher du trait) |
 | Verre (flou) | aucun | retiré en v3 |
-| Flou, dégradé | fond des scènes uniquement (art flou + voile dégradé) | ambiance propre à chaque perso ; le voile tient le contraste du texte (mesuré) |
+| Flou | apparition d'une image pendant son chargement (`.img-reveal`, 14 px) | masque le chargement progressif ; plus aucun art flou en fond depuis v7 |
+| Dégradé | voile sous le texte posé sur un art (vitrine de la fiche) | tient le contraste du texte (mesuré), rien de décoratif |
 | Lueur | aucune | |
-| Rayons | 6 / 10 / 16 px, pilule | champs et boutons, panneaux, cartes d'art ; pilule seulement pour les boutons d'action des pages TV (voir « Version 4 ») |
+| Rayons | `rounded-sm` / `rounded-md`, cases du tableau à 1 px, pilule pour les stations et la rame seulement | un billet et une palette ont des coins presque vifs ; le rond est réservé à ce qui est une station |
 | Icônes | icônes du jeu (Voie, élément, stat, pièces) | elles disent quelque chose de précis ; en clair, les icônes blanches du jeu sont passées en encre (`.glyph`) |
 
 ## Mouvement
@@ -251,10 +332,11 @@ Le logo (hexagone de relique traversé d'un rail en orbite) porte trois graduati
 | Couleur au survol | montrer ce qui est cliquable | aucun besoin |
 | Rotation du chevron des sections repliables | indiquer ouvert ou fermé | désactivé en mouvement réduit |
 | Défilement des rangées (boutons ‹ ›) | montrer d'où viennent les affiches suivantes | instantané en mouvement réduit |
-| Rail qui se déplie (180 ms) | montrer les libellés au moment où on entre dans le menu | désactivé en mouvement réduit |
 | Rangée focalisée remontée en haut | garder la rangée courante et le héros visibles ensemble | instantané en mouvement réduit |
-| Remplissage du rail (300 ms) | relier une modification à son effet | désactivé en mouvement réduit |
+| Remplissage du rail gradué (300 ms) | relier une modification à son effet | désactivé en mouvement réduit |
 | Entrée des toasts (180 ms) | signaler un message nouveau | une fois, désactivé en mouvement réduit |
+
+Les mouvements propres à la v7 (palettes, tracé de ligne, rame, nez, tampon, billet soulevé) sont décrits dans « Mouvement v7 ». Aucun ne boucle : chacun joue une fois, sur un changement réel.
 
 La carte stellaire WebGL et l'inclinaison des cartes ont été retirées (three.js désinstallé, bundle allégé d'environ 140 Ko gzip).
 

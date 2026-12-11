@@ -1,32 +1,26 @@
 /**
- * Les six reliques de la fiche perso (v5, vitrine) : en arc de part et d'autre de l'art en pied, comme
- * sur l'écran d'équipement du jeu. Pièces de caverne à gauche (Tête, Mains, Corps), Pieds et ornements
- * planaires à droite. Décision : « quelle pièce de ce perso dois-je changer ? ». Chaque relique porte un
- * anneau de qualité (couleur du verdict, longueur = qualité en %) et son verdict en clair ; valider
- * (clic, Entrée, A) ouvre la saisie de la pièce dans un panneau. Navigation : focus spatial général.
+ * Les six reliques de la fiche perso (v7) : le plan de ligne du perso. Chaque pièce est une station de la
+ * ligne, dans l'ordre du jeu (Tête, Mains, Corps, Pieds, puis Sphère, Corde) ; la ligne prend la couleur de
+ * l'élément du perso (éclaircie si besoin pour rester visible sur la nuit, voir ui/color.ts). Les quatre
+ * pièces de Caverne et les deux ornements Planaires sont deux familles de sets du jeu : une
+ * correspondance en tirets les relie, et chaque segment porte au-dessus les sets réellement portés.
  *
- * Accessibilité : chaque relique est un vrai <button> avec son texte complet ; l'anneau est décoratif.
+ * Décision : « quelle pièce de ce perso dois-je changer ? ». Chaque station dit sa stat principale, son
+ * verdict en clair (couleur + mot) et sa qualité en %. Valider (clic, Entrée, A) ouvre la saisie de la pièce.
+ * Accessibilité : chaque station est un vrai <button> avec son texte complet ; la ligne est décorative.
  */
-import type { RelicSlot } from '../../domain/stats';
-import { SLOT_LABEL_FR } from '../../domain/stats';
+import type { CSSProperties } from 'react';
+import { RELIC_SLOTS, SLOT_LABEL_FR, type RelicSlot } from '../../domain/stats';
 import type { Relic } from '../../domain/types';
 import { setPieceIconUrl } from '../../data/gameData';
 import type { RelicScore } from '../../engine/relicScorer';
 import { setName } from '../../store/useDerived';
 import { shortStat } from '../format';
-import type { CSSProperties } from 'react';
-import { GameImg, Num, StatIcon, VERDICT_META, cx } from './primitives';
+import { GameImg, Num, SEP, StatIcon, VERDICT_META, cx } from './primitives';
 
-/** Ordre du jeu, coupé en deux arcs : trois pièces à gauche de l'art, trois à droite. */
-const LEFT: readonly RelicSlot[] = ['HEAD', 'HAND', 'BODY'];
-const RIGHT: readonly RelicSlot[] = ['FOOT', 'NECK', 'OBJECT'];
-/**
- * Décalage horizontal de chaque pièce vers l'art (mode TV) : celles du milieu restent au bord, celles du
- * haut et du bas se rapprochent, ce qui dessine un arc autour du perso (même courbe que l'orbite tracée derrière).
- */
-const ARC_LEFT = ['tv:translate-x-[3.5vw]', 'tv:translate-x-0', 'tv:translate-x-[3.5vw]'] as const;
-const ARC_RIGHT = ['tv:-translate-x-[3.5vw]', 'tv:translate-x-0', 'tv:-translate-x-[3.5vw]'] as const;
 const PLANAR: ReadonlySet<RelicSlot> = new Set(['NECK', 'OBJECT']);
+/** Pas d'animation de la ligne : une station toutes les 110 ms, ses deux demi-segments entre-temps. */
+const STOP_MS = 110;
 
 /** Sets réellement portés, avec le nombre de pièces, cavernes et ornements séparés (aucune déduction). */
 export function equippedSets(relics: Partial<Record<RelicSlot, Relic>>): { cavern: [string, number][]; planar: [string, number][] } {
@@ -41,46 +35,8 @@ export function equippedSets(relics: Partial<Record<RelicSlot, Relic>>): { caver
   return { cavern: sorted(cavern), planar: sorted(planar) };
 }
 
-/** Anneau de qualité : piste discrète + arc de la couleur du verdict. Décoratif. */
-function QualityRing({ pct, tone, dashed }: { pct: number | null; tone: string | null; dashed: boolean }) {
-  const r = 46;
-  const len = 2 * Math.PI * r;
-  return (
-    <svg aria-hidden viewBox="0 0 100 100" className="absolute inset-0 h-full w-full -rotate-90">
-      <circle cx="50" cy="50" r={r} fill="none" strokeWidth="3" className="stroke-line-strong" strokeDasharray={dashed ? '4 5' : undefined} />
-      {pct !== null && tone && (
-        <circle
-          cx="50"
-          cy="50"
-          r={r}
-          fill="none"
-          strokeWidth="4"
-          strokeLinecap="round"
-          stroke="currentColor"
-          className={tone}
-          strokeDasharray={`${(Math.min(100, Math.max(0, pct)) / 100) * len} ${len}`}
-        />
-      )}
-    </svg>
-  );
-}
-
-function RelicTile({
-  slot,
-  relic,
-  score,
-  active,
-  onOpen,
-  mirrored,
-}: {
-  slot: RelicSlot;
-  relic: Relic | undefined;
-  score: RelicScore | undefined;
-  active: boolean;
-  onOpen: (slot: RelicSlot) => void;
-  /** Côté gauche en mode TV : l'anneau passe à droite, face au perso, et le texte s'aligne sur lui. */
-  mirrored: boolean;
-}) {
+/** Une station : le rond de la ligne (icône de la pièce), puis ce qu'il faut savoir d'elle. */
+function RelicStop({ slot, relic, score, active, onOpen }: { slot: RelicSlot; relic: Relic | undefined; score: RelicScore | undefined; active: boolean; onOpen: (slot: RelicSlot) => void }) {
   const label = SLOT_LABEL_FR[slot];
   const verdict = score ? VERDICT_META[score.verdict] : null;
   const pct = score ? Math.round(score.basisPerfection) : null;
@@ -92,49 +48,50 @@ function RelicTile({
       onClick={() => onOpen(slot)}
       aria-haspopup="dialog"
       aria-expanded={active}
-      // Étiquette sombre opaque à 85 % : le texte passe par-dessus l'art, le contraste ne dépend plus de l'image (mesuré).
-      className={cx(
-        'tv-card group flex w-full min-w-0 items-center gap-[clamp(0.75rem,1.2vw,1.25rem)] rounded-xl bg-bg/85 p-[clamp(0.5rem,1vh,0.875rem)] text-left transition-colors hover:bg-surface-2 active:bg-surface-3',
-        mirrored && 'tv:flex-row-reverse tv:text-right',
-        active && 'ring-2 ring-accent',
-      )}
+      className="tv-focus group relative flex w-full min-w-0 items-start gap-4 rounded-lg py-3 pr-2 text-left tv:flex-col tv:items-center tv:gap-3 tv:px-2 tv:py-0 tv:text-center"
     >
-      <span className="relative flex size-[clamp(3.5rem,8.6vh,6.25rem)] shrink-0 items-center justify-center">
-        <QualityRing pct={pct} tone={verdict?.text ?? null} dashed={!relic} />
-        <span className="flex size-[78%] items-center justify-center rounded-full bg-surface-2">
-          {relic ? (
-            <GameImg src={setPieceIconUrl(relic.setId, slot)} width={64} height={64} className="size-[80%]" fallback={<span className="text-[11px] text-ink-faint">{label}</span>} />
-          ) : (
-            <span aria-hidden className="text-[24px] text-ink-faint">
-              +
-            </span>
-          )}
-        </span>
+      {/* Station : anneau de la couleur de la ligne, l'icône de la pièce dedans. Station vide : anneau en tirets.
+          Pièce ouverte dans le panneau : anneau rouge Express (« vous êtes ici », comme la barre de navigation). */}
+      <span
+        className={cx(
+          'relative z-10 flex size-[var(--stop)] shrink-0 items-center justify-center rounded-full border-[5px] bg-bg transition-transform duration-200 group-hover:scale-105 group-active:scale-95',
+          relic ? 'border-[var(--line-color)]' : 'border-dashed border-[var(--line-color)]',
+          active && 'ring-4 ring-accent ring-offset-2 ring-offset-bg',
+        )}
+      >
+        {relic ? (
+          <GameImg src={setPieceIconUrl(relic.setId, slot)} width={64} height={64} className="size-[74%]" fallback={<span className="text-[11px] text-ink-faint">{label}</span>} />
+        ) : (
+          <span aria-hidden className="text-[1.5rem] leading-none text-ink-muted">
+            +
+          </span>
+        )}
       </span>
-      <span className="min-w-0 flex-1 leading-snug">
-        <span className={cx('flex items-baseline justify-between gap-2', mirrored && 'tv:flex-row-reverse')}>
-          <span className="text-[0.9375rem] text-ink-muted tv:text-meta">{label}</span>
-          {verdict && pct !== null && score && (
-            <span className="text-[0.9375rem] whitespace-nowrap tv:text-meta">
-              <span className={cx('font-semibold', verdict.text)}>{verdict.label}</span>{' '}
-              <Num className="text-ink-muted">
-                {pct} %{score.basis === 'projected' && <span className="sr-only"> (projeté au niveau 15)</span>}
-              </Num>
-            </span>
-          )}
-        </span>
+      <span className="min-w-0 flex-1 leading-snug tv:w-full">
+        <span className="sign block text-[0.9375rem] text-ink-muted tv:text-meta">{label}</span>
         {relic ? (
           <>
-            <span className={cx('flex min-w-0 items-center gap-1.5 text-[1.0625rem] font-semibold tv:text-lead', mirrored && 'tv:justify-end', wrongMain && 'text-fail')}>
+            <span className={cx('flex min-w-0 items-center gap-1.5 text-[1.0625rem] font-bold tv:justify-center tv:text-lead', wrongMain && 'text-fail')}>
               <StatIcon stat={relic.main} size={18} />
               <span className="truncate">{shortStat(relic.main)}</span>
             </span>
+            {verdict && pct !== null && score && (
+              <span className="flex items-center gap-1.5 text-[0.9375rem] whitespace-nowrap tv:justify-center tv:text-meta">
+                <span aria-hidden className={cx('size-2.5 shrink-0 rounded-[1px]', verdict.fill)} />
+                <span className={cx('font-bold', verdict.text)}>{verdict.label}</span>
+                <Num className="text-ink-muted">
+                  {pct} %{score.basis === 'projected' && <span className="sr-only"> (projeté au niveau 15)</span>}
+                </Num>
+              </span>
+            )}
             <span className="block truncate text-[0.875rem] text-ink-muted" title={setName(relic.setId)}>
-              {wrongMain ? 'Stat principale à changer' : setName(relic.setId)} · <Num>+{relic.level}</Num>
+              {wrongMain ? 'Stat principale à changer' : setName(relic.setId)}
+              {SEP}
+              <Num>+{relic.level}</Num>
             </span>
           </>
         ) : (
-          <span className="block text-[1.0625rem] font-semibold tv:text-lead">Saisir la pièce</span>
+          <span className="block text-[1.0625rem] font-bold tv:text-lead">Saisir la pièce</span>
         )}
       </span>
     </button>
@@ -142,45 +99,61 @@ function RelicTile({
 }
 
 /**
- * Les deux arcs de reliques. En mode TV, la section occupe toute la largeur de la vitrine : un arc à
- * gauche, un à droite, l'art du perso au milieu (placé par la fiche). Sur téléphone, une simple liste.
- * Les pièces arrivent l'une après l'autre au premier affichage (`.orbit-node`, coupé en mouvement réduit).
+ * Le plan de ligne. Téléphone : la ligne descend, une station par rangée. Mode TV : la ligne traverse la
+ * vitrine de gauche à droite, les deux familles de sets nommées au-dessus de leur segment.
  */
-export function RelicOrbit({
+export function RelicLine({
   relics,
   scores,
   activeSlot,
   onOpen,
+  lineColor,
   className,
 }: {
   relics: Partial<Record<RelicSlot, Relic>>;
   scores: Partial<Record<RelicSlot, RelicScore>>;
   activeSlot: RelicSlot | null;
   onOpen: (slot: RelicSlot) => void;
+  /** Couleur de la ligne : l'élément du perso, lisible sur la nuit (lineColor de ui/color.ts). */
+  lineColor: string;
   className?: string;
 }) {
-  const arc = (slots: readonly RelicSlot[], side: 'left' | 'right', offset: number) => (
-    <ul className="grid gap-2 tv:w-[clamp(16rem,20vw,24rem)] tv:gap-[2.4vh]">
-      {slots.map((slot, i) => (
-        <li
-          key={slot}
-          className={cx('orbit-node', (side === 'left' ? ARC_LEFT : ARC_RIGHT)[i])}
-          style={{ '--node-delay': `${260 + (offset + i) * 90}ms` } as CSSProperties}
-        >
-          <RelicTile slot={slot} relic={relics[slot]} score={scores[slot]} active={activeSlot === slot} onOpen={onOpen} mirrored={side === 'left'} />
-        </li>
-      ))}
-    </ul>
-  );
+  const worn = equippedSets(relics);
+  const wornText = (list: [string, number][]) => (list.length === 0 ? 'aucun set porté' : list.map(([id, n]) => `${setName(id)} (${n})`).join(SEP));
+  const count = Object.values(relics).filter(Boolean).length;
   return (
-    <section aria-labelledby="relics-orbit-title" className={cx('min-w-0', className)}>
-      <h2 id="relics-orbit-title" className="mb-3 text-meta font-semibold tv:sr-only">
-        Reliques
+    <section aria-labelledby="relics-line-title" className={cx('metro min-w-0', className)} style={{ '--line-color': lineColor } as CSSProperties}>
+      <h2 id="relics-line-title" className="sign mb-2 flex items-baseline gap-3 text-meta text-ink tv:sr-only">
+        Ligne des reliques <Num className="text-ink-muted">{count}/6</Num>
       </h2>
-      <div className="grid gap-2 sm:grid-cols-2 tv:flex tv:items-center tv:justify-between">
-        {arc(LEFT, 'left', 0)}
-        {arc(RIGHT, 'right', 3)}
+      {/* Familles de sets au-dessus de leur segment (TV) : les sets réellement portés, comptés pièce par pièce. */}
+      <div className="mb-5 hidden grid-cols-6 gap-0 tv:grid">
+        <p className="col-span-4 truncate border-b-2 border-line-strong pr-6 pb-1.5 text-meta">
+          <span className="sign mr-3 text-ink">Caverne</span>
+          <span className="text-ink-muted">{wornText(worn.cavern)}</span>
+        </p>
+        <p className="col-span-2 truncate border-b-2 border-dashed border-line-strong pl-6 pb-1.5 text-meta">
+          <span className="sign mr-3 text-ink">Planaire</span>
+          <span className="text-ink-muted">{wornText(worn.planar)}</span>
+        </p>
       </div>
+      <ul className="grid tv:grid-cols-6">
+        {RELIC_SLOTS.map((slot, i) => {
+          const first = i === 0;
+          const last = i === RELIC_SLOTS.length - 1;
+          // Correspondance : la moitié après Pieds et la moitié avant Sphère sont en tirets.
+          const linkAfter = slot === 'FOOT';
+          const linkBefore = slot === 'NECK';
+          const t = 150 + i * STOP_MS;
+          return (
+            <li key={slot} className="metro-stop relative" style={{ '--stop-delay': `${t}ms` } as CSSProperties}>
+              {!first && <span aria-hidden data-half="a" data-link={linkBefore || undefined} className="metro-seg" style={{ '--seg-delay': `${t - STOP_MS / 2}ms` } as CSSProperties} />}
+              {!last && <span aria-hidden data-half="b" data-link={linkAfter || undefined} className="metro-seg" style={{ '--seg-delay': `${t}ms` } as CSSProperties} />}
+              <RelicStop slot={slot} relic={relics[slot]} score={scores[slot]} active={activeSlot === slot} onOpen={onOpen} />
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }

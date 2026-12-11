@@ -14,6 +14,14 @@ export function cx(...parts: (string | false | null | undefined)[]): string {
   return parts.filter(Boolean).join(' ');
 }
 
+/**
+ * Séparateur de texte (« Corps ∙ Actrice des songes étoilés »). Overpass dessine le point médian U+00B7
+ * avec une chasse nulle : il se collait au mot suivant (« Corps ·Actrice »). Le point opérateur U+2219 a le
+ * même dessin et une vraie chasse dans Overpass (mesuré dans le navigateur : 0 px contre 7 px à 28 px).
+ */
+export const DOT = '∙';
+export const SEP = ` ${DOT} `;
+
 export function Num({ children, className }: { children: ReactNode; className?: string }) {
   return <span className={cx('num', className)}>{children}</span>;
 }
@@ -29,7 +37,8 @@ export function ConfidenceBadge({ confidence, className }: { confidence: Confide
   const c = CONF[confidence];
   return (
     <span title={c.title} className={cx('inline-flex items-center gap-1.5 text-[13px] text-ink-muted', className)}>
-      <span aria-hidden className={cx('h-1.5 w-1.5 rounded-full', confidence === 'VERIFIED' ? 'bg-ok' : confidence === 'CUSTOM' ? 'bg-accent' : 'bg-ink-faint')} />
+      {/* Critères personnalisés : encre pleine (« les tiens »), pas le rouge Express, réservé à la position et au choix. */}
+      <span aria-hidden className={cx('h-2 w-2 rounded-[1px]', confidence === 'VERIFIED' ? 'bg-ok' : confidence === 'CUSTOM' ? 'bg-ink' : 'bg-ink-faint')} />
       {c.label}
     </span>
   );
@@ -58,7 +67,7 @@ export function VerdictTag({ verdict, className }: { verdict: Verdict; className
   const m = VERDICT_META[verdict];
   return (
     <span className={cx('inline-flex items-center gap-1.5 text-[13px] font-semibold', m.text, className)}>
-      <span aria-hidden className={cx('h-2 w-2 rounded-full', m.fill)} />
+      <span aria-hidden className={cx('h-2 w-2 rounded-[1px]', m.fill)} />
       {m.label}
     </span>
   );
@@ -80,12 +89,15 @@ export const PRIORITY_META: Record<1 | 2 | 3 | 4 | 5, { label: string; cls: stri
   5: { label: 'Plus tard', cls: 'text-ink-faint' },
 };
 
-/** `large` : taille « 10 pieds » des bandeaux de télé (text-meta) au lieu de la taille de liste. */
+/**
+ * `large` : taille « 10 pieds » des bandeaux de télé (text-meta) au lieu de la taille de liste.
+ * Marqueur carré, comme un feu de signalisation lu de face : la couleur double le mot, jamais seule.
+ */
 export function StatusLabel({ status, className, large = false }: { status: CharacterStatus; className?: string; large?: boolean }) {
   const m = STATUS_META[status];
   return (
-    <span className={cx('inline-flex items-center font-medium', large ? 'gap-2 text-meta' : 'gap-1.5 text-[13px]', m.cls, className)}>
-      <span aria-hidden className={cx('shrink-0 rounded-full', large ? 'h-2.5 w-2.5' : 'h-2 w-2', m.fill)} />
+    <span className={cx('inline-flex items-center font-semibold', large ? 'gap-2 text-meta' : 'gap-1.5 text-[13px]', m.cls, className)}>
+      <span aria-hidden className={cx('shrink-0 rounded-[1px]', large ? 'h-2.5 w-2.5' : 'h-2 w-2', m.fill)} />
       {m.label}
     </span>
   );
@@ -111,7 +123,7 @@ export function Rail({ progress, tone, label, ticks = [], className }: { progres
 }
 
 // ------------------------------------------------------------ Conteneurs
-/** Bloc de contenu : titre + phrase d'explication facultative. Pas d'ombre : la bordure suffit à séparer. */
+/** Bloc de contenu : titre de panneau (condensée) + phrase d'explication facultative. Pas d'ombre : la bordure suffit à séparer. */
 export function Panel({
   title,
   description,
@@ -137,7 +149,7 @@ export function Panel({
         <header className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
           <div className="min-w-0">
             {title && (
-              <h2 id={headingId} className="text-[17px] font-semibold text-ink tv:text-lead">
+              <h2 id={headingId} className="display text-[1.75rem] text-ink uppercase tv:text-[clamp(1.75rem,3.6vh,2.5rem)]">
                 {title}
               </h2>
             )}
@@ -152,11 +164,15 @@ export function Panel({
 }
 
 type BtnVariant = 'primary' | 'secondary' | 'ghost' | 'danger';
+/*
+ * Boutons de signalétique : angles presque droits. Le principal est rouge Express plein (l'accent de l'app,
+ * réservé à l'action principale d'un écran) ; le secondaire, un filet épais sans fond.
+ */
 const BTN: Record<BtnVariant, string> = {
-  primary: 'bg-primary font-semibold text-on-primary hover:opacity-90 active:opacity-80',
-  secondary: 'border border-line-strong bg-surface font-medium text-ink hover:bg-surface-2 active:bg-surface-3',
-  ghost: 'font-medium text-ink-muted hover:bg-surface-2 hover:text-ink active:bg-surface-3',
-  danger: 'border border-fail/40 font-medium text-fail hover:bg-fail/10 active:bg-fail/15',
+  primary: 'bg-primary font-bold text-on-primary hover:brightness-110 active:brightness-95',
+  secondary: 'border-2 border-line-strong font-semibold text-ink hover:border-ink-faint hover:bg-surface-2 active:bg-surface-3',
+  ghost: 'font-semibold text-ink-muted hover:bg-surface-2 hover:text-ink active:bg-surface-3',
+  danger: 'border-2 border-fail/50 font-semibold text-fail hover:bg-fail/10 active:bg-fail/15',
 };
 export function buttonClass(variant: BtnVariant = 'secondary', className?: string): string {
   // Mode TV : boutons plus grands (lecture à distance), sans toucher à la mise en page mobile.
@@ -380,7 +396,7 @@ export function CharIcon({ profileId, size = 32, className }: { profileId: strin
 
 export function RarityMark({ rarity, className, large = false }: { rarity: number; className?: string; large?: boolean }) {
   return (
-    <span className={cx('num font-semibold', large ? 'text-meta' : 'text-[13px]', rarity === 5 ? 'text-accent-ink' : 'text-best', className)} title={`${rarity} étoiles`}>
+    <span className={cx('num font-bold', large ? 'text-meta' : 'text-[13px]', rarity === 5 ? 'text-r5' : 'text-r4', className)} title={`${rarity} étoiles`}>
       {rarity}★
     </span>
   );
@@ -389,8 +405,8 @@ export function RarityMark({ rarity, className, large = false }: { rarity: numbe
 /** État vide : cause + action. Ressemble à une invitation, pas à une erreur. */
 export function EmptyState({ title, body, action, className }: { title: string; body: ReactNode; action?: ReactNode; className?: string }) {
   return (
-    <div className={cx('rounded-lg border border-dashed border-line-strong px-6 py-10 text-center', className)}>
-      <p className="text-[17px] font-semibold">{title}</p>
+    <div className={cx('rounded-lg border-2 border-dashed border-line-strong px-6 py-10 text-center', className)}>
+      <p className="display text-[1.75rem] uppercase">{title}</p>
       <div className="mx-auto mt-1.5 max-w-md text-ink-muted">{body}</div>
       {action && <div className="mt-5 flex flex-wrap justify-center gap-2">{action}</div>}
     </div>
