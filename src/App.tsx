@@ -1,15 +1,16 @@
 /**
- * Coquille de l'application, pensée comme une interface de télé (IPTV) :
- *  - en mode TV (grand écran), l'app tient dans la fenêtre : en-tête (rubriques), contenu, barre des
- *    touches. Pas de défilement de page ; tout se pilote aux flèches ou à la manette (voir ui/tv) ;
- *  - sur téléphone, en-tête compact, menu en feuille et défilement normal, avec un pied de page.
- * Les rubriques sont en haut (4 seulement) : LB / RB passent de l'une à l'autre, comme des chaînes.
+ * Coquille de l'application v4, sur le modèle des interfaces de télé (Google TV, Android TV) :
+ *  - grand écran (mode TV) : pas d'en-tête. Un rail d'icônes à gauche (toujours sombre) se déplie avec ses
+ *    libellés quand il a le focus ; tout le reste de l'écran est au contenu. Pas de défilement de page :
+ *    tout se pilote aux flèches ou à la manette (voir ui/tv). LB / RB changent de rubrique, Start ou
+ *    Retour (sans action propre à la page) ramènent au rail ;
+ *  - téléphone : la même navigation devient une barre en bas d'écran, la page défile normalement.
+ * Le thème ne se règle plus dans la coquille : il est dans Réglages > Apparence.
  */
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { AccountProvider, useAccount } from './store/AccountStore';
-import { UiPrefsProvider, useUiPrefs } from './store/uiPrefs';
+import { UiPrefsProvider } from './store/uiPrefs';
 import { NAV } from './ui/nav';
-import { ThemeChoice } from './ui/components/ThemeChoice';
 import { href, useRoute, type Route } from './ui/router';
 import { ACCOUNT } from './data/box';
 import { BoxView } from './ui/views/BoxView';
@@ -18,148 +19,151 @@ import { DropTesterView } from './ui/views/DropTesterView';
 import { PlannerView } from './ui/views/PlannerView';
 import { DataView } from './ui/views/DataView';
 import { CommandPalette } from './ui/components/CommandPalette';
-import { Wordmark } from './ui/components/Logo';
-import { Button, Kbd, cx } from './ui/components/primitives';
+import { LogoMark } from './ui/components/Logo';
+import { NavIcon } from './ui/components/NavIcon';
+import { Button, cx } from './ui/components/primitives';
 import { ToastProvider } from './ui/toast';
-import { useHotkey, useSystemDark } from './ui/hooks';
-import { TvInputProvider, useTv } from './ui/tv/TvInput';
-import { HintBar, PadGlyph } from './ui/tv/HintBar';
+import { useHotkey } from './ui/hooks';
+import { TvInputProvider } from './ui/tv/TvInput';
+import { navigableElements } from './ui/tv/spatialNav';
 
-/** Thème réellement affiché (résout « system » via la media query). */
-function useEffectiveTheme(): 'light' | 'dark' {
-  const { prefs } = useUiPrefs();
-  const systemDark = useSystemDark();
-  return prefs.theme === 'system' ? (systemDark ? 'dark' : 'light') : prefs.theme;
+/** Lien de navigation visible (le rail en mode TV, la barre du bas ailleurs) pour la rubrique courante. */
+function currentNavLink(): HTMLElement | null {
+  const links = [...document.querySelectorAll<HTMLElement>('[data-main-nav] a[aria-current="page"]')];
+  return links.find((el) => el.getClientRects().length > 0) ?? null;
 }
 
-/** Icône « contraste » (disque à moitié plein) : désigne le thème, sans emprunter de bibliothèque d'icônes. */
-function ContrastGlyph() {
-  return (
-    <svg aria-hidden width="18" height="18" viewBox="0 0 18 18">
-      <circle cx="9" cy="9" r="7.25" fill="none" stroke="currentColor" strokeWidth="1.5" />
-      <path d="M9 1.75a7.25 7.25 0 0 1 0 14.5z" fill="currentColor" />
-    </svg>
-  );
-}
-
-function ThemeToggle() {
-  const { update } = useUiPrefs();
-  const effective = useEffectiveTheme();
-  const next = effective === 'dark' ? 'light' : 'dark';
-  return (
-    <button
-      type="button"
-      onClick={() => update({ theme: next })}
-      aria-label={`Passer au thème ${next === 'dark' ? 'sombre' : 'clair'}`}
-      title={`Passer au thème ${next === 'dark' ? 'sombre' : 'clair'}`}
-      className="inline-flex h-11 w-11 items-center justify-center rounded-md text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink active:bg-surface-3"
-    >
-      <ContrastGlyph />
-    </button>
-  );
-}
-
-function SearchButton({ onClick }: { onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-haspopup="dialog"
-      aria-label="Rechercher un personnage ou une page"
-      className="flex min-h-11 items-center gap-3 rounded-md border border-line-strong bg-surface px-3 text-[14px] text-ink-muted transition-colors hover:text-ink active:bg-surface-2"
-    >
-      <span>Rechercher</span>
-      <span className="hidden gap-0.5 sm:flex" aria-hidden>
-        <Kbd>Ctrl</Kbd>
-        <Kbd>K</Kbd>
-      </span>
-    </button>
-  );
-}
-
-function MobileMenu({ route, onClose }: { route: Route; onClose: () => void }) {
-  const sheetRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    sheetRef.current?.querySelector<HTMLElement>('a, button')?.focus();
-  }, []);
-  // Piège à focus minimal : Tab reste dans la feuille tant qu'elle est ouverte ; Échap ferme.
-  const onKeyDown = (e: ReactKeyboardEvent) => {
-    if (e.key === 'Escape') {
+/**
+ * Rail (mode TV). Droite depuis le rail : retour à l'élément du contenu qui avait le focus avant,
+ * comme sur une télé (on ne « saute » pas au hasard dans la page).
+ */
+function Rail({ route, onSearch, lastContentFocus }: { route: Route; onSearch: () => void; lastContentFocus: () => HTMLElement | null }) {
+  const onKeyDown = (e: ReactKeyboardEvent<HTMLElement>) => {
+    if (e.key === 'ArrowLeft') {
       e.preventDefault();
-      onClose();
       return;
     }
-    if (e.key !== 'Tab' || !sheetRef.current) return;
-    const items = [...sheetRef.current.querySelectorAll<HTMLElement>('a[href], button, input')].filter((el) => !el.hasAttribute('disabled'));
-    const first = items[0];
-    const last = items[items.length - 1];
-    if (!first || !last) return;
-    if (e.shiftKey && document.activeElement === first) {
-      e.preventDefault();
-      last.focus();
-    } else if (!e.shiftKey && document.activeElement === last) {
-      e.preventDefault();
-      first.focus();
-    }
+    if (e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const back = lastContentFocus();
+    const target =
+      back && back.isConnected && back.getClientRects().length > 0
+        ? back
+        : (document.querySelector<HTMLElement>('#contenu [data-tv-autofocus]') ?? navigableElements(document.getElementById('contenu') ?? document)[0] ?? null);
+    target?.focus({ preventScroll: false });
   };
+  const item = 'rail-item relative flex min-h-14 items-center gap-5 rounded-xl px-[0.95rem] text-meta transition-colors';
   return (
-    <div id="mobile-nav" className="fixed inset-0 z-40 lg:hidden" role="dialog" aria-modal="true" aria-label="Menu" onKeyDown={onKeyDown}>
-      {/* Voile hors tabulation : le bouton « Fermer » et Échap couvrent le clavier. */}
-      <button type="button" tabIndex={-1} aria-label="Fermer le menu" className="absolute inset-0 bg-black/40" onClick={onClose} />
-      <div ref={sheetRef} className="absolute inset-y-0 right-0 flex w-[min(22rem,100vw)] flex-col gap-6 overflow-y-auto bg-surface p-5 shadow-[var(--shadow)]">
-        <div className="flex items-center justify-between">
-          <p className="text-[13px] text-ink-faint">
-            {ACCOUNT.nickname} · UID <span className="num">{ACCOUNT.uid}</span>
-          </p>
-          <Button variant="secondary" onClick={onClose}>
-            Fermer
-          </Button>
-        </div>
-        <nav aria-label="Navigation principale">
-          <ul className="space-y-1">
-            {NAV.map((it) => {
-              const active = it.match.includes(route.name);
-              return (
-                <li key={it.label}>
-                  <a
-                    href={href(it.route)}
-                    onClick={onClose}
-                    aria-current={active ? 'page' : undefined}
-                    className={cx(
-                      'flex min-h-12 items-center rounded-md px-3 text-[17px] transition-colors',
-                      active ? 'bg-surface-2 font-semibold text-ink' : 'text-ink-muted hover:bg-surface-2 hover:text-ink',
-                    )}
-                  >
-                    {it.label}
-                  </a>
-                </li>
-              );
-            })}
-          </ul>
-        </nav>
-        <ThemeChoice name="theme-mobile" />
+    <nav
+      data-main-nav
+      id="nav-principale"
+      aria-label="Navigation principale"
+      // Aux flèches, on entre dans le rail par la rubrique courante (pas par l'entrée la plus proche).
+      data-tv-entry='a[aria-current="page"]'
+      onKeyDown={onKeyDown}
+      className="app-rail stage fixed inset-y-0 left-0 z-40 hidden flex-col overflow-hidden border-r border-line bg-bg py-[4vh] whitespace-nowrap tv:flex"
+    >
+      <a href={href({ name: 'box' })} className="rail-item mx-3 flex min-h-14 items-center gap-4 rounded-xl px-[0.7rem]" aria-label="HSR Theorycraft, accueil">
+        <LogoMark size={36} />
+        <span aria-hidden className="rail-label text-[1rem] font-semibold">
+          HSR <span className="font-normal text-ink-muted">Theorycraft</span>
+        </span>
+      </a>
+      <ul className="mt-[5vh] flex flex-col gap-1.5 px-3">
+        <li>
+          <button type="button" onClick={onSearch} aria-haspopup="dialog" className={cx(item, 'w-full text-left text-ink-muted hover:bg-surface-2 hover:text-ink')}>
+            <NavIcon name="search" />
+            <span className="rail-label">Rechercher</span>
+          </button>
+        </li>
+        {NAV.map((it) => {
+          const active = it.match.includes(route.name);
+          return (
+            <li key={it.label}>
+              {/* Rubrique courante : pastille de fond + trait or + gras (forme ET couleur), visible aussi replié. */}
+              <a
+                href={href(it.route)}
+                aria-current={active ? 'page' : undefined}
+                className={cx(
+                  item,
+                  active
+                    ? 'bg-surface-3 font-semibold text-ink before:absolute before:top-3 before:bottom-3 before:-left-3 before:w-[3px] before:rounded-full before:bg-accent'
+                    : 'text-ink-muted hover:bg-surface-2 hover:text-ink active:bg-surface-3',
+                )}
+              >
+                <NavIcon name={it.icon} />
+                <span className="rail-label">{it.label}</span>
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+      {/* Compte : avatar à l'initiale (pas de photo inventée), pseudo et UID visibles une fois le rail déplié. */}
+      <div className="mt-auto flex items-center gap-4 px-[1.45rem]">
+        <span aria-hidden className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface-3 text-[1.05rem] font-semibold text-ink">
+          {ACCOUNT.nickname.charAt(0).toUpperCase()}
+        </span>
+        <span className="rail-label leading-tight">
+          <span className="block text-meta font-semibold text-ink">{ACCOUNT.nickname}</span>
+          <span className="block text-[0.875rem] text-ink-muted">
+            UID <span className="num">{ACCOUNT.uid}</span>
+          </span>
+        </span>
       </div>
-    </div>
+    </nav>
+  );
+}
+
+/** Barre du bas (téléphone et petites fenêtres) : les mêmes rubriques, icône + libellé court. */
+function BottomBar({ route, onSearch }: { route: Route; onSearch: () => void }) {
+  const item = 'flex min-h-16 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 text-[12px] transition-colors';
+  return (
+    <nav data-main-nav aria-label="Navigation principale" className="stage fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] tv:hidden">
+      <ul className="mx-auto flex max-w-[640px] items-stretch gap-1 px-2 py-1">
+        {NAV.map((it) => {
+          const active = it.match.includes(route.name);
+          return (
+            <li key={it.label} className="flex flex-1">
+              <a
+                href={href(it.route)}
+                aria-current={active ? 'page' : undefined}
+                aria-label={it.label}
+                className={cx(item, active ? 'font-semibold text-ink' : 'text-ink-muted hover:text-ink active:bg-surface-2')}
+              >
+                {/* Marqueur de la rubrique courante : pastille derrière l'icône (forme) + gras (poids). */}
+                <span className={cx('flex h-8 w-14 items-center justify-center rounded-full', active && 'bg-surface-3')}>
+                  <NavIcon name={it.icon} size={22} />
+                </span>
+                <span aria-hidden>{it.short}</span>
+              </a>
+            </li>
+          );
+        })}
+        <li className="flex flex-1">
+          <button type="button" onClick={onSearch} aria-haspopup="dialog" aria-label="Rechercher" className={cx(item, 'text-ink-muted hover:text-ink active:bg-surface-2')}>
+            <span className="flex h-8 w-14 items-center justify-center">
+              <NavIcon name="search" size={22} />
+            </span>
+            <span aria-hidden>Chercher</span>
+          </button>
+        </li>
+      </ul>
+    </nav>
   );
 }
 
 function Shell() {
   const route = useRoute();
   const { storageWarning, dismissWarning } = useAccount();
-  const [menuOpen, setMenuOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
-  const menuTriggerRef = useRef<HTMLButtonElement>(null);
+  const lastContent = useRef<HTMLElement | null>(null);
 
-  const openPalette = useCallback(() => {
-    setMenuOpen(false);
-    setPaletteOpen(true);
-  }, []);
+  const openPalette = useCallback(() => setPaletteOpen(true), []);
   useHotkey(
     useCallback((e: KeyboardEvent) => (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k', []),
     useCallback((e: KeyboardEvent) => {
       e.preventDefault();
       setPaletteOpen((o) => !o);
-      setMenuOpen(false);
     }, []),
     { allowInFields: true },
   );
@@ -174,21 +178,28 @@ function Shell() {
     ),
     { enabled: !paletteOpen },
   );
-  const closeMenu = useCallback(() => {
-    setMenuOpen(false);
-    menuTriggerRef.current?.focus();
+
+  // Dernier élément du contenu qui a eu le focus : le rail y revient (flèche droite).
+  useEffect(() => {
+    const main = document.getElementById('contenu');
+    const onFocus = (e: FocusEvent) => {
+      if (e.target instanceof HTMLElement && e.target !== main) lastContent.current = e.target;
+    };
+    main?.addEventListener('focusin', onFocus);
+    return () => main?.removeEventListener('focusin', onFocus);
   }, []);
 
   // Changement de rubrique : haut de page ; au clavier ou à la manette, le focus va au premier élément utile.
   useEffect(() => {
     window.scrollTo(0, 0);
+    lastContent.current = null;
     const input = document.documentElement.dataset.input;
     if (input !== 'keyboard' && input !== 'gamepad') return;
     const frame = requestAnimationFrame(() => document.querySelector<HTMLElement>('#contenu [data-tv-autofocus]')?.focus({ preventScroll: true }));
     return () => cancelAnimationFrame(frame);
   }, [route]);
 
-  const focusMenu = useCallback(() => document.querySelector<HTMLElement>('#nav-principale a[aria-current="page"]')?.focus(), []);
+  const focusMenu = useCallback(() => currentNavLink()?.focus(), []);
   const stepMenu = useCallback(
     (delta: -1 | 1) => {
       const i = NAV.findIndex((n) => n.match.includes(route.name));
@@ -197,117 +208,51 @@ function Shell() {
     },
     [route.name],
   );
-  // Retour sans action propre à la page : on remonte au menu du haut, comme sur une télé.
+  // Retour sans action propre à la page : on remonte au rail, comme sur une télé.
   const backToMenu = useCallback(() => {
-    if (document.activeElement?.closest('#nav-principale')) return;
+    if (document.activeElement?.closest('[data-main-nav]')) return;
     focusMenu();
   }, [focusMenu]);
 
   return (
     <TvInputProvider onSearch={openPalette} onMenuStep={stepMenu} onMenu={focusMenu} onBackFallback={backToMenu}>
-    <div className="flex min-h-full flex-col tv:h-full">
-      <a href="#contenu" className="sr-only-focusable fixed top-2 left-2 z-50 rounded-md bg-primary px-4 py-2.5 font-semibold text-on-primary">
-        Aller au contenu
-      </a>
-      <header className="sticky top-0 z-30 border-b border-line bg-bg tv:static">
-        <div className="mx-auto flex h-16 max-w-[1200px] items-center gap-6 px-4 sm:px-6 tv:max-w-none tv:px-6 xl:tv:px-10">
-          <a href={href({ name: 'box' })} className="flex min-h-11 shrink-0 items-center rounded-md" aria-label="HSR Theorycraft, accueil">
-            <Wordmark />
-          </a>
-          <nav id="nav-principale" aria-label="Navigation principale" className="hidden items-center gap-2 lg:flex">
-            <MenuShoulder side="LB" />
-            <ul className="flex items-center gap-1">
-              {NAV.map((it) => {
-                const active = it.match.includes(route.name);
-                return (
-                  <li key={it.label}>
-                    {/* Page courante : texte plein + trait or dessous (forme ET couleur, jamais la couleur seule). */}
-                    <a
-                      href={href(it.route)}
-                      aria-current={active ? 'page' : undefined}
-                      className={cx(
-                        'relative flex min-h-11 items-center rounded-md px-3 text-[14px] transition-colors',
-                        active
-                          ? 'font-semibold text-ink after:absolute after:inset-x-3 after:-bottom-[10px] after:h-0.5 after:rounded-full after:bg-accent'
-                          : 'text-ink-muted hover:bg-surface-2 hover:text-ink active:bg-surface-3',
-                      )}
-                    >
-                      {it.label}
-                    </a>
-                  </li>
-                );
-              })}
-            </ul>
-            <MenuShoulder side="RB" />
-          </nav>
-          <div className="ml-auto flex items-center gap-1.5">
-            <p className="mr-3 hidden text-right text-[12px] leading-tight text-ink-faint tv:block">
-              <span className="block text-[13px] font-semibold text-ink">{ACCOUNT.nickname}</span>
-              UID <span className="num">{ACCOUNT.uid}</span>
-            </p>
-            <SearchButton onClick={openPalette} />
-            <span className="hidden lg:inline-flex">
-              <ThemeToggle />
-            </span>
-            <button
-              ref={menuTriggerRef}
-              type="button"
-              aria-expanded={menuOpen}
-              aria-controls="mobile-nav"
-              onClick={() => setMenuOpen(true)}
-              className={buttonMenuClass}
-            >
-              Menu
-            </button>
-          </div>
-        </div>
-      </header>
-      {menuOpen && <MobileMenu route={route} onClose={closeMenu} />}
+      <div className="app relative min-h-full tv:h-full">
+        {/* Le routeur lit le hash : on ne le change pas (sinon « #contenu » renverrait à l'accueil), on déplace le focus. */}
+        <a
+          href="#contenu"
+          onClick={(e) => {
+            e.preventDefault();
+            document.getElementById('contenu')?.focus();
+          }}
+          className="sr-only-focusable fixed top-2 left-2 z-50 rounded-md bg-primary px-4 py-2.5 font-semibold text-on-primary">
+          Aller au contenu
+        </a>
+        <Rail route={route} onSearch={openPalette} lastContentFocus={() => lastContent.current} />
+        {/* Voile sous le rail déplié : le contenu recule, le menu passe devant. Décoratif. */}
+        <div aria-hidden className="rail-scrim pointer-events-none fixed inset-0 z-30 hidden bg-black/60 tv:block" />
 
-      <main id="contenu" tabIndex={-1} className="mx-auto w-full max-w-[1200px] flex-1 px-4 py-8 outline-none sm:px-6 tv:min-h-0 tv:max-w-none tv:overflow-hidden tv:p-0">
-        {storageWarning && (
-          <div role="alert" className="mb-6 flex items-center justify-between gap-3 rounded-md border border-warn/40 px-4 py-3 text-warn tv:m-4">
-            <span>{storageWarning}</span>
-            <Button variant="ghost" onClick={dismissWarning}>
-              Compris
-            </Button>
-          </div>
-        )}
-        {route.name === 'box' && <BoxView />}
-        {route.name === 'char' && <CharacterView key={route.profileId} profileId={route.profileId} />}
-        {route.name === 'drop' && <DropTesterView {...(route.profileId ? { initialTarget: route.profileId } : {})} />}
-        {route.name === 'plan' && <PlannerView />}
-        {route.name === 'data' && <DataView />}
-      </main>
+        <main id="contenu" tabIndex={-1} className="relative min-h-full pb-24 outline-none tv:h-full tv:overflow-hidden tv:pb-0 tv:pl-[var(--rail-w)]">
+          {storageWarning && (
+            <div role="alert" className="mx-4 mt-4 flex items-center justify-between gap-3 rounded-md border border-warn/40 bg-surface px-4 py-3 text-warn tv:absolute tv:top-4 tv:right-6 tv:z-20 tv:mx-0 tv:mt-0 tv:max-w-lg">
+              <span>{storageWarning}</span>
+              <Button variant="ghost" onClick={dismissWarning}>
+                Compris
+              </Button>
+            </div>
+          )}
+          {route.name === 'box' && <BoxView />}
+          {route.name === 'char' && <CharacterView key={route.profileId} profileId={route.profileId} />}
+          {route.name === 'drop' && <DropTesterView {...(route.profileId ? { initialTarget: route.profileId } : {})} />}
+          {route.name === 'plan' && <PlannerView />}
+          {route.name === 'data' && <DataView />}
+        </main>
 
-      <HintBar />
-      <footer className="border-t border-line tv:hidden">
-        <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-6 text-[13px] text-ink-faint sm:px-6">
-          <p>
-            Compte {ACCOUNT.nickname} · UID <span className="num">{ACCOUNT.uid}</span> · données stockées sur cet appareil uniquement
-          </p>
-          <p>
-            Données du jeu : StarRailRes et StarRailScore.{' '}
-            <a href={href({ name: 'data' })} className="text-ink-muted underline underline-offset-2 hover:text-ink">
-              Détails dans Import et réglages
-            </a>
-          </p>
-        </div>
-      </footer>
-      {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
-    </div>
+        <BottomBar route={route} onSearch={openPalette} />
+        {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
+      </div>
     </TvInputProvider>
   );
 }
-
-/** Gâchette affichée à côté des rubriques quand une manette est branchée (LB / RB changent de rubrique). */
-function MenuShoulder({ side }: { side: 'LB' | 'RB' }) {
-  const { gamepad } = useTv();
-  return gamepad ? <PadGlyph wide>{side}</PadGlyph> : null;
-}
-
-const buttonMenuClass =
-  'inline-flex min-h-11 items-center rounded-md border border-line-strong bg-surface px-4 text-[14px] font-medium text-ink transition-colors hover:bg-surface-2 active:bg-surface-3 lg:hidden';
 
 export function App() {
   return (

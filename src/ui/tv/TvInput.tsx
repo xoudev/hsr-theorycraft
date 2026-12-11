@@ -7,9 +7,9 @@
  *  - Entrée / A : valider. Échap / B : retour (fermer le tiroir ouvert, revenir d'un cran, sinon menu).
  *  - LB / RB : rubrique précédente / suivante. LT / RT ou Page préc. / Page suiv. : élément précédent /
  *    suivant de la page (le perso sur une fiche, la section dans les réglages).
- *  - Y : recherche. Start : retour au menu du haut.
+ *  - Y : recherche. Start : focus sur le rail de navigation (rubrique courante).
  *
- * Les pages déclarent leurs actions contextuelles avec `useTvBinding` ; la barre des touches les affiche.
+ * Les pages déclarent leurs actions contextuelles avec `useTvBinding` (retour, élément précédent / suivant).
  * La modalité d'entrée courante est posée sur <html data-input> : le contour de focus s'affiche au clavier
  * et à la manette, pas après un clic.
  */

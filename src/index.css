@@ -131,6 +131,20 @@
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 16px;
+
+  /*
+   * Échelle « 10 pieds » (v4) : un écran de télé se lit de loin. Les tailles suivent la hauteur d'écran
+   * (vh) avec un plancher lisible sur téléphone et un plafond ; à 1080 px de haut : 80 / 45 / 23 / 19 px.
+   * Repères : guides Android TV (corps 14 sp à 1080p, soit 21 px environ) et Fire TV (faible densité).
+   */
+  --text-hero: clamp(2.5rem, min(7.4vh, 9vw), 5.5rem);
+  --text-hero--line-height: 1;
+  --text-title: clamp(1.75rem, min(4.2vh, 7vw), 3rem);
+  --text-title--line-height: 1.1;
+  --text-lead: clamp(1rem, 2.1vh, 1.5rem);
+  --text-lead--line-height: 1.4;
+  --text-meta: clamp(0.9375rem, 1.75vh, 1.25rem);
+  --text-meta--line-height: 1.4;
 }
 
 @layer base {
@@ -214,6 +228,13 @@
   min-height: 2.75rem;
   color: var(--ink);
 }
+/* Mode TV : champs plus grands, lisibles et visables de loin (même seuil que la variante `tv`). */
+@media (min-width: 64rem) and (min-height: 36rem) {
+  .field {
+    min-height: 3rem;
+    font-size: 1.0625rem;
+  }
+}
 .field::placeholder {
   color: var(--ink-faint);
 }
@@ -290,6 +311,60 @@ html[data-input="gamepad"] .tv-card:has(:focus) {
     transform: none;
   }
 }
+/*
+ * Rail de navigation (v4, modèle « tiroir de navigation » des TV) : replié en icônes, il se déplie avec
+ * ses libellés quand il a le focus au clavier ou à la manette (ou au survol), et passe par-dessus le
+ * contenu, qu'un voile assombrit. Après un clic souris, le lien cliqué garde le focus : le rail ne doit
+ * pas rester déplié pour autant, d'où la condition sur la modalité d'entrée (html[data-input]).
+ * La largeur repliée est un jeton : le contenu s'écarte d'autant.
+ */
+:root {
+  --rail-w: 5.5rem;
+}
+.app-rail {
+  width: var(--rail-w);
+  transition: width 180ms ease-out;
+}
+html:not([data-input="pointer"]) .app-rail:focus-within,
+.app-rail:hover {
+  width: 19rem;
+}
+.app-rail .rail-label {
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+html:not([data-input="pointer"]) .app-rail:focus-within .rail-label,
+.app-rail:hover .rail-label {
+  opacity: 1;
+}
+.rail-scrim {
+  opacity: 0;
+  transition: opacity 180ms ease-out;
+}
+html:not([data-input="pointer"]) .app:has(.app-rail:focus-within) .rail-scrim,
+.app:has(.app-rail:hover) .rail-scrim {
+  opacity: 1;
+}
+/*
+ * Entrée du rail et bouton « pilule » focalisés : pastille pleine en couleur inverse, le signal
+ * « télécommande » des TV (le contour or reste autour, pour la cohérence avec le reste de l'app).
+ */
+.rail-item:focus-visible,
+html[data-input="gamepad"] .rail-item:focus,
+.tv-pill:focus-visible,
+html[data-input="gamepad"] .tv-pill:focus {
+  background: var(--ink);
+  color: var(--bg);
+  outline-offset: 2px;
+}
+/* Texte secondaire et couleurs d'état à l'intérieur : même couleur inverse, sinon il deviendrait illisible sur la pastille. */
+.rail-item:focus-visible *,
+html[data-input="gamepad"] .rail-item:focus *,
+.tv-pill:focus-visible *,
+html[data-input="gamepad"] .tv-pill:focus * {
+  color: inherit;
+}
+
 /* Panneau qui défile au focus (mode TV) : pas de barre visible, la page ne bouge jamais d'elle-même. */
 .tv-scroll {
   scrollbar-width: none;

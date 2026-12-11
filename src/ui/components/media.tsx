@@ -1,21 +1,20 @@
 /**
- * Briques du style « IPTV » (interfaces de télé et de vidéo à la demande) :
- *  - Stage : une scène sombre dans les deux thèmes, dont l'ambiance vient de l'art d'un perso (flou) ;
- *  - CharPoster : l'affiche d'un perso (art 3:4, nom, statut, avancement), un lien vers sa fiche ;
- *  - PosterRail : une rangée d'affiches qui défile à l'horizontale, avec navigation aux flèches
- *    (gauche / droite dans la rangée, haut / bas vers la rangée voisine, comme avec une télécommande).
+ * Briques du style télé (v4) :
  *  - Portrait : l'art en pied plein format, qui apparaît en fondu par-dessus l'art carte déjà chargé ;
- *  - Drawer : un tiroir latéral modal (saisie d'une relique, critères), fermé par Échap ou B.
- * La navigation aux flèches et à la manette est générale (ui/tv/spatialNav) : les rangées n'ont plus de
- * gestion de touches propre. Mouvement : seulement des transitions courtes, coupées si le système le demande.
+ *  - Drawer : un panneau latéral modal (sections de la fiche, saisie d'une relique, critères), fermé par Échap ou B ;
+ *  - Stage : une scène sombre dans les deux thèmes, dont l'ambiance vient de l'art d'un perso (flou) ;
+ *  - PosterCard : l'affiche d'un perso (art seul), un lien vers sa fiche ;
+ *  - Shelf : une rangée horizontale (« étagère ») qui défile au rythme du focus.
+ * La navigation aux flèches et à la manette est générale (ui/tv/spatialNav). Mouvement : seulement des
+ * transitions courtes, coupées si le système le demande.
  */
 import { useCallback, useEffect, useId, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { characterArtUrl, characterPortraitUrl, getCharacter } from '../../data/gameData';
+import { characterArtUrl, characterPortraitUrl } from '../../data/gameData';
 import type { CharacterStatus } from '../../engine/gapAnalysis';
 import { href } from '../router';
 import { useReducedMotion } from '../hooks';
-import { CharArt, ElementIcon, GameImg, Num, PathIcon, Rail, RarityMark, STATUS_META, StatusLabel, cx } from './primitives';
+import { CharArt, GameImg, Num, STATUS_META, cx } from './primitives';
 
 // ------------------------------------------------------------------ Portrait
 /**
@@ -47,7 +46,9 @@ export function Portrait({
         width={376}
         height={512}
         priority={priority}
-        className={cx('absolute inset-0 h-full w-full transition-opacity duration-300 motion-reduce:transition-none', fitClass, ready ? 'opacity-0' : 'opacity-100')}
+        // En plein écran (« cover »), l'art carte (376 px) serait agrandi 3 à 4 fois : un léger flou évite l'effet pixelisé
+        // tant que le portrait n'est pas là (ou si le CDN est bloqué).
+        className={cx('absolute inset-0 h-full w-full transition-opacity duration-300 motion-reduce:transition-none', fitClass, fit === 'cover' && 'blur-[3px]', ready ? 'opacity-0' : 'opacity-100')}
       />
       {portrait && failed !== portrait && (
         <img
@@ -75,7 +76,20 @@ export function Portrait({
  * Tiroir latéral modal : un dialogue (aria-modal) qui garde le focus, se ferme par Échap / B, un clic
  * sur le voile ou son bouton « Fermer », et rend le focus à l'élément d'origine.
  */
-export function Drawer({ title, onClose, children, id }: { title: ReactNode; onClose: () => void; children: ReactNode; id?: string }) {
+export function Drawer({
+  title,
+  onClose,
+  children,
+  id,
+  size = 'md',
+}: {
+  title: ReactNode;
+  onClose: () => void;
+  children: ReactNode;
+  id?: string;
+  /** « lg » : sections de la fiche (contenu en deux colonnes) ; « md » : saisie d'une pièce, critères. */
+  size?: 'md' | 'lg';
+}) {
   const panelRef = useRef<HTMLDivElement>(null);
   const titleId = useId();
   useEffect(() => {
@@ -107,9 +121,9 @@ export function Drawer({ title, onClose, children, id }: { title: ReactNode; onC
   return createPortal(
     <div id={id} role="dialog" aria-modal="true" aria-labelledby={titleId} className="fixed inset-0 z-40" onKeyDown={onKeyDown}>
       <button type="button" tabIndex={-1} aria-label="Fermer le panneau" className="absolute inset-0 bg-black/55" onClick={onClose} />
-      <div ref={panelRef} className="absolute inset-y-0 right-0 flex w-full flex-col bg-surface shadow-[var(--shadow)] sm:w-[min(760px,92vw)]">
+      <div ref={panelRef} className={cx('absolute inset-y-0 right-0 flex w-full flex-col bg-surface shadow-[var(--shadow)]', size === 'lg' ? 'sm:w-[min(1180px,94vw)]' : 'sm:w-[min(760px,92vw)] 2xl:w-[min(980px,56vw)]')}>
         <div className="flex items-center justify-between gap-3 border-b border-line px-5 py-3 sm:px-6">
-          <h2 id={titleId} className="text-[18px] font-semibold">
+          <h2 id={titleId} className="text-[18px] font-semibold tv:text-lead">
             {title}
           </h2>
           <button type="button" onClick={onClose} className="inline-flex min-h-11 items-center rounded-md px-3 text-[14px] text-ink-muted hover:bg-surface-2 hover:text-ink">
@@ -141,73 +155,76 @@ export function Stage({ backdropProfileId, className, children, ...rest }: HTMLA
   );
 }
 
+
 // ------------------------------------------------------------------ Affiche
-export function CharPoster({
+/**
+ * Affiche d'un perso, au format des rangées de télé : l'art seul, sans texte dessus (le nom et le statut
+ * s'affichent en grand dans le bandeau quand l'affiche a le focus). Le nom complet et le statut sont dans
+ * le nom accessible ; sur téléphone (pas de bandeau qui suit le focus), le nom s'affiche sous l'art.
+ * Un mince trait d'avancement, de la couleur du statut, est posé au pied de l'art.
+ */
+export function PosterCard({
   profileId,
   name,
   status,
   completion,
-  caption,
   autoFocus = false,
+  detail,
 }: {
   profileId: string;
   name: string;
   status: CharacterStatus;
   completion: number | null;
-  /** Ligne facultative sous le nom (rôle dans une équipe, par exemple). */
-  caption?: ReactNode;
-  /** Premier élément focalisé de la page en mode TV (clavier ou manette). */
   autoFocus?: boolean;
+  /** Complément du nom accessible (ex. « Survie dans cette équipe »). */
+  detail?: string;
 }) {
-  const c = getCharacter(profileId);
+  const pct = status !== 'NO_DATA' && completion !== null ? Math.round(completion * 100) : null;
+  const label = [name, STATUS_META[status].label, pct !== null ? `avancement ${pct} %` : null, detail].filter(Boolean).join(', ');
   return (
-    // data-spot : la page d'accueil suit le perso focalisé pour mettre à jour son bandeau.
-    <a href={href({ name: 'char', profileId })} data-spot={profileId} data-tv-autofocus={autoFocus || undefined} className="tv-focus group block rounded-lg">
-      <CharArt profileId={profileId} width={376} height={512} className="aspect-[3/4] rounded-lg border border-line transition-colors group-hover:border-ink-faint group-active:opacity-90" />
-      <span className="mt-2.5 flex items-baseline justify-between gap-2">
-        <span className="truncate font-semibold group-hover:underline group-hover:underline-offset-2">{name}</span>
-        {c && <RarityMark rarity={c.rarity} className="shrink-0" />}
-      </span>
-      {caption && <span className="block truncate text-[13px] text-ink-muted">{caption}</span>}
-      <span className="mt-0.5 flex items-center justify-between gap-2">
-        <StatusLabel status={status} />
-        {c && (
-          <span className="flex shrink-0 items-center gap-1">
-            <ElementIcon element={c.element} size={16} />
-            <PathIcon path={c.path} size={16} />
+    // data-spot : l'accueil suit le perso focalisé ou survolé pour mettre à jour son bandeau.
+    <a href={href({ name: 'char', profileId })} data-spot={profileId} data-tv-autofocus={autoFocus || undefined} aria-label={label} className="tv-focus group block rounded-lg">
+      <span className="relative block">
+        <CharArt profileId={profileId} width={376} height={512} className="aspect-[3/4] rounded-lg transition-[filter] group-hover:brightness-110 group-active:brightness-95" />
+        {pct !== null && (
+          <span aria-hidden className="absolute inset-x-2 bottom-2 h-1 overflow-hidden rounded-full bg-black/55">
+            <span className={cx('block h-full rounded-full', STATUS_META[status].fill)} style={{ width: `${Math.max(4, pct)}%` }} />
           </span>
         )}
       </span>
-      {status !== 'NO_DATA' && completion !== null && <Rail className="mt-2" progress={completion} tone={STATUS_META[status].tone} label={`Avancement de ${name}`} />}
+      <span aria-hidden className="mt-2 block truncate text-[14px] font-medium tv:hidden">
+        {name}
+      </span>
     </a>
   );
 }
 
 // ------------------------------------------------------------------ Rangée
-export function PosterRail<T>({
+/**
+ * Rangée horizontale (« étagère » des interfaces de télé) : un titre, des éléments qui défilent à
+ * l'horizontale au rythme du focus (gauche / droite), haut / bas vers la rangée voisine (navigation
+ * spatiale générale). En mode TV, pas de barre de défilement : à la souris, deux flèches apparaissent au survol.
+ */
+export function Shelf<T>({
   id,
   title,
   count,
   items,
   itemKey,
   renderItem,
-  itemClassName = 'w-[148px] sm:w-[168px]',
-  label,
+  itemClassName = 'w-[clamp(7.5rem,13vh,11rem)]',
 }: {
   id: string;
-  title?: ReactNode;
+  title: ReactNode;
   count?: number;
   items: readonly T[];
   itemKey: (item: T) => string;
-  renderItem: (item: T) => ReactNode;
+  renderItem: (item: T, index: number) => ReactNode;
   itemClassName?: string;
-  /** Nom accessible quand la rangée n'a pas de titre visible (elle suit déjà un titre de section). */
-  label?: string;
 }) {
   const listRef = useRef<HTMLUListElement>(null);
   const reduced = useReducedMotion();
   const [edges, setEdges] = useState({ start: true, end: true });
-
   const measure = useCallback(() => {
     const el = listRef.current;
     if (!el) return;
@@ -218,56 +235,31 @@ export function PosterRail<T>({
     window.addEventListener('resize', measure);
     return () => window.removeEventListener('resize', measure);
   }, [measure, items.length]);
-
-  const scrollByPage = (dir: -1 | 1) => listRef.current?.scrollBy({ left: dir * listRef.current.clientWidth * 0.85, behavior: reduced ? 'auto' : 'smooth' });
-
+  const scrollByPage = (dir: -1 | 1) => listRef.current?.scrollBy({ left: dir * listRef.current.clientWidth * 0.8, behavior: reduced ? 'auto' : 'smooth' });
   const titleId = `${id}-title`;
+  const arrow = 'absolute top-1/2 z-10 hidden h-14 w-11 -translate-y-1/2 items-center justify-center rounded-md bg-bg/85 text-[26px] text-ink opacity-0 transition-opacity group-hover/shelf:opacity-100 hover:bg-surface-2 disabled:hidden sm:flex';
   return (
-    <section aria-labelledby={title ? titleId : undefined} aria-label={title ? undefined : label}>
-      <div className={cx('flex items-center justify-between gap-3', (Boolean(title) || !(edges.start && edges.end)) && 'mb-3')}>
-        {title ? (
-          <h3 id={titleId} className="flex items-baseline gap-2 text-[18px] font-semibold">
-            {title}
-            {count !== undefined && <Num className="text-[14px] font-normal text-ink-faint">{count}</Num>}
-          </h3>
-        ) : (
-          <span />
-        )}
-        {!(edges.start && edges.end) && (
-          <span className="hidden items-center gap-1 sm:flex">
-            <button
-              type="button"
-              aria-controls={id}
-              tabIndex={-1}
-              aria-label="Faire défiler vers la gauche"
-              disabled={edges.start}
-              onClick={() => scrollByPage(-1)}
-              className="flex h-11 w-11 items-center justify-center rounded-md text-[20px] text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink active:bg-surface-3 disabled:opacity-35"
-            >
-              <span aria-hidden>‹</span>
-            </button>
-            <button
-              type="button"
-              aria-controls={id}
-              tabIndex={-1}
-              aria-label="Faire défiler vers la droite"
-              disabled={edges.end}
-              onClick={() => scrollByPage(1)}
-              className="flex h-11 w-11 items-center justify-center rounded-md text-[20px] text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink active:bg-surface-3 disabled:opacity-35"
-            >
-              <span aria-hidden>›</span>
-            </button>
-          </span>
-        )}
+    <section aria-labelledby={titleId} className="group/shelf">
+      <h2 id={titleId} className="flex items-baseline gap-2.5 text-meta font-semibold">
+        {title}
+        {count !== undefined && <Num className="font-normal text-ink-muted">{count}</Num>}
+      </h2>
+      <div className="relative">
+        <button type="button" tabIndex={-1} aria-controls={id} aria-label="Faire défiler vers la gauche" disabled={edges.start} onClick={() => scrollByPage(-1)} className={cx(arrow, 'left-0')}>
+          <span aria-hidden>‹</span>
+        </button>
+        {/* Marge interne : le contour de focus (3 + 3 px) et l'agrandissement de l'affiche ne sont jamais rognés. */}
+        <ul id={id} ref={listRef} onScroll={measure} className="tv-scroll -mx-4 flex snap-x gap-[clamp(0.75rem,1.4vw,1.5rem)] overflow-x-auto scroll-px-4 px-4 pt-3 pb-4">
+          {items.map((item, i) => (
+            <li key={itemKey(item)} className={cx('tv-card shrink-0 snap-start', itemClassName)}>
+              {renderItem(item, i)}
+            </li>
+          ))}
+        </ul>
+        <button type="button" tabIndex={-1} aria-controls={id} aria-label="Faire défiler vers la droite" disabled={edges.end} onClick={() => scrollByPage(1)} className={cx(arrow, 'right-0')}>
+          <span aria-hidden>›</span>
+        </button>
       </div>
-      {/* Marge interne : le contour de focus (3 px + 3 px) n'est jamais rogné par le défilement. */}
-      <ul id={id} ref={listRef} data-rail onScroll={measure} className="rail-scroll -mx-2 flex snap-x gap-4 overflow-x-auto scroll-px-3 px-3 pt-3 pb-4">
-        {items.map((item) => (
-          <li key={itemKey(item)} data-rail-item className={cx('tv-card shrink-0 snap-start', itemClassName)}>
-            {renderItem(item)}
-          </li>
-        ))}
-      </ul>
     </section>
   );
 }

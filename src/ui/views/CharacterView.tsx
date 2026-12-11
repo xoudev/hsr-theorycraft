@@ -1,13 +1,14 @@
 /**
- * Fiche personnage, en écran de télé (IPTV) : rien sous la ligne de flottaison.
+ * Fiche personnage v4, en page de détail de télé (Google TV) : rien sous la ligne de flottaison.
  * Décision de l'écran : « que dois-je améliorer sur ce perso ? ».
- *  - À gauche, un panneau : identité, avancement, la phrase qui résume, les sets portés, le menu des
- *    sections et les actions ;
- *  - au centre, la section choisie : la vitrine (art en pied géant, 6 reliques autour) par défaut, sinon
- *    À faire, Détail des reliques, Build conseillé, Stats et traces (le panneau défile au focus).
- *  - La saisie d'une relique et les critères s'ouvrent dans un tiroir latéral (Échap / B pour fermer).
+ *  - au centre, l'art en pied du perso, en grand ;
+ *  - à gauche, sur un voile : identité, nom en très grand, la phrase qui résume, trois chiffres clés
+ *    (avancement, actions, reliques), les sets portés, puis les boutons « pilule » (sections, critères, test) ;
+ *  - à droite, les six reliques en colonne : valider en ouvre la saisie dans un panneau.
+ *  - Les sections (À faire, Build conseillé, Détail des reliques, Stats et traces) s'ouvrent en panneau
+ *    par-dessus la page ; B / Échap y revient.
  * Manette et clavier : LT / RT ou Page préc. / suiv. = perso précédent / suivant (ordre alphabétique) ;
- * B / Échap = retour à la vitrine, puis à Mes personnages. Suppression d'une relique annulable.
+ * B / Échap = fermer le panneau ouvert, sinon retour à Mes personnages. Suppression d'une relique annulable.
  */
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CHAR_STAT_KEYS, CHAR_STAT_META, RELIC_SLOTS, SLOT_LABEL_FR, FLAT_TO_PERCENT, type CharStatKey, type RelicSlot, type SubstatKey } from '../../domain/stats';
@@ -24,10 +25,10 @@ import { fmtStatValue, shortStat } from '../format';
 import { useToast } from '../toast';
 import { useTvBinding } from '../tv/TvInput';
 import { BuildEditor } from '../components/BuildEditor';
-import { Drawer } from '../components/media';
+import { Drawer, Portrait } from '../components/media';
 import { RelicForm, draftFromRelic, emptyDraft, relicFromDraft, type RelicDraft } from '../components/RelicForm';
 import { RelicScoreView } from '../components/RelicScoreView';
-import { RelicStage, equippedSets } from '../components/RelicStage';
+import { RelicColumn, equippedSets } from '../components/RelicStage';
 import {
   Button,
   ConfidenceBadge,
@@ -41,12 +42,10 @@ import {
   PathIcon,
   Rail,
   RarityMark,
-  STATUS_META,
   StatIcon,
   StatusLabel,
   VERDICT_TONE,
   VerdictTag,
-  buttonClass,
   cx,
 } from '../components/primitives';
 
@@ -69,7 +68,7 @@ const CHAR_STAT_ICON: Partial<Record<CharStatKey, string>> = {
 
 const SOURCE_LABEL = { mihomo: 'Importé de la vitrine', manual: 'Saisi à la main', import: 'Importé d’un fichier', demo: 'Données d’exemple (démo)' } as const;
 
-type SectionId = 'showcase' | 'todo' | 'relics' | 'build' | 'stats';
+type SectionId = 'todo' | 'relics' | 'build' | 'stats';
 
 /** Ordre de navigation précédent / suivant : alphabétique, comme le tri « Nom » de la box. */
 const NAV_ORDER = [...BOX].sort((a, b) => profileDisplayName(a).localeCompare(profileDisplayName(b), 'fr')).map((p) => p.id);
@@ -98,7 +97,7 @@ export function CharacterView({ profileId }: { profileId: string }) {
   const { buildById, reports } = useDerived();
   const { update } = useUiPrefs();
   const toast = useToast();
-  const [section, setSection] = useState<SectionId>('showcase');
+  const [section, setSection] = useState<SectionId | null>(null);
   const [editingBuild, setEditingBuild] = useState(false);
   const [editingSlot, setEditingSlot] = useState<RelicSlot | null>(null);
   const [draft, setDraft] = useState<RelicDraft | null>(null);
@@ -115,16 +114,22 @@ export function CharacterView({ profileId }: { profileId: string }) {
     window.location.hash = id ? href({ name: 'char', profileId: id }) : href({ name: 'box' });
   }, []);
   // Commandes TV : perso voisin (LT / RT, Page préc. / suiv.) et retour (B / Échap), désactivées tiroir ouvert.
-  const drawerOpen = editingSlot !== null || editingBuild;
+  const drawerOpen = editingSlot !== null || editingBuild || section !== null;
   useTvBinding('itemPrev', drawerOpen ? null : { label: 'Perso précédent', run: () => goTo(prevId) });
   useTvBinding('itemNext', drawerOpen ? null : { label: 'Perso suivant', run: () => goTo(nextId) });
   useTvBinding(
     'back',
     drawerOpen
-      ? { label: 'Fermer', run: () => (setEditingSlot(null), setEditingBuild(false)) }
-      : section !== 'showcase'
-        ? { label: 'Retour à la vitrine', run: () => setSection('showcase') }
-        : { label: 'Retour à Mes personnages', run: () => goTo(null) },
+      ? {
+          label: 'Fermer',
+          run: () => {
+            // Le panneau du dessus d'abord : saisie d'une pièce (ouverte depuis une section), puis la section.
+            if (editingSlot !== null) setEditingSlot(null);
+            else if (editingBuild) setEditingBuild(false);
+            else setSection(null);
+          },
+        }
+      : { label: 'Retour à Mes personnages', run: () => goTo(null) },
   );
 
   const profile = BOX.find((p) => p.id === profileId);
@@ -177,121 +182,20 @@ export function CharacterView({ profileId }: { profileId: string }) {
 
   const todoCount = report.status === 'NO_DATA' ? null : report.todo.length;
   const SECTIONS: { id: SectionId; label: string; meta?: string }[] = [
-    { id: 'showcase', label: 'Vitrine des reliques' },
     { id: 'todo', label: 'À faire', meta: todoCount === null ? undefined : String(todoCount) },
-    { id: 'relics', label: 'Détail des reliques', meta: `${relicCount}/6` },
     { id: 'build', label: 'Build conseillé' },
+    { id: 'relics', label: 'Détail des reliques', meta: `${relicCount}/6` },
     { id: 'stats', label: 'Stats et traces' },
   ];
   const currentLabel = SECTIONS.find((s) => s.id === section)?.label ?? '';
-  const selectSection = (id: SectionId) => {
-    setSection(id);
-    // Hors mode TV, la section s'affiche sous le panneau : on y amène le regard.
-    if (!window.matchMedia('(min-width: 64rem) and (min-height: 36rem)').matches) {
-      requestAnimationFrame(() => document.getElementById('char-centre')?.scrollIntoView({ block: 'start' }));
-    }
-  };
   const worn = equippedSets(ch?.relics ?? {});
-  const wornList = [...worn.cavern.map(([id, n]) => ({ id, n, slot: 'HEAD' as const })), ...worn.planar.map(([id, n]) => ({ id, n, slot: 'NECK' as const }))];
+  const wornList = [...worn.cavern, ...worn.planar];
+  /** Boutons « pilule » des pages de détail de télé : translucides, pleins (couleur inverse) quand ils ont le focus. */
+  const pill =
+    'tv-pill inline-flex min-h-12 items-center gap-2.5 rounded-full bg-surface-3/85 px-6 text-meta font-medium text-ink transition-colors hover:bg-surface-3 active:bg-surface-2';
 
-  // Blocs du panneau latéral.
-  const identity = (
-    <header>
-      <h1 className="display text-[36px] leading-tight sm:text-[44px] tv:text-[clamp(30px,4.6vh,46px)]">{name}</h1>
-      <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[14px] text-ink-muted">
-        <RarityMark rarity={c.rarity} />
-        <PathIcon path={c.path} withLabel />
-        <ElementIcon element={c.element} withLabel />
-        {build.role && <span>{ROLE_LABEL[build.role]}</span>}
-      </p>
-    </header>
-  );
-  const progress = (
-    <div className="space-y-2.5 text-left">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <StatusLabel status={report.status} className="text-[15px]" />
-        {pct !== null && (
-          <span className="text-[14px] text-ink-muted">
-            Avancement <Num className="font-semibold text-ink">{Math.round(pct * 100)} %</Num>
-          </span>
-        )}
-      </div>
-      {pct !== null && <Rail progress={pct} tone={STATUS_META[report.status].tone} label={`Avancement de ${name}`} />}
-    </div>
-  );
-  const summary = <p className="text-[15px]">{statusSentence(report)}</p>;
-  const howComputed = (
-    <div>
-      {pct !== null && (
-        <Explain summary="Comment l’avancement est calculé">
-          <p>
-            C’est la moyenne de trois parts connues : les stats à atteindre (section À faire), la qualité des 6 reliques, et le niveau des traces importantes. Une pièce
-            absente, avec la mauvaise stat principale ou hors des sets conseillés compte pour zéro.
-          </p>
-        </Explain>
-      )}
-    </div>
-  );
-  const actions = (
-    <div className="flex flex-wrap gap-2.5">
-      <a href={href({ name: 'drop', profileId })} className={buttonClass('primary')}>
-        Tester une relique
-      </a>
-      <Button onClick={() => setEditingBuild(true)} aria-haspopup="dialog">
-        Modifier les critères
-      </Button>
-    </div>
-  );
-  const wornSets = wornList.length > 0 && (
-    <section aria-labelledby="worn-title">
-      <h2 id="worn-title" className="text-[13px] text-ink-muted">
-        Sets portés
-      </h2>
-      <ul className="mt-2 space-y-1.5 text-[14px]">
-        {wornList.map((w) => (
-          <li key={w.id} className="flex items-center gap-2.5">
-            <GameImg src={setPieceIconUrl(w.id, w.slot)} width={28} height={28} className="shrink-0 rounded-md bg-surface-2" />
-            <span className="min-w-0 flex-1 truncate" title={setName(w.id)}>
-              {setName(w.id)}
-            </span>
-            <Num className="shrink-0 text-ink-muted">
-              {w.n} pièce{w.n > 1 ? 's' : ''}
-            </Num>
-          </li>
-        ))}
-      </ul>
-    </section>
-  );
-  // Menu des sections : remplace les onglets. Le marqueur de la section courante est une forme
-  // (barre), un poids (gras) et une couleur, pas la couleur seule.
-  const sectionMenu = (
-    <nav aria-label={`Sections de la fiche de ${name}`}>
-      <ul className="grid gap-0.5">
-        {SECTIONS.map((s) => {
-          const current = section === s.id;
-          return (
-            <li key={s.id}>
-              <button
-                type="button"
-                aria-current={current ? 'true' : undefined}
-                onClick={() => selectSection(s.id)}
-                className={cx(
-                  'flex min-h-11 w-full items-center gap-2.5 rounded-md px-2.5 text-left text-[15px] transition-colors hover:bg-surface-2 active:bg-surface-3',
-                  current ? 'bg-surface-2 font-semibold text-ink' : 'text-ink-muted hover:text-ink',
-                )}
-              >
-                <span aria-hidden className={cx('h-4 w-[3px] shrink-0 rounded-full', current ? 'bg-accent' : 'bg-transparent')} />
-                <span className="flex-1">{s.label}</span>
-                {s.meta && <Num className="text-[13px] font-normal text-ink-muted">{s.meta}</Num>}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
-  );
   const meta = (
-    <div className="flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-ink-muted">
+    <div className="mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 text-[13px] text-ink-muted">
       <ConfidenceBadge confidence={build.confidence} />
       {ch && (
         <span>
@@ -311,79 +215,129 @@ export function CharacterView({ profileId }: { profileId: string }) {
     </div>
   );
 
-  // Fil d'Ariane et persos voisins : en haut de la vitrine, ou au-dessus de la fiche classique.
+  // Retour et persos voisins : discrets, en haut à gauche ; à la manette, B, LT et RT font la même chose.
   const crumbs = (
-      <nav aria-label="Fil d’Ariane et personnages voisins" className="flex flex-wrap items-center justify-between gap-3 text-[14px]">
-        {/* En mode TV le fil d'Ariane laisse la place : B / Échap et le menu du haut ramènent à Mes personnages. */}
-        <ol className="flex items-center gap-2 text-ink-muted tv:hidden">
-          <li>
-            <a href={href({ name: 'box' })} className="flex min-h-11 items-center hover:text-ink hover:underline hover:underline-offset-2">
-              Mes personnages
-            </a>
-          </li>
-          <li aria-hidden className="text-ink-faint">
-            /
-          </li>
-          <li aria-current="page" className="font-medium text-ink">
-            {name}
-          </li>
-        </ol>
-        <span className="-mx-3 flex items-center gap-1">
-          <a
-            href={href({ name: 'char', profileId: prevId })}
-            className="flex min-h-11 items-center gap-1.5 rounded-md px-3 text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
-            aria-label={`Personnage précédent : ${nameOf(prevId)}`}
-            title="Raccourci : LT ou Page précédente"
-          >
-            <span aria-hidden>‹</span>
-            <span className="hidden sm:inline">{nameOf(prevId)}</span>
-          </a>
-          <a
-            href={href({ name: 'char', profileId: nextId })}
-            className="flex min-h-11 items-center gap-1.5 rounded-md px-3 text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
-            aria-label={`Personnage suivant : ${nameOf(nextId)}`}
-            title="Raccourci : RT ou Page suivante"
-          >
-            <span className="hidden sm:inline">{nameOf(nextId)}</span>
-            <span aria-hidden>›</span>
-          </a>
-        </span>
-      </nav>
+    <nav aria-label="Retour et personnages voisins" className="flex flex-wrap items-center gap-x-2 text-[15px] tv:col-start-1 tv:row-start-1">
+      <a href={href({ name: 'box' })} className="-ml-3 flex min-h-11 items-center gap-2 rounded-md px-3 text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink">
+        <span aria-hidden>‹</span> Mes personnages
+      </a>
+      <span aria-hidden className="text-ink-faint">
+        ·
+      </span>
+      <a
+        href={href({ name: 'char', profileId: prevId })}
+        className="flex min-h-11 items-center rounded-md px-3 text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
+        aria-label={`Personnage précédent : ${nameOf(prevId)}`}
+        title="Raccourci : LT ou Page précédente"
+      >
+        Précédent
+      </a>
+      <a
+        href={href({ name: 'char', profileId: nextId })}
+        className="flex min-h-11 items-center rounded-md px-3 text-ink-muted transition-colors hover:bg-surface-2 hover:text-ink"
+        aria-label={`Personnage suivant : ${nameOf(nextId)}`}
+        title="Raccourci : RT ou Page suivante"
+      >
+        Suivant
+      </a>
+    </nav>
   );
 
   return (
-    /* Écran de télé : panneau d'infos à gauche, scène au centre. La scène est toujours sombre (.stage),
-       teintée par l'art du perso très flou ; le voile garantit le contraste (mesuré, voir DESIGN.md). */
-    <div className="stage relative isolate -mx-4 -mt-8 overflow-hidden bg-bg px-4 pt-5 pb-12 text-ink sm:-mx-6 sm:px-6 tv:m-0 tv:grid tv:h-full tv:grid-cols-[minmax(300px,25rem)_minmax(0,1fr)] tv:p-0">
-      <GameImg src={characterArtUrl(profileId)} width={376} height={512} className="absolute inset-0 -z-10 h-full w-full scale-125 object-cover opacity-35 blur-3xl" />
-      <div aria-hidden className="absolute inset-0 -z-10 bg-gradient-to-b from-bg/55 via-bg/65 to-bg/90" />
+    /* Page de détail de télé : l'art en pied au centre de l'écran, le texte à gauche sur un voile, les six
+       reliques en colonne à droite. Toujours sombre (.stage) ; les voiles garantissent le contraste (mesuré). */
+    <div className="stage relative isolate flex min-h-full flex-col overflow-hidden bg-bg px-5 pt-3 pb-10 text-ink sm:px-8 tv:grid tv:h-full tv:grid-cols-[minmax(0,38%)_minmax(0,1fr)_minmax(17rem,23%)] tv:grid-rows-[auto_minmax(0,1fr)] tv:gap-x-[2vw] tv:px-[4vw] tv:py-[4vh]">
+      {/* Ambiance : l'art très flou teinte l'écran aux couleurs du perso. Décoratif. */}
+      <GameImg src={characterArtUrl(profileId)} width={376} height={512} className="absolute inset-0 -z-20 h-full w-full scale-125 object-cover opacity-15 blur-3xl tv:opacity-30" />
+      {crumbs}
+      <Portrait
+        profileId={profileId}
+        priority
+        className="relative -z-10 mx-auto mt-2 aspect-square w-full max-w-[520px] tv:absolute tv:inset-y-[-2%] tv:left-[24%] tv:right-[14%] tv:mx-0 tv:mt-0 tv:aspect-auto tv:w-auto tv:max-w-none"
+      />
+      <div aria-hidden className="absolute inset-y-0 left-0 -z-10 hidden w-[60%] bg-gradient-to-r from-bg from-40% via-bg/80 via-65% to-transparent tv:block" />
+      <div aria-hidden className="absolute inset-y-0 right-0 -z-10 hidden w-[36%] bg-gradient-to-l from-bg from-35% via-bg/70 via-60% to-transparent tv:block" />
 
-      <aside aria-label={`Fiche de ${name}`} className="tv-scroll min-w-0 space-y-5 tv:min-h-0 tv:overflow-y-auto tv:border-r tv:border-line tv:bg-bg/75 tv:px-6 tv:py-4 xl:tv:px-7">
-        {/* Ordre : ce qui sert à décider et à naviguer d'abord (visible sans défiler à 720p), le détail ensuite. */}
-        {crumbs}
-        {identity}
-        {progress}
-        {summary}
-        {sectionMenu}
-        {actions}
-        {wornSets}
-        {howComputed}
-        {/* Les alertes ne sont pas répétées ici : la phrase de statut les annonce, À faire les liste en tête. */}
-        {coherence.length > 0 && (
-          <div className="rounded-md border border-warn/40 px-3 py-2.5 text-[14px] text-warn">
-            {coherence.map((w) => (
-              <p key={w}>{w}</p>
+      <div className="tv-scroll mt-4 min-w-0 tv:col-start-1 tv:row-start-2 tv:mt-0 tv:flex tv:min-h-0 tv:flex-col tv:overflow-y-auto tv:py-2">
+        <div className="tv:my-auto">
+          <p className="flex flex-wrap items-center gap-x-5 gap-y-1 text-meta text-ink-muted">
+            <RarityMark rarity={c.rarity} large />
+            <ElementIcon element={c.element} size={22} withLabel />
+            <PathIcon path={c.path} size={22} withLabel />
+            {build.role && <span>{ROLE_LABEL[build.role]}</span>}
+          </p>
+          <h1 className="display mt-2 text-hero [text-wrap:balance]">{name}</h1>
+          <p className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-lead">
+            <StatusLabel status={report.status} large />
+            <span>{statusSentence(report)}</span>
+          </p>
+
+          {report.status !== 'NO_DATA' && (
+            <dl className="mt-6 flex flex-wrap gap-x-[clamp(1.5rem,3vw,3.5rem)] gap-y-3">
+              <div>
+                <dt className="text-meta text-ink-muted">Avancement</dt>
+                <dd className="num text-title font-semibold">{pct === null ? '?' : `${Math.round(pct * 100)} %`}</dd>
+              </div>
+              <div>
+                <dt className="text-meta text-ink-muted">Actions</dt>
+                <dd className="num text-title font-semibold">{todoCount}</dd>
+              </div>
+              <div>
+                <dt className="text-meta text-ink-muted">Reliques</dt>
+                <dd className="num text-title font-semibold">{relicCount}/6</dd>
+              </div>
+            </dl>
+          )}
+          {wornList.length > 0 && (
+            <p className="mt-4 text-meta text-ink-muted">
+              Sets portés :{' '}
+              {wornList.map(([id, n], i) => (
+                <span key={id}>
+                  {i > 0 && ' · '}
+                  <span className="text-ink">{setName(id)}</span> <Num>({n})</Num>
+                </span>
+              ))}
+            </p>
+          )}
+
+          <div className="mt-7 flex flex-wrap gap-3">
+            {SECTIONS.map((s, i) => (
+              <button key={s.id} type="button" aria-haspopup="dialog" data-tv-autofocus={i === 0 || undefined} onClick={() => setSection(s.id)} className={pill}>
+                {s.label}
+                {s.meta && <Num className="text-ink-muted">{s.meta}</Num>}
+              </button>
             ))}
+            <button type="button" aria-haspopup="dialog" onClick={() => setEditingBuild(true)} className={pill}>
+              Modifier les critères
+            </button>
+            <a href={href({ name: 'drop', profileId })} className={pill}>
+              Tester une relique
+            </a>
           </div>
-        )}
-        {meta}
-      </aside>
+          {coherence.length > 0 && (
+            <div className="mt-5 max-w-[40rem] text-[15px] text-warn">
+              {coherence.map((w) => (
+                <p key={w}>{w}</p>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
 
-      <div id="char-centre" className="relative mt-8 min-w-0 scroll-mt-4 tv:mt-0 tv:min-h-0">
-        {section === 'showcase' ? (
-          <RelicStage profileId={profileId} relics={ch?.relics ?? {}} scores={report.relicScores} activeSlot={editingSlot} onOpen={openSlot} />
-        ) : (
-          <section aria-label={currentLabel} className="tv-scroll tv:h-full tv:overflow-y-auto tv:px-8 tv:py-6 xl:tv:px-12">
+      <RelicColumn relics={ch?.relics ?? {}} scores={report.relicScores} activeSlot={editingSlot} onOpen={openSlot} />
+
+      {/* Sections : un panneau par-dessus la page de détail (B / Échap pour revenir). */}
+      {section && (
+        <Drawer size="lg" title={`${currentLabel} : ${name}`} onClose={() => setSection(null)}>
+        {section === 'build' && meta}
+        {section === 'todo' && pct !== null && (
+          <Explain summary="Comment l’avancement est calculé" className="mb-6">
+            <p>
+              C’est la moyenne de trois parts connues : les stats à atteindre, la qualité des 6 reliques, et le niveau des traces importantes. Une pièce absente, avec la
+              mauvaise stat principale ou hors des sets conseillés compte pour zéro.
+            </p>
+          </Explain>
+        )}
         {section === 'todo' && (
           <>
             <div className="grid gap-10 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
@@ -398,7 +352,7 @@ export function CharacterView({ profileId }: { profileId: string }) {
                       Importer ma vitrine
                     </a>{' '}
                     ou{' '}
-                    <button type="button" className="underline underline-offset-2 hover:text-ink" onClick={() => setSection('showcase')}>
+                    <button type="button" className="underline underline-offset-2 hover:text-ink" onClick={() => setSection(null)}>
                       saisir ses reliques
                     </button>
                     .
@@ -471,7 +425,7 @@ export function CharacterView({ profileId }: { profileId: string }) {
             <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
               <p className="max-w-2xl text-ink-muted">Choisis une pièce pour la saisir ou la modifier. La qualité mesure la part des améliorations tombées sur les sous-stats utiles à ce perso.</p>
               <Explain summary="Lire la jauge de qualité">
-                <p>Les trois graduations sont les seuils Provisoire, Bonne et Excellente (réglables dans Import et réglages).</p>
+                <p>Les trois graduations sont les seuils Provisoire, Bonne et Excellente (réglables dans Réglages).</p>
                 <p>Pour une pièce pas encore montée au niveau 15, la qualité est une projection de ce qu’elle peut devenir.</p>
               </Explain>
             </div>
@@ -769,14 +723,14 @@ export function CharacterView({ profileId }: { profileId: string }) {
         )}
 
         {section === 'stats' && <StatsAndTraces key={`${profileId}-${ch?.updatedAt ?? ''}`} profileId={profileId} />}
-          </section>
-        )}
-      </div>
+        </Drawer>
+      )}
 
       {/* Saisie d'une pièce : tiroir latéral, la vitrine reste visible derrière. */}
       {editingSlot && draft && (
         <Drawer title={`${ch?.relics[editingSlot] ? 'Modifier' : 'Saisir'} : ${SLOT_LABEL_FR[editingSlot]}`} onClose={() => setEditingSlot(null)}>
-          <div className="grid gap-8 lg:grid-cols-2">
+          {/* Le formulaire prend la plus grande part : six champs par ligne de sous-stat, le verdict tient en peu de place. */}
+          <div className="grid gap-8 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
             <div>
               <RelicForm draft={draft} onChange={setDraft} lockSlot />
               {draftResult && draftResult.errors.length > 0 && (

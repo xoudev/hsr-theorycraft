@@ -137,6 +137,10 @@ export function moveFocus(dir: Direction, { smooth = true } = {}): boolean {
   const index = pickNext(boxOf(active), others.map(boxOf), dir);
   const next = others[index];
   if (!next) return false;
-  focusAndReveal(next, smooth);
+  // Entrée dans une zone qui a une porte d'entrée (rail : la rubrique courante), comme sur une télé :
+  // on n'atterrit pas sur l'élément le plus proche mais sur celui désigné par `data-tv-entry`.
+  const region = next.closest<HTMLElement>('[data-tv-entry]');
+  const entry = region && !region.contains(active) ? region.querySelector<HTMLElement>(region.dataset.tvEntry ?? '') : null;
+  focusAndReveal(entry && isNavigable(entry) ? entry : next, smooth);
   return true;
 }

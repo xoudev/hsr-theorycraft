@@ -1,6 +1,6 @@
 /**
- * Préférences d'interface (QOL) persistées séparément du compte : filtres et tri de la box,
- * vue cartes/liste, persos récents, derniers sets saisis, thème.
+ * Préférences d'interface (QOL) persistées séparément du compte : persos récents (rangée « Reprendre »),
+ * derniers sets saisis, cible du test de relique, thème.
  * Même politique que le compte : validation Zod à la lecture, valeur par défaut si invalide,
  * jamais de crash si le stockage est indisponible.
  */
@@ -11,50 +11,24 @@ import { BOX_PROFILE_IDS } from '../data/box';
 export const UI_PREFS_KEY = 'hsr-tc:ui:v1';
 
 const ProfileId = z.string().refine((id) => BOX_PROFILE_IDS.has(id));
-const ShortText = z.string().max(40);
-
-export const BOX_SORTS = ['priority', 'name', 'completion-asc', 'completion-desc', 'rarity'] as const;
-export type BoxSort = (typeof BOX_SORTS)[number];
-
-/** Affichage de la box : rangées d'affiches par statut, grille d'affiches, ou tableau. */
-export const BOX_VIEWS = ['rows', 'grid', 'list'] as const;
-export type BoxView = (typeof BOX_VIEWS)[number];
 
 export const THEMES = ['system', 'light', 'dark'] as const;
 export type Theme = (typeof THEMES)[number];
 
-export const BoxFiltersSchema = z.object({
-  q: ShortText,
-  path: ShortText,
-  element: ShortText,
-  rarity: ShortText,
-  conf: ShortText,
-  team: ShortText,
-  status: ShortText,
-});
-export type BoxFilters = z.infer<typeof BoxFiltersSchema>;
-export const EMPTY_FILTERS: BoxFilters = { q: '', path: '', element: '', rarity: '', conf: '', team: '', status: '' };
-
 export const UiPrefsSchema = z.object({
   version: z.literal(1),
-  boxFilters: BoxFiltersSchema,
-  boxSort: z.enum(BOX_SORTS),
-  /** « cards » (avant le style IPTV) devient « rows » : les affiches en rangées remplacent la grille par défaut. */
-  boxView: z.preprocess((v) => (v === 'cards' ? 'rows' : v), z.enum(BOX_VIEWS)),
   recentProfiles: z.array(ProfileId).max(8),
   recentSets: z.array(z.string().regex(/^\d{1,6}$/)).max(8),
   dropTarget: z.union([ProfileId, z.literal('')]),
   /** Thème : « system » suit prefers-color-scheme. Défaut pour les préférences enregistrées avant la v3. */
   theme: z.enum(THEMES).default('system'),
-  // « charLayout » (vitrine / classique) a disparu avec le mode TV : z.object ignore la clé si elle est encore enregistrée.
+  // Clés disparues (« charLayout » avec le mode TV ; « boxFilters », « boxSort », « boxView » avec l'accueil
+  // immersif v4) : z.object les ignore si elles sont encore enregistrées, sans invalider le reste.
 });
 export type UiPrefs = z.infer<typeof UiPrefsSchema>;
 
 export const DEFAULT_UI_PREFS: UiPrefs = {
   version: 1,
-  boxFilters: EMPTY_FILTERS,
-  boxSort: 'priority',
-  boxView: 'rows',
   recentProfiles: [],
   recentSets: [],
   dropTarget: '',

@@ -79,11 +79,12 @@ export const PRIORITY_META: Record<1 | 2 | 3 | 4 | 5, { label: string; cls: stri
   5: { label: 'Plus tard', cls: 'text-ink-faint' },
 };
 
-export function StatusLabel({ status, className }: { status: CharacterStatus; className?: string }) {
+/** `large` : taille « 10 pieds » des bandeaux de télé (text-meta) au lieu de la taille de liste. */
+export function StatusLabel({ status, className, large = false }: { status: CharacterStatus; className?: string; large?: boolean }) {
   const m = STATUS_META[status];
   return (
-    <span className={cx('inline-flex items-center gap-1.5 text-[13px] font-medium', m.cls, className)}>
-      <span aria-hidden className={cx('h-2 w-2 shrink-0 rounded-full', m.fill)} />
+    <span className={cx('inline-flex items-center font-medium', large ? 'gap-2 text-meta' : 'gap-1.5 text-[13px]', m.cls, className)}>
+      <span aria-hidden className={cx('shrink-0 rounded-full', large ? 'h-2.5 w-2.5' : 'h-2 w-2', m.fill)} />
       {m.label}
     </span>
   );
@@ -135,11 +136,11 @@ export function Panel({
         <header className="flex flex-wrap items-start justify-between gap-3 px-5 pt-5">
           <div className="min-w-0">
             {title && (
-              <h2 id={headingId} className="text-[17px] font-semibold text-ink">
+              <h2 id={headingId} className="text-[17px] font-semibold text-ink tv:text-lead">
                 {title}
               </h2>
             )}
-            {description && <p className="mt-0.5 max-w-prose text-[14px] text-ink-muted">{description}</p>}
+            {description && <p className="mt-0.5 max-w-prose text-[14px] text-ink-muted tv:mt-1 tv:text-meta">{description}</p>}
           </div>
           {actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
         </header>
@@ -157,7 +158,8 @@ const BTN: Record<BtnVariant, string> = {
   danger: 'border border-fail/40 font-medium text-fail hover:bg-fail/10 active:bg-fail/15',
 };
 export function buttonClass(variant: BtnVariant = 'secondary', className?: string): string {
-  return cx('inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-[14px] transition-colors disabled:opacity-45', BTN[variant], className);
+  // Mode TV : boutons plus grands (lecture à distance), sans toucher à la mise en page mobile.
+  return cx('inline-flex min-h-11 items-center justify-center gap-2 rounded-md px-4 text-[14px] transition-colors disabled:opacity-45 tv:min-h-12 tv:px-5 tv:text-[1.0625rem]', BTN[variant], className);
 }
 export function Button({ variant = 'secondary', className, ...rest }: ButtonHTMLAttributes<HTMLButtonElement> & { variant?: BtnVariant }) {
   return <button type="button" {...rest} className={buttonClass(variant, className)} />;
@@ -165,7 +167,7 @@ export function Button({ variant = 'secondary', className, ...rest }: ButtonHTML
 
 export function Label({ children, htmlFor, hint }: { children: ReactNode; htmlFor?: string; hint?: ReactNode }) {
   return (
-    <label htmlFor={htmlFor} className="mb-1.5 block text-[13px] font-medium text-ink">
+    <label htmlFor={htmlFor} className="mb-1.5 block text-[13px] font-medium text-ink tv:text-[0.9375rem]">
       {children}
       {hint && <span className="ml-1 font-normal text-ink-faint">{hint}</span>}
     </label>
@@ -368,9 +370,9 @@ export function CharIcon({ profileId, size = 32, className }: { profileId: strin
   );
 }
 
-export function RarityMark({ rarity, className }: { rarity: number; className?: string }) {
+export function RarityMark({ rarity, className, large = false }: { rarity: number; className?: string; large?: boolean }) {
   return (
-    <span className={cx('num text-[13px] font-semibold', rarity === 5 ? 'text-accent-ink' : 'text-best', className)} title={`${rarity} étoiles`}>
+    <span className={cx('num font-semibold', large ? 'text-meta' : 'text-[13px]', rarity === 5 ? 'text-accent-ink' : 'text-best', className)} title={`${rarity} étoiles`}>
       {rarity}★
     </span>
   );

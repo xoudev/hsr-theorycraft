@@ -1,8 +1,9 @@
 /**
  * Import (vitrine UID via proxy local, collage JSON), export / import du compte, réglages, provenance des données.
  * Toute entrée externe est bornée en taille, parsée dans un try/catch puis validée par Zod.
- * Mode TV : écran de réglages de télé, les catégories à gauche, une seule catégorie affichée à droite
- * (LT / RT ou Page préc. / suiv. pour passer de l'une à l'autre). Sur téléphone, tout se suit.
+ * Mode TV : écran de réglages de télé (modèle « left overlay » d'Android TV), les catégories en liste à
+ * gauche, une seule catégorie affichée à droite, sans cadre (LT / RT ou Page préc. / suiv. pour passer de
+ * l'une à l'autre). Sur téléphone, tout se suit.
  */
 import { useRef, useState } from 'react';
 import { ACCOUNT } from '../../data/box';
@@ -53,7 +54,7 @@ export function DataView() {
   useTvBinding('itemPrev', { label: 'Réglage précédent', run: () => step(-1) });
   useTvBinding('itemNext', { label: 'Réglage suivant', run: () => step(1) });
   /** En mode TV, seule la catégorie choisie est affichée ; ailleurs, toutes se suivent. */
-  const shown = (id: SectionId) => cx(active !== id && 'tv:hidden');
+  const shown = (id: SectionId) => cx('tv:border-0 tv:bg-transparent', active !== id && 'tv:hidden');
   /** Annulation des opérations qui remplacent tout le compte : on restaure l'instantané d'avant. */
   const undoTo = (snapshot: typeof state) => () => dispatch({ type: 'replace', state: snapshot });
 
@@ -140,15 +141,15 @@ export function DataView() {
 
   return (
     /* Disposition « réglages de télé » : titre et catégories à gauche, la catégorie choisie à droite. */
-    <div className="space-y-10 tv:grid tv:h-full tv:grid-cols-[minmax(260px,22rem)_minmax(0,1fr)] tv:space-y-0">
-      <div className="tv:border-r tv:border-line tv:px-8 tv:py-8">
-        <header className="max-w-3xl">
-          <h1 className="display text-[44px] sm:text-[52px] tv:text-[clamp(34px,5vh,48px)]">Import et réglages</h1>
-          <p className="mt-3 text-[16px] text-ink-muted">Tes données restent sur cet appareil, dans ce navigateur. Pense à faire une sauvegarde avant de changer d’appareil.</p>
+    <div className="space-y-10 px-5 pt-6 pb-10 sm:px-8 tv:grid tv:h-full tv:grid-cols-[minmax(16rem,24rem)_minmax(0,1fr)] tv:space-y-0 tv:p-0">
+      <div className="tv-scroll tv:min-h-0 tv:overflow-y-auto tv:border-r tv:border-line tv:bg-surface-2/60 tv:px-4 tv:py-[4vh]">
+        <header className="max-w-3xl tv:px-2">
+          <h1 className="display text-title">Réglages</h1>
+          <p className="mt-3 text-meta text-ink-muted">Tes données restent sur cet appareil, dans ce navigateur. Pense à faire une sauvegarde avant de changer d’appareil.</p>
         </header>
         {/* Marqueur de la catégorie courante : barre + gras + couleur, pas la couleur seule. */}
         <nav aria-label="Catégories des réglages" className="mt-8 hidden tv:block">
-          <ul className="space-y-0.5">
+          <ul className="space-y-1">
             {SECTIONS.map(([id, label]) => {
               const current = active === id;
               return (
@@ -160,11 +161,11 @@ export function DataView() {
                     data-tv-autofocus={current || undefined}
                     onClick={() => setActive(id)}
                     className={cx(
-                      'flex min-h-11 w-full items-center gap-3 rounded-md px-3 text-left text-[15px] transition-colors hover:bg-surface-2 active:bg-surface-3',
-                      current ? 'bg-surface-2 font-semibold text-ink' : 'text-ink-muted hover:text-ink',
+                      'tv-pill relative flex min-h-14 w-full items-center rounded-xl px-4 text-left text-meta transition-colors',
+                      current ? 'bg-surface-3 font-semibold text-ink' : 'text-ink-muted hover:bg-surface-3/70 hover:text-ink active:bg-surface-3',
                     )}
                   >
-                    <span aria-hidden className={cx('h-4 w-[3px] shrink-0 rounded-full', current ? 'bg-accent' : 'bg-transparent')} />
+                    {current && <span aria-hidden className="absolute top-3 bottom-3 left-0 w-[3px] rounded-full bg-accent" />}
                     {label}
                   </button>
                 </li>
@@ -174,7 +175,7 @@ export function DataView() {
         </nav>
       </div>
 
-      <div className="tv-scroll tv:min-h-0 tv:overflow-y-auto tv:px-10 tv:py-8">
+      <div className="tv-scroll tv:min-h-0 tv:overflow-y-auto tv:px-[3vw] tv:py-[4vh]">
         <div className="max-w-3xl space-y-10 tv:space-y-6">
           {message && (
             <div role={message.tone === 'err' ? 'alert' : 'status'} className={`rounded-md border px-4 py-3 ${message.tone === 'err' ? 'border-fail/40 text-fail' : 'border-ok/40 text-ok'}`}>
@@ -280,7 +281,7 @@ export function DataView() {
             </div>
           </Panel>
 
-          <Panel id="appearance" className={shown('appearance')} title="Apparence" description="« Système » suit le réglage clair ou sombre de ton appareil. Les scènes (vitrine, équipes) restent sombres dans les deux thèmes.">
+          <Panel id="appearance" className={shown('appearance')} title="Apparence" description="« Système » suit le réglage clair ou sombre de ton appareil. L’accueil, la fiche perso et le menu restent sombres dans les deux thèmes, comme un écran de télé.">
             <ThemeChoice name="theme-settings" />
           </Panel>
 

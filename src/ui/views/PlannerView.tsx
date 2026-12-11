@@ -2,7 +2,9 @@
  * « Équipes » : 3 équipes à jouer en même temps (contenu endgame), sans doublon de perso ni de cône,
  * puis les sets à farmer en priorité pour ces équipes.
  * Écran en deux temps : choisir une combinaison (liste courte), lire ses équipes et son farm.
- * Mode TV : trois colonnes côte à côte (combinaisons | équipes | farm), chacune défile seule au focus.
+ * Mode TV (v4) : trois colonnes comme un lecteur IPTV : les combinaisons en liste à gauche (comme des
+ * chaînes), les 3 équipes en rangées d'affiches au centre, le farm à droite. Pas de cadres : l'espace sépare.
+ * Chaque colonne défile seule, au rythme du focus.
  */
 import { useMemo, useState } from 'react';
 import { BOX, coneIconUrl, getLightCone, profileDisplayName, setIconUrl } from '../../data/gameData';
@@ -13,7 +15,6 @@ import { useAccount } from '../../store/AccountStore';
 import { setName, useDerived } from '../../store/useDerived';
 import { SLOT_LABEL_FR } from '../../domain/stats';
 import { href } from '../router';
-import { Stage } from '../components/media';
 import { CharArt, Explain, GameImg, Num, Rail, cx } from '../components/primitives';
 
 const nameOf = (id: string) => {
@@ -61,23 +62,23 @@ export function PlannerView() {
   const maxDemand = farm.targets[0]?.demand ?? 1;
 
   return (
-    <div className="space-y-12 tv:grid tv:h-full tv:grid-cols-[minmax(260px,21rem)_minmax(0,1fr)_minmax(280px,25rem)] tv:space-y-0">
+    <div className="space-y-12 px-5 pt-6 pb-10 sm:px-8 tv:grid tv:h-full tv:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)_minmax(18rem,26rem)] tv:space-y-0 tv:p-0">
       {/* Colonne 1 (mode TV) : titre et choix de la combinaison. La marge interne garde le contour de focus entier. */}
-      <div className="space-y-12 tv-scroll tv:min-h-0 tv:space-y-6 tv:overflow-y-auto tv:border-r tv:border-line tv:px-6 tv:py-6">
-      <header className="max-w-2xl">
-        <h1 className="display text-[44px] sm:text-[52px] tv:text-[clamp(32px,4.6vh,46px)]">Équipes</h1>
-        <p className="mt-3 text-[16px] text-ink-muted tv:text-[14px]">
+      <div className="space-y-10 tv-scroll tv:min-h-0 tv:space-y-6 tv:overflow-y-auto tv:border-r tv:border-line tv:bg-surface-2/60 tv:px-4 tv:py-[4vh]">
+      <header className="max-w-2xl tv:px-2">
+        <h1 className="display text-title">Équipes</h1>
+        <p className="mt-3 text-meta text-ink-muted">
           Le contenu de fin de jeu demande plusieurs équipes en même temps. Choisis une combinaison de 3 équipes : l’app vérifie qu’aucun perso ni aucun cône n’est utilisé deux
           fois, puis te dit quels sets farmer en premier.
         </p>
       </header>
 
       <section aria-labelledby="combos-title">
-        <h2 id="combos-title" className="text-[20px] font-semibold tv:text-[17px]">
+        <h2 id="combos-title" className="text-lead font-semibold tv:px-2">
           Combinaisons possibles
         </h2>
-        <p className="mt-1 text-[14px] text-ink-muted">Classées de la mieux préparée à la moins préparée.</p>
-        <div role="radiogroup" aria-labelledby="combos-title" className="mt-4 grid gap-2.5 sm:grid-cols-2 tv:grid-cols-1">
+        <p className="mt-1 text-[0.9375rem] text-ink-muted tv:px-2">Classées de la mieux préparée à la moins préparée.</p>
+        <div role="radiogroup" aria-labelledby="combos-title" className="mt-4 grid gap-1.5 sm:grid-cols-2 tv:grid-cols-1">
           {combos.map((c, i) => {
             const active = i === selected;
             return (
@@ -89,12 +90,14 @@ export function PlannerView() {
                 data-tv-autofocus={active || undefined}
                 onClick={() => setSelected(i)}
                 className={cx(
-                  'rounded-lg border px-4 py-3 text-left transition-colors',
-                  active ? 'border-accent bg-surface ring-1 ring-accent' : 'border-line bg-surface hover:border-ink-faint active:bg-surface-2',
+                  'tv-pill relative rounded-xl px-4 py-3 text-left text-meta transition-colors',
+                  active ? 'bg-surface-3 text-ink' : 'text-ink hover:bg-surface-3/70 active:bg-surface-3',
                 )}
               >
+                {/* Combinaison choisie : pastille + trait or + gras (pas la couleur seule). */}
+                {active && <span aria-hidden className="absolute top-3 bottom-3 left-0 w-[3px] rounded-full bg-accent" />}
                 <span className={cx('block', active && 'font-semibold')}>{c.assignments.map((a) => shortTeam(a.team.name)).join(' + ')}</span>
-                <span className="mt-0.5 block text-[13px]">
+                <span className="mt-0.5 block text-[0.9375rem]">
                   {c.feasible ? (
                     <span className="text-ink-muted">
                       {c.readiness !== null ? (
@@ -120,7 +123,7 @@ export function PlannerView() {
       {plan && (
         <>
           {/* Colonne 2 (mode TV) : les 3 équipes, chacune en scène avec ses affiches. */}
-          <section aria-labelledby="teams-title" className="space-y-5 tv-scroll tv:min-h-0 tv:space-y-4 tv:overflow-y-auto tv:px-6 tv:py-6 xl:tv:px-8">
+          <section aria-labelledby="teams-title" className="space-y-5 tv-scroll tv:min-h-0 tv:space-y-4 tv:overflow-y-auto tv:px-[3vw] tv:py-[4vh]">
             <h2 id="teams-title" className="text-[20px] font-semibold tv:sr-only">
               Les 3 équipes
             </h2>
@@ -132,26 +135,26 @@ export function PlannerView() {
               </div>
             )}
             {/* Une scène par équipe, membres en affiches côte à côte (style IPTV) ; l'ambiance vient du premier membre. */}
-            <div className="space-y-5 tv:space-y-4">
+            <div className="space-y-10 tv:space-y-[4vh]">
               {plan.assignments.map((a, teamIndex) => (
-                <Stage key={a.team.id} aria-labelledby={`team-${a.team.id}`} backdropProfileId={a.members[0]} className="p-5 sm:p-7 tv:p-5">
+                <section key={a.team.id} aria-labelledby={`team-${a.team.id}`}>
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <h3 id={`team-${a.team.id}`} className="display text-[30px] leading-tight sm:text-[36px] tv:text-[clamp(24px,3.4vh,34px)]">
+                    <h3 id={`team-${a.team.id}`} className="display text-title">
                       {a.team.name}
                     </h3>
-                    <span className="text-[13px] text-ink-muted">Équipe {teamIndex + 1} sur 3</span>
+                    <span className="text-meta text-ink-muted">Équipe {teamIndex + 1} sur 3</span>
                   </div>
                   {/* Mode TV : affiches plus petites (largeur bornée par la hauteur d'écran) pour voir plus d'une équipe à la fois. */}
-                  <ul className="mt-5 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4 tv:mt-3 tv:grid-cols-[repeat(4,minmax(0,clamp(110px,15vh,170px)))]">
+                  <ul className="mt-4 grid grid-cols-2 gap-x-4 gap-y-6 sm:grid-cols-4 tv:mt-3 tv:grid-cols-[repeat(4,minmax(0,clamp(7.5rem,16vh,12rem)))] tv:gap-x-[1.6vw]">
                     {a.members.map((id) => {
                       const alloc = plan.cones.find((c) => c.profileId === id);
                       const completion = reports.get(id)?.completion.overall ?? null;
                       return (
                         <li key={id} className="tv-card min-w-0">
                           <a href={href({ name: 'char', profileId: id })} className="tv-focus group block rounded-lg">
-                            <CharArt profileId={id} width={376} height={512} className="aspect-[3/4] rounded-md border border-line transition-colors group-hover:border-ink-faint" />
+                            <CharArt profileId={id} width={376} height={512} className="aspect-[3/4] rounded-lg transition-[filter] group-hover:brightness-110" />
                             <span className="mt-2.5 flex items-baseline justify-between gap-2">
-                              <span className="truncate font-semibold group-hover:underline group-hover:underline-offset-2">{nameOf(id)}</span>
+                              <span className="truncate text-[1rem] font-semibold group-hover:underline group-hover:underline-offset-2 tv:text-meta">{nameOf(id)}</span>
                               <Num className="shrink-0 text-[13px] text-ink-muted">{completion === null ? '' : `${Math.round(completion * 100)} %`}</Num>
                             </span>
                             <span className="block text-[13px] text-ink-muted">{a.sustain === id ? 'Survie' : completion === null ? 'Pas de données' : '\u00a0'}</span>
@@ -166,15 +169,15 @@ export function PlannerView() {
                       );
                     })}
                   </ul>
-                  {a.team.notes.length > 0 && <p className="mt-5 border-t border-line pt-3 text-[13px] text-ink-muted">{a.team.notes.join(' ')}</p>}
-                </Stage>
+                  {a.team.notes.length > 0 && <p className="mt-3 max-w-[60rem] text-[0.9375rem] text-ink-muted">{a.team.notes.join(' ')}</p>}
+                </section>
               ))}
             </div>
           </section>
 
           {/* Colonne 3 (mode TV) : quoi farmer. */}
-          <section aria-labelledby="farm-title" className="tv-scroll tv:min-h-0 tv:overflow-y-auto tv:border-l tv:border-line tv:px-6 tv:py-6">
-            <h2 id="farm-title" className="text-[20px] font-semibold tv:text-[17px]">
+          <section aria-labelledby="farm-title" className="tv-scroll tv:min-h-0 tv:overflow-y-auto tv:border-l tv:border-line tv:px-[2vw] tv:py-[4vh]">
+            <h2 id="farm-title" className="text-lead font-semibold">
               Quoi farmer en premier
             </h2>
             <p className="mt-1 max-w-2xl text-[14px] text-ink-muted">
@@ -195,9 +198,9 @@ export function PlannerView() {
                 </a>
               </p>
             ) : (
-              <ol className="mt-5 divide-y divide-line overflow-hidden rounded-lg border border-line bg-surface">
+              <ol className="mt-5 divide-y divide-line">
                 {farm.targets.map((f, i) => (
-                  <li key={f.setId} className="flex gap-4 px-4 py-3.5 sm:px-5">
+                  <li key={f.setId} className="flex gap-4 py-3.5">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-surface-2">
                       <GameImg src={setIconUrl(f.setId)} width={40} height={40} />
                     </span>

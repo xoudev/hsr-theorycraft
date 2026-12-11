@@ -22,23 +22,28 @@ describe('préférences d’interface', () => {
   it('valeurs par défaut si stockage vide, corrompu ou invalide', () => {
     expect(loadUiPrefs(storageWith(null))).toEqual(DEFAULT_UI_PREFS);
     expect(loadUiPrefs(storageWith('{pas du json'))).toEqual(DEFAULT_UI_PREFS);
-    expect(loadUiPrefs(storageWith(JSON.stringify({ ...DEFAULT_UI_PREFS, boxSort: 'inconnu' })))).toEqual(DEFAULT_UI_PREFS);
+    expect(loadUiPrefs(storageWith(JSON.stringify({ ...DEFAULT_UI_PREFS, dropTarget: 'inconnu' })))).toEqual(DEFAULT_UI_PREFS);
     expect(loadUiPrefs(undefined)).toEqual(DEFAULT_UI_PREFS);
   });
   it('refuse un perso hors box dans les récents', () => {
     expect(loadUiPrefs(storageWith(JSON.stringify({ ...DEFAULT_UI_PREFS, recentProfiles: ['9999'] })))).toEqual(DEFAULT_UI_PREFS);
   });
   it('relit des préférences valides', () => {
-    const p = { ...DEFAULT_UI_PREFS, boxView: 'list' as const, recentProfiles: ['1407'], recentSets: ['124'] };
+    const p = { ...DEFAULT_UI_PREFS, recentProfiles: ['1407'], recentSets: ['124'], dropTarget: '1407' };
     expect(loadUiPrefs(storageWith(JSON.stringify(p)))).toEqual(p);
   });
   it('migre les préférences v2 (sans thème, avec starMapPaused) vers le thème « system »', () => {
-    const legacy: Record<string, unknown> = { ...DEFAULT_UI_PREFS, boxView: 'list', starMapPaused: true };
+    const legacy: Record<string, unknown> = { ...DEFAULT_UI_PREFS, starMapPaused: true };
     delete legacy.theme;
     const loaded = loadUiPrefs(storageWith(JSON.stringify(legacy)));
     expect(loaded.theme).toBe('system');
-    expect(loaded.boxView).toBe('list');
     expect(loaded).not.toHaveProperty('starMapPaused');
+  });
+  it('garde les récents et le thème des préférences v3 (filtres, tri et affichage de la box ignorés)', () => {
+    const v3 = { ...DEFAULT_UI_PREFS, theme: 'light', recentProfiles: ['1407'], boxView: 'grid', boxSort: 'name', boxFilters: { q: 'her' } };
+    const loaded = loadUiPrefs(storageWith(JSON.stringify(v3)));
+    expect(loaded).toEqual({ ...DEFAULT_UI_PREFS, theme: 'light', recentProfiles: ['1407'] });
+    expect(loaded).not.toHaveProperty('boxView');
   });
   it('ignore l’ancien choix d’affichage de la fiche (vitrine / classique) encore enregistré', () => {
     const loaded = loadUiPrefs(storageWith(JSON.stringify({ ...DEFAULT_UI_PREFS, theme: 'dark', charLayout: 'classic' })));

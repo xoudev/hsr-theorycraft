@@ -6,11 +6,41 @@ Application compagnon personnelle pour un seul joueur de Honkai: Star Rail. On l
 
 | Réglage | Valeur | Effet |
 |---|---|---|
-| ÉNERGIE | 2 (v3.1, style IPTV) | scènes sombres et art en grand ; la couleur reste réservée aux statuts, à un seul accent et à l'art des persos |
-| RYTHME | 2 | chaque vue a sa propre composition (bandeau + rangées d'affiches, panneau latéral + vitrine, formulaire et verdict en deux colonnes, trois colonnes combinaisons / équipes / farm, réglages à catégories) |
-| MOUVEMENT | 2 (v3.2, mode TV) | au focus, l'affiche ou la relique grossit de 6 % en 160 ms (on voit de loin où l'on est, comme sur une télé) ; l'art en pied apparaît en fondu de 300 ms quand il est chargé. Tout est coupé si le système demande moins d'animations ; rien ne boucle |
+| ÉNERGIE | 2 (v4, interface de télé) | écrans sombres plein cadre et art en grand ; la couleur reste réservée aux statuts, à un seul accent et à l'art des persos |
+| RYTHME | 2 | chaque vue a sa propre composition (liste immersive : héros + étagères d'affiches ; page de détail : texte à gauche, art au centre, reliques à droite ; liste de « chaînes » + formulaire + verdict ; trois colonnes combinaisons / équipes / farm ; réglages à catégories) |
+| MOUVEMENT | 2 (mode TV) | au focus, l'affiche ou la relique grossit de 6 % en 160 ms (on voit de loin où l'on est, comme sur une télé) ; le rail se déplie en 180 ms ; la rangée qui prend le focus remonte en haut de la zone ; l'art en pied apparaît en fondu de 300 ms quand il est chargé. Tout est coupé si le système demande moins d'animations ; rien ne boucle |
 
 Version 3 : la v2 (nuit et or, carte stellaire WebGL, cartes inclinées) a été jugée « dashboard » et difficile à comprendre par le propriétaire. Cette refonte repart de la question que chaque écran doit trancher.
+
+## Version 4 : interface de télé (Google TV, Android TV)
+
+Retour du propriétaire sur la v3.2 : « ça ne ressemble pas du tout à un style d'IPTV », avec la demande de faire des recherches et de sortir des références avant de continuer. Deux directions ont été proposées (planches de références) ; la direction A, plein écran immersif à la Google TV, a été retenue pour la refonte de tout le frontend.
+
+Références consultées (méthode, pas modèle à copier : ni logo, ni nom, ni capture d'une autre app) :
+
+| Source | Ce qui en est repris |
+|---|---|
+| [Android TV, navigation](https://developer.android.com/design/ui/tv/guides/foundations/navigation-on-tv), [mises en page](https://developer.android.com/design/ui/tv/guides/styles/layouts), [concevoir pour la TV](https://developer.android.com/design/ui/tv/guides/foundations/design-for-tv) | tiroir de navigation à gauche replié en icônes, qui se déplie au focus ; liste immersive (le fond suit l'élément focalisé) ; rangées horizontales ; marges de sécurité ; texte lisible à 3 m |
+| [Amazon Fire TV, design et expérience](https://developer.amazon.com/docs/fire-tv/design-and-user-experience-guidelines.html) | un seul élément focalisé, très visible ; Retour revient toujours d'un cran ; pas de défilement de page |
+| [Smashing Magazine, Designing for TV (2025, parties 1 et 2)](https://www.smashingmagazine.com/2025/08/designing-tv-evergreen-pattern-shapes-tv-experiences/), [suite](https://www.smashingmagazine.com/2025/09/designing-tv-principles-patterns-practical-guidance/) | la rangée focalisée remonte en haut ; entrer dans un menu par son élément courant ; boutons « pilules » sur les pages de détail |
+| [Apple HIG](https://developer.apple.com/design/human-interface-guidelines/), [TiviMate](https://tivimate.com/) | liste de « chaînes » à gauche avec l'élément courant marqué ; texte court, grandes cibles |
+
+| Élément | Où | Raison |
+|---|---|---|
+| Rail de navigation | toutes les pages, mode TV | remplace l'en-tête : 88 px d'icônes à gauche, le reste de l'écran au contenu. Au focus clavier ou manette (ou au survol), il se déplie à 304 px avec les libellés et passe par-dessus le contenu, qu'un voile assombrit. Après un clic souris, il reste replié. Rubrique courante : pastille de fond, trait or, gras (pas la couleur seule). Aux flèches, on y entre toujours par la rubrique courante (`data-tv-entry`), pas par l'icône la plus proche |
+| Barre du bas | téléphone et petite fenêtre | les mêmes rubriques en icône + libellé court, plus « Chercher » ; remplace le bouton « Menu » |
+| Liste immersive | Mes personnages | en haut, le héros : l'art en pied du perso focalisé en fond à droite (dégradés vers la gauche et le bas pour le texte), son nom en très grand, son statut, son avancement et sa prochaine action. En bas, des étagères d'affiches sans texte (« Reprendre », puis une par statut) ; le héros suit le focus (220 ms après, pour ne pas clignoter), la rangée focalisée remonte en haut de la zone. Plus de filtres, de tri ni de grille : la recherche (`Ctrl K`, Y, « Rechercher ») trouve un perso par son nom |
+| Affiche | étagères | l'art seul, une fine barre d'avancement à la couleur du statut ; le nom et le statut sont dans le nom accessible et dans le héros |
+| Page de détail | fiche perso | trois colonnes plein écran : à gauche le nom en très grand, statut, Avancement / Actions / Reliques, sets portés, puis des boutons pilules (À faire, Build conseillé, Détail des reliques, Stats et traces, Modifier les critères, Tester une relique) ; au centre l'art en pied ; à droite les 6 reliques en colonne. Chaque section s'ouvre dans un grand panneau latéral (B ou Échap pour revenir) |
+| Pilules | fiche, Tester, Équipes, Réglages | le seul élément en pilule de l'app : le bouton focalisé passe en couleurs inversées (encre sur fond clair), le signal de focus des pages de détail TV |
+| Liste de « chaînes » | Tester une relique (fenêtre d'au moins 1536 px), Équipes, Réglages | la cible, la combinaison ou la catégorie se choisissent dans une liste verticale à gauche, l'élément choisi marqué d'une pastille, d'un trait or et du gras. En dessous de 1536 px, le testeur garde la liste déroulante |
+| Échelle de texte 10 pieds | partout en mode TV | jetons `text-hero`, `text-title`, `text-lead`, `text-meta`, calculés sur la hauteur de l'écran : le texte grandit avec la télé |
+
+Retirés en v4 : l'en-tête, la barre des touches (`HintBar`), le bouton de bascule de thème dans la barre, les filtres, le tri et les affichages Grille / Liste de l'accueil (leurs préférences enregistrées sont ignorées sans erreur).
+
+**Contraste mesuré (v4)** : même méthode que plus bas (texte rendu transparent, pire pixel du fond réel sous chaque texte visible), sur les 5 pages, le panneau « À faire » ouvert et le rail déplié, dans les deux thèmes, en 1920 × 1080, 1280 × 720 et 390 × 844. Texte courant : au moins 4,89:1 (seuil AA 4,5:1). Nom du perso en très grand caractère au-dessus de l'art : au moins 3,42:1 (seuil AA pour le grand texte : 3:1).
+
+Les sections v3.1 et v3.2 ci-dessous restent comme historique : la vitrine en arc, l'en-tête et la barre des touches qu'elles décrivent ont été remplacés par ce qui précède.
 
 ## Style IPTV (v3.1)
 
@@ -86,18 +116,18 @@ Le vocabulaire interne du moteur ne s'affiche plus. Chaque libellé dit ce que l
 | Statuts NO_DATA / INVALID / TRANSITION / VALID | Pas encore importé / À corriger / À améliorer / Prêt |
 | Verdicts GARBAGE / TRANSITION / VALID / GODROLL | À recycler / Provisoire / Bonne / Excellente |
 | Priorités P1 à P5 | Urgent / Important / Conseillé / Bonus / Plus tard |
-| Ma Box, Testeur de drop, Équipes & Farm, Import, export & réglages | Mes personnages, Tester une relique, Équipes, Import et réglages |
+| Ma Box, Testeur de drop, Équipes & Farm, Import, export & réglages | Mes personnages, Tester une relique, Équipes, Réglages (v4 ; « Import et réglages » en v3) |
 | `ERR`, `HPAddedRatio` dans les messages | noms français des stats (« PV% : ce perso a besoin de DC ou TC. ») |
 
 Noms de sets genrés : le jeu choisit la forme selon le Pionnier du joueur ; l'app affiche les deux (« Libérateur/Libératrice ») plutôt que d'en deviner une (`cleanGameText`, testé).
 
 ## Navigation
 
-Barre supérieure avec quatre destinations, la page courante marquée par `aria-current`, le texte en gras et un soulignement d'accent (la marque reste visible sans la couleur). Sur mobile, un bouton « Menu » ouvre un panneau : focus piégé, Échap ferme, le focus revient au bouton. La recherche (`Ctrl K` ou `/`) reste accessible depuis le bouton « Rechercher ». Raison du passage de la barre latérale à la barre supérieure : quatre destinations seulement, et le contenu récupère toute la largeur (1200 px max).
+v4 : rail à gauche en mode TV, barre en bas sur téléphone (voir « Version 4 »). Quatre destinations, la page courante marquée par `aria-current`, une pastille de fond, un trait or et le gras (la marque reste visible sans la couleur, rail replié compris). La recherche (`Ctrl K`, `/`, Y ou le bouton « Rechercher ») est dans les deux barres. Le lien d'évitement « Aller au contenu » déplace le focus sans changer l'adresse (le routeur lit le hash).
 
 ## Thème
 
-Clair et sombre, choix du propriétaire. Par défaut l'app suit le système ; « Système / Clair / Sombre » se règle dans le menu mobile et dans Import et réglages, et un bouton de bascule rapide est dans la barre (bureau). `public/theme-init.js` pose le thème avant le premier rendu pour éviter un flash.
+Clair et sombre, choix du propriétaire. Par défaut l'app suit le système ; « Système / Clair / Sombre » se règle dans Réglages, catégorie Apparence. L'accueil, la fiche perso, le rail, la barre du bas et le verdict du testeur restent sombres dans les deux thèmes (`.stage`, mêmes jetons que le thème sombre), comme un écran de télé ; formulaires, équipes et réglages suivent le thème. `public/theme-init.js` pose le thème avant le premier rendu pour éviter un flash.
 
 ## Palette
 
@@ -114,13 +144,14 @@ Jetons dans `src/index.css` (`:root` clair, `[data-theme="dark"]` et `prefers-co
 
 ## Accent : où et pourquoi
 
-Uniquement pour orienter : soulignement de la page courante, anneau de focus, pièce sélectionnée dans le testeur, premier set à farmer, set récent. Jamais sur un bouton principal ni en fond de section.
+Uniquement pour orienter : trait de la rubrique courante (rail, barre du bas) et de l'élément choisi dans une liste, anneau de focus, pièce sélectionnée dans le testeur, premier set à farmer, set récent. Jamais sur un bouton principal ni en fond de section.
 
 ## Typographie
 
 | Usage | Police | Raison |
 |---|---|---|
-| Titres de page (H1), verdict du testeur | Instrument Serif | ton éditorial et posé ; un seul niveau en serif pour marquer le titre de chaque page |
+| Titres de page (H1), nom du perso, verdict du testeur | Instrument Serif | ton éditorial et posé ; un seul niveau en serif pour marquer le titre de chaque page |
+| Échelle TV (v4) | `text-hero` 40 à 88 px, `text-title` 28 à 48 px, `text-lead` 16 à 24 px, `text-meta` 15 à 20 px (`clamp()` sur la hauteur de l'écran) | lisible à 3 m sur une télé, sans grossir sur un petit écran |
 | Tout le reste | Instrument Sans (variable) | sans-serif lisible en petite taille, même famille de dessin que le serif |
 | Chiffres | Instrument Sans, `tabular-nums` (`.num`) | les colonnes de stats s'alignent sans police monospace |
 
@@ -134,11 +165,11 @@ Le logo (hexagone de relique traversé d'un rail en orbite) porte trois graduati
 
 | Effet | Où | Raison |
 |---|---|---|
-| Ombre | toasts, panneau de menu mobile, palette de recherche | seuls éléments posés au-dessus de la page ; tout le reste est à plat |
+| Ombre | toasts, panneaux latéraux, palette de recherche | seuls éléments posés au-dessus de la page ; tout le reste est à plat |
 | Verre (flou) | aucun | retiré en v3 |
 | Flou, dégradé | fond des scènes uniquement (art flou + voile dégradé) | ambiance propre à chaque perso ; le voile tient le contraste du texte (mesuré) |
 | Lueur | aucune | |
-| Rayons | 6 / 10 / 16 px | champs et boutons, panneaux, cartes d'art |
+| Rayons | 6 / 10 / 16 px, pilule | champs et boutons, panneaux, cartes d'art ; pilule seulement pour les boutons d'action des pages TV (voir « Version 4 ») |
 | Icônes | icônes du jeu (Voie, élément, stat, pièces) | elles disent quelque chose de précis ; en clair, les icônes blanches du jeu sont passées en encre (`.glyph`) |
 
 ## Mouvement
@@ -148,6 +179,8 @@ Le logo (hexagone de relique traversé d'un rail en orbite) porte trois graduati
 | Couleur au survol | montrer ce qui est cliquable | aucun besoin |
 | Rotation du chevron des sections repliables | indiquer ouvert ou fermé | désactivé en mouvement réduit |
 | Défilement des rangées (boutons ‹ ›) | montrer d'où viennent les affiches suivantes | instantané en mouvement réduit |
+| Rail qui se déplie (180 ms) | montrer les libellés au moment où on entre dans le menu | désactivé en mouvement réduit |
+| Rangée focalisée remontée en haut | garder la rangée courante et le héros visibles ensemble | instantané en mouvement réduit |
 | Remplissage du rail (300 ms) | relier une modification à son effet | désactivé en mouvement réduit |
 | Entrée des toasts (180 ms) | signaler un message nouveau | une fois, désactivé en mouvement réduit |
 
@@ -156,7 +189,7 @@ La carte stellaire WebGL et l'inclinaison des cartes ont été retirées (three.
 ## États
 
 - Rien importé : « Pour commencer » avec les deux actions qui remplissent l'app.
-- Filtré à zéro : message et « Effacer les filtres ».
+- Box sans rien à corriger : « Tout est en ordre. » au-dessus des étagères.
 - Perso sans reliques : la fiche explique quoi faire (importer ou saisir), avec les deux liens.
 - Testeur sans pièce : le panneau « Verdict » dit ce qu'il attend.
 - Import : bouton occupé pendant l'appel, erreurs en phrases (« Le service de vitrine a répondu par une erreur (502). Réessaie plus tard. »), jamais de trace technique.
