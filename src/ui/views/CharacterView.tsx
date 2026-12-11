@@ -10,10 +10,10 @@
  * Manette et clavier : LT / RT ou Page préc. / suiv. = perso précédent / suivant (ordre alphabétique) ;
  * B / Échap = fermer le panneau ouvert, sinon retour à Mes personnages. Suppression d'une relique annulable.
  */
-import { useCallback, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { CHAR_STAT_KEYS, CHAR_STAT_META, RELIC_SLOTS, SLOT_LABEL_FR, FLAT_TO_PERCENT, type CharStatKey, type RelicSlot, type SubstatKey } from '../../domain/stats';
 import type { TraceKey } from '../../domain/types';
-import { BOX, FRIBBELS_URL, PRYDWEN_BASE, ROLL_TABLE, characterArtUrl, coneArtUrl, coneIconUrl, getCharacter, getLightCone, profileDisplayName, setPieceIconUrl } from '../../data/gameData';
+import { BOX, FRIBBELS_URL, PRYDWEN_BASE, ROLL_TABLE, characterArtUrl, coneArtUrl, coneIconUrl, elementColor, getCharacter, getLightCone, profileDisplayName, setPieceIconUrl } from '../../data/gameData';
 import { weightCoherenceWarnings } from '../../engine/buildResolver';
 import { formatThreshold, traceLabel, type GapReport } from '../../engine/gapAnalysis';
 import { effectiveWeights, scoreRelic, targetFromBuild } from '../../engine/relicScorer';
@@ -30,6 +30,7 @@ import { RelicForm, draftFromRelic, emptyDraft, relicFromDraft, type RelicDraft 
 import { RelicScoreView } from '../components/RelicScoreView';
 import { RelicOrbit, equippedSets } from '../components/RelicStage';
 import { Reveal } from '../components/motion';
+import { CountUp, NameReveal, usePointerDepth } from '../components/depth';
 import { useReducedMotion } from '../hooks';
 import {
   Button,
@@ -103,6 +104,9 @@ export function CharacterView({ profileId }: { profileId: string }) {
   const toast = useToast();
   const [activeSection, setActiveSection] = useState<SectionId>('todo');
   const reduced = useReducedMotion();
+  // Vitrine par plans : suit le pointeur, ou la relique focalisée au clavier et à la manette.
+  const heroRef = useRef<HTMLElement>(null);
+  usePointerDepth(heroRef, { followFocus: true });
   const [editingBuild, setEditingBuild] = useState(false);
   const [editingSlot, setEditingSlot] = useState<RelicSlot | null>(null);
   const [draft, setDraft] = useState<RelicDraft | null>(null);
@@ -234,17 +238,21 @@ export function CharacterView({ profileId }: { profileId: string }) {
       {/* Vitrine : un écran de haut, l'art en pied au centre, les reliques en arc autour. Toujours sombre (.stage) ;
           la barre des sections dépasse sous la vitrine, ce qui annonce qu'il y a une suite en dessous. */}
       <section
+        ref={heroRef}
         aria-labelledby="fiche-name"
-        className="relative isolate flex flex-col overflow-hidden px-5 pt-3 pb-8 sm:px-8 tv:grid tv:min-h-[calc(100svh-4.5rem)] tv:grid-rows-[auto_minmax(0,1fr)_auto] tv:px-[4vw] tv:pt-[2.5vh] tv:pb-[3.5vh]"
+        style={{ '--element': elementColor(c.element) } as CSSProperties}
+        className="depth-host relative isolate flex flex-col overflow-hidden px-5 pt-3 pb-8 sm:px-8 tv:grid tv:min-h-[calc(100svh-4.5rem)] tv:grid-rows-[auto_minmax(0,1fr)_auto] tv:px-[4vw] tv:pt-[2.5vh] tv:pb-[3.5vh]"
       >
         {/* Ambiance : l'art très flou teinte l'écran aux couleurs du perso. Décoratif. */}
-        <GameImg src={characterArtUrl(profileId)} width={376} height={512} className="absolute inset-0 -z-30 h-full w-full scale-125 object-cover opacity-15 blur-3xl tv:opacity-30" />
+        <GameImg src={characterArtUrl(profileId)} width={376} height={512} className="depth-far absolute inset-0 -z-30 h-full w-full scale-125 object-cover opacity-15 blur-3xl tv:opacity-30" />
+        {/* Lumière de l'élément qui suit le pointeur (ou la relique focalisée à la manette). Décoratif. */}
+        <div aria-hidden className="element-light" />
         <OrbitRings />
         {/* vt-char-art : l'affiche cliquée sur l'accueil se transforme en cet art (transition de page). */}
         <Portrait
           profileId={profileId}
           priority
-          className="vt-char-art relative -z-10 order-2 mx-auto mt-2 aspect-[4/5] w-full max-w-[560px] tv:absolute tv:inset-x-[14%] tv:top-[1vh] tv:bottom-[-2vh] tv:order-none tv:mx-0 tv:mt-0 tv:aspect-auto tv:w-auto tv:max-w-none"
+          className="vt-char-art depth-mid scroll-recede relative -z-10 order-2 mx-auto mt-2 aspect-[4/5] w-full max-w-[560px] tv:absolute tv:inset-x-[14%] tv:top-[1vh] tv:bottom-[-2vh] tv:order-none tv:mx-0 tv:mt-0 tv:aspect-auto tv:w-auto tv:max-w-none"
         />
         {/* Voile du bas : le nom et les chiffres passent sur les jambes du perso, le contraste ne dépend pas de l'art (mesuré). */}
         <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 hidden h-[50%] bg-gradient-to-t from-bg from-30% via-bg/80 via-60% to-transparent tv:block" />
@@ -287,8 +295,9 @@ export function CharacterView({ profileId }: { profileId: string }) {
               {build.role && <span>{ROLE_LABEL[build.role]}</span>}
             </p>
             {/* Le nom en très grand, la signature des sites de lancement : seule exception à l'échelle de titres. */}
-            <h1 id="fiche-name" className="hero-in display mt-1 text-[clamp(3rem,min(12vh,10vw),9.5rem)] leading-[0.92] [text-wrap:balance]" style={{ '--hero-delay': '120ms' } as CSSProperties}>
-              {name}
+            {/* Le nom monte lettre par lettre à chaque ouverture de fiche (une fois). */}
+            <h1 id="fiche-name" aria-label={name} className="display mt-1 text-[clamp(3rem,min(12vh,10vw),9.5rem)] leading-[0.92] [text-wrap:balance]">
+              <NameReveal text={name} replayKey={profileId} />
             </h1>
             <p className="hero-in mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1 text-lead" style={{ '--hero-delay': '220ms' } as CSSProperties}>
               <StatusLabel status={report.status} large />
@@ -320,15 +329,18 @@ export function CharacterView({ profileId }: { profileId: string }) {
               <dl className="flex flex-wrap gap-x-[clamp(1.5rem,3vw,3.5rem)] gap-y-3 tv:justify-end">
                 <div>
                   <dt className="text-meta text-ink-muted">Avancement</dt>
-                  <dd className="num text-title font-semibold">{pct === null ? '?' : `${Math.round(pct * 100)} %`}</dd>
+                  <dd className="num text-title font-semibold">{pct === null ? '?' : <CountUp key={profileId} value={Math.round(pct * 100)} format={(n) => `${Math.round(n)} %`} />}</dd>
                 </div>
                 <div>
                   <dt className="text-meta text-ink-muted">Actions</dt>
-                  <dd className="num text-title font-semibold">{todoCount}</dd>
+                  <dd className="num text-title font-semibold">{todoCount === null ? '?' : <CountUp key={profileId} value={todoCount} />}</dd>
                 </div>
                 <div>
                   <dt className="text-meta text-ink-muted">Reliques</dt>
-                  <dd className="num text-title font-semibold">{relicCount}/6</dd>
+                  <dd className="num text-title font-semibold">
+                    <CountUp key={profileId} value={relicCount} />
+                    /6
+                  </dd>
                 </div>
               </dl>
             )}
@@ -346,7 +358,7 @@ export function CharacterView({ profileId }: { profileId: string }) {
           </div>
         </div>
 
-        <RelicOrbit relics={ch?.relics ?? {}} scores={report.relicScores} activeSlot={editingSlot} onOpen={openSlot} className="order-4 mt-8 tv:order-none tv:row-start-2 tv:mt-0 tv:self-center tv:py-[2vh]" />
+        <RelicOrbit relics={ch?.relics ?? {}} scores={report.relicScores} activeSlot={editingSlot} onOpen={openSlot} className="depth-near order-4 mt-8 tv:order-none tv:row-start-2 tv:mt-0 tv:self-center tv:py-[2vh]" />
       </section>
 
       {/* Barre des sections : collée en haut pendant le défilement ; la section lue est soulignée d'or. */}
@@ -409,9 +421,16 @@ export function CharacterView({ profileId }: { profileId: string }) {
                 {report.todo.map((t, i) => {
                   const pm = PRIORITY_META[t.priority];
                   const slot = t.slot;
+                  const relic = slot ? ch?.relics[slot] : undefined;
                   return (
-                    <li key={i} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-3">
+                    <li key={i} className="scroll-in flex flex-wrap items-center gap-x-4 gap-y-1 py-3">
                       <span className={cx('w-20 shrink-0 text-[13px] font-medium', pm.cls)}>{pm.label}</span>
+                      {/* La pièce concernée, quand l'action en vise une : on la reconnaît avant de lire. Décoratif (le message la nomme). */}
+                      {relic ? (
+                        <GameImg src={setPieceIconUrl(relic.setId, relic.slot)} width={40} height={40} className="hidden size-10 shrink-0 rounded-md bg-surface-2 sm:block" />
+                      ) : (
+                        <span aria-hidden className="hidden size-10 shrink-0 sm:block" />
+                      )}
                       {/* Mobile : priorité + bouton sur une ligne, message en pleine largeur dessous
                           (trois colonnes écrasaient le texte à 390px). */}
                       <span className="order-last min-w-0 basis-full sm:order-none sm:basis-0 sm:flex-1">{t.message}</span>
@@ -443,7 +462,7 @@ export function CharacterView({ profileId }: { profileId: string }) {
                   const icon = CHAR_STAT_ICON[t.threshold.stat];
                   const tone = t.status === 'ok' ? 'text-ok' : t.status === 'fail' ? (t.threshold.blocking ? 'text-fail' : 'text-warn') : 'text-ink-muted';
                   return (
-                    <li key={i}>
+                    <li key={i} className="scroll-in">
                       <div className="mb-1.5 flex items-baseline justify-between gap-3">
                         <span className="flex items-center gap-2">
                           {icon && <StatIcon stat={icon} size={16} />}
@@ -850,7 +869,7 @@ export function CharacterView({ profileId }: { profileId: string }) {
 /** Orbites tracées derrière le perso : le rail elliptique du logo, en grand (motif d'identité). Décoratif. */
 function OrbitRings() {
   return (
-    <svg aria-hidden viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" className="pointer-events-none absolute inset-0 -z-20 hidden h-full w-full tv:block">
+    <svg aria-hidden viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" className="depth-near pointer-events-none absolute inset-0 -z-20 hidden h-full w-full tv:block">
       <ellipse className="orbit-ring" pathLength={1} cx="800" cy="420" rx="560" ry="300" transform="rotate(-10 800 420)" fill="none" stroke="var(--color-accent)" strokeOpacity=".32" strokeWidth="1.5" />
       <ellipse
         className="orbit-ring"

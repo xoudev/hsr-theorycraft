@@ -10,10 +10,11 @@
  */
 import { useCallback, useEffect, useId, useRef, useState, type HTMLAttributes, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { characterArtUrl, characterPortraitUrl } from '../../data/gameData';
+import { characterArtUrl, characterPortraitUrl, getCharacter } from '../../data/gameData';
 import type { CharacterStatus } from '../../engine/gapAnalysis';
 import { href } from '../router';
 import { useReducedMotion } from '../hooks';
+import { usePointerDepth } from './depth';
 import { CharArt, GameImg, Num, STATUS_META, cx } from './primitives';
 
 // ------------------------------------------------------------------ Portrait
@@ -184,11 +185,18 @@ export function PosterCard({
 }) {
   const pct = status !== 'NO_DATA' && completion !== null ? Math.round(completion * 100) : null;
   const label = [name, STATUS_META[status].label, pct !== null ? `avancement ${pct} %` : null, detail].filter(Boolean).join(', ');
+  const ref = useRef<HTMLAnchorElement>(null);
+  usePointerDepth(ref);
+  // Rareté du perso : la feuille holographique est dorée pour un 5★, violette pour un 4★ (comme les cartes du jeu de cartes à collectionner).
+  const rarity = getCharacter(profileId)?.rarity ?? 4;
   return (
     // data-spot : l'accueil suit le perso focalisé ou survolé pour mettre à jour son bandeau.
-    <a href={href({ name: 'char', profileId })} data-spot={profileId} data-tv-autofocus={autoFocus || undefined} aria-label={label} onClick={morphToFiche} className="tv-focus group block rounded-lg">
-      <span className="relative block">
-        <CharArt profileId={profileId} width={376} height={512} className="aspect-[3/4] rounded-lg transition-[filter] group-hover:brightness-110 group-active:brightness-95" />
+    <a ref={ref} href={href({ name: 'char', profileId })} data-spot={profileId} data-tv-autofocus={autoFocus || undefined} aria-label={label} onClick={morphToFiche} className="holo-host tv-focus group block rounded-lg">
+      <span className="holo-tilt relative block overflow-hidden rounded-lg" data-rarity={rarity === 5 ? '5' : '4'}>
+        <CharArt profileId={profileId} width={376} height={512} className="aspect-[3/4] rounded-lg transition-[filter] group-active:brightness-95" />
+        {/* Carte de collection : la feuille (couleur de la rareté) et le reflet suivent le pointeur ou s'allument au focus. Décoratif. */}
+        <span aria-hidden className="holo-foil" />
+        <span aria-hidden className="holo-glare" />
         {pct !== null && (
           <span aria-hidden className="absolute inset-x-2 bottom-2 h-1 overflow-hidden rounded-full bg-black/55">
             <span className={cx('block h-full rounded-full', STATUS_META[status].fill)} style={{ width: `${Math.max(4, pct)}%` }} />

@@ -148,7 +148,7 @@ export function PlannerView() {
                       const alloc = plan.cones.find((c) => c.profileId === id);
                       const completion = reports.get(id)?.completion.overall ?? null;
                       return (
-                        <li key={id} className="tv-card min-w-0">
+                        <li key={id} className="scroll-in tv-card min-w-0">
                           <a href={href({ name: 'char', profileId: id })} className="tv-focus group block rounded-lg">
                             <CharArt profileId={id} width={376} height={512} className="aspect-[3/4] rounded-lg transition-[filter] group-hover:brightness-110" />
                             <span className="mt-2.5 flex items-baseline justify-between gap-2">
@@ -198,7 +198,7 @@ export function PlannerView() {
             ) : (
               <ol className="mt-5 divide-y divide-line">
                 {farm.targets.map((f, i) => (
-                  <li key={f.setId} className="flex gap-4 py-3.5">
+                  <li key={f.setId} className="scroll-in flex gap-4 py-3.5">
                     <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md bg-surface-2">
                       <GameImg src={setIconUrl(f.setId)} width={40} height={40} />
                     </span>

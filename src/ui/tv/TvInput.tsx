@@ -223,11 +223,13 @@ export function TvInputProvider({
     };
   }, [back]);
 
-  // ---- Manette : lecture à chaque image tant qu'une manette est branchée.
+  // ---- Manette : lecture toutes les 16 ms tant qu'une manette est branchée. Un minuteur plutôt que
+  // requestAnimationFrame : quand l'affichage ralentit (télé peu puissante, page chargée), les images
+  // s'espacent et un appui bref tomberait entre deux lectures ; le minuteur, lui, garde son rythme.
   useEffect(() => {
     if (typeof navigator === 'undefined' || typeof navigator.getGamepads !== 'function') return;
     const memories = new Map<number, PadMemory>();
-    let frame = 0;
+    let timer = 0;
     const connectedPads = () => [...navigator.getGamepads()].filter((p): p is Gamepad => Boolean(p?.connected));
     const tick = () => {
       const now = performance.now();
@@ -237,12 +239,15 @@ export function TvInputProvider({
         // Pas d'action quand l'onglet n'a pas le focus : la manette peut servir à autre chose.
         if (document.hasFocus()) for (const a of actions) runAction(a);
       }
-      frame = connectedPads().length > 0 ? requestAnimationFrame(tick) : 0;
+      if (connectedPads().length === 0) {
+        window.clearInterval(timer);
+        timer = 0;
+      }
     };
     const sync = () => {
       const any = connectedPads().length > 0;
       setGamepad(any);
-      if (any && !frame) frame = requestAnimationFrame(tick);
+      if (any && !timer) timer = window.setInterval(tick, 16);
     };
     sync();
     window.addEventListener('gamepadconnected', sync);
@@ -250,7 +255,7 @@ export function TvInputProvider({
     return () => {
       window.removeEventListener('gamepadconnected', sync);
       window.removeEventListener('gamepaddisconnected', sync);
-      if (frame) cancelAnimationFrame(frame);
+      if (timer) window.clearInterval(timer);
     };
   }, [runAction]);
 

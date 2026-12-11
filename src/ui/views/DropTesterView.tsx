@@ -8,7 +8,7 @@
  * Chaque colonne défile seule, au rythme du focus. Sous 1536 px de large, la liste « chaînes » laisse la place à
  * une liste déroulante (la pièce garde assez de largeur) ; sur téléphone, tout se suit.
  */
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { BOX, ROLL_TABLE, profileDisplayName, setPieceIconUrl } from '../../data/gameData';
 import { SLOT_LABEL_FR } from '../../domain/stats';
 import { setName } from '../../store/useDerived';
@@ -162,6 +162,7 @@ export function DropTesterView({ initialTarget }: { initialTarget?: string }) {
           ) : (
             <>
               <Decision
+                key={diagnosis.decision}
                 decision={diagnosis.decision}
                 targetName={target ? nameOf(target) : undefined}
                 othersCount={others.length}
@@ -249,14 +250,22 @@ function Decision({
     body = `Aucun personnage de ta box n’en tirerait une qualité d’au moins ${solid} %. Tu peux t’en servir comme matériau.`;
   }
   // Le verdict est le point focal de l'écran : un mot, en très grand, dans la couleur du verdict (le mot porte le sens, pas la couleur seule).
+  // Révélation façon tirage (une fois par nouveau verdict, voir `key` à l'appel) : faisceau or quand la pièce
+  // sert au perso visé, vert quand elle sert à d'autres, aucun faisceau et pièce ternie quand elle part au recyclage.
+  const beam = decision === 'KEEP_FOR_TARGET' ? 'var(--accent)' : decision === 'KEEP_FOR_OTHERS' ? 'var(--ok)' : null;
   return (
     <div role="status" className="flex items-start gap-5">
-      <span className="flex size-[clamp(4.5rem,10vh,7rem)] shrink-0 items-center justify-center rounded-xl bg-surface-2">
-        <GameImg src={pieceIcon} width={96} height={96} alt="" className="size-[80%]" />
+      <span className="relative isolate shrink-0">
+        {beam && <span aria-hidden className="verdict-beam" style={{ '--beam': beam } as CSSProperties} />}
+        <span className={cx('verdict-card flex size-[clamp(4.5rem,10vh,7rem)] items-center justify-center rounded-xl bg-surface-2', !beam && 'verdict-recycle')}>
+          <GameImg src={pieceIcon} width={96} height={96} alt="" className="size-[80%]" />
+        </span>
       </span>
       <div className="min-w-0">
         <p className="text-[0.9375rem] text-ink-muted">{pieceLabel}</p>
-        <p className={cx('display mt-1 text-hero', keep ? 'text-ok' : 'text-fail')}>{title}</p>
+        <p className={cx('display mt-1 -mb-[0.15em] overflow-hidden pb-[0.15em] text-hero', keep ? 'text-ok' : 'text-fail')}>
+          <span className="verdict-word">{title}</span>
+        </p>
         <p className="mt-3 text-meta">{body}</p>
       </div>
     </div>

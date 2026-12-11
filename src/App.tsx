@@ -28,7 +28,7 @@ import { ToastProvider } from './ui/toast';
 import { useHotkey } from './ui/hooks';
 import { TvInputProvider } from './ui/tv/TvInput';
 import { navigableElements } from './ui/tv/spatialNav';
-import { Intro } from './ui/components/motion';
+import { Intro, RailSweep } from './ui/components/motion';
 
 /** Lien de navigation visible (le rail en mode TV, la barre du bas ailleurs) pour la rubrique courante. */
 function currentNavLink(): HTMLElement | null {
@@ -235,6 +235,7 @@ function Shell() {
         {/* Voile sous le rail déplié : le contenu recule, le menu passe devant. Décoratif. */}
         <div aria-hidden className="rail-scrim pointer-events-none fixed inset-0 z-30 hidden bg-black/60 tv:block" />
 
+        <RailSweep key={href(route)} />
         <main id="contenu" tabIndex={-1} className="relative min-h-full pb-24 outline-none tv:pb-0 tv:pl-[var(--rail-w)]">
           {storageWarning && (
             <div role="alert" className="mx-4 mt-4 flex items-center justify-between gap-3 rounded-md border border-warn/40 bg-surface px-4 py-3 text-warn tv:absolute tv:top-4 tv:right-6 tv:z-20 tv:mx-0 tv:mt-0 tv:max-w-lg">

@@ -9,8 +9,8 @@
  *  - pas de champ de recherche ni de filtres à l'écran : la recherche est dans le rail (ou Ctrl K, Y).
  * Écran toujours sombre (comme une scène vidéo), quel que soit le thème.
  */
-import { useMemo, useState, type CSSProperties } from 'react';
-import { BOX, getCharacter, labels, profileDisplayName } from '../../data/gameData';
+import { useMemo, useRef, useState, type CSSProperties } from 'react';
+import { BOX, elementColor, getCharacter, labels, profileDisplayName } from '../../data/gameData';
 import { countBoxCharacters } from '../../data/box';
 import { TEAMS } from '../../data/teams';
 import type { CharacterStatus, GapReport } from '../../engine/gapAnalysis';
@@ -20,6 +20,7 @@ import { useUiPrefs } from '../../store/uiPrefs';
 import { href } from '../router';
 import { PosterCard, Portrait, Shelf } from '../components/media';
 import { Reveal } from '../components/motion';
+import { NameReveal, usePointerDepth } from '../components/depth';
 import { Button, CharArt, ElementIcon, Num, PRIORITY_META, PathIcon, RarityMark, StatusLabel, buttonClass, cx } from '../components/primitives';
 
 /** Titres des rangées, dans l'ordre d'urgence. */
@@ -87,6 +88,10 @@ export function BoxView() {
       .filter((e): e is Entry => Boolean(e));
   }, [featured, recent, shelves, byId]);
   const pad = 'px-5 sm:px-8 tv:px-[4vw]';
+  // Bandeau par plans : l'art suit le pointeur (ou l'élément focalisé au clavier et à la manette).
+  const heroRef = useRef<HTMLElement>(null);
+  usePointerDepth(heroRef, { followFocus: true });
+  const spotChar = spot ? getCharacter(spot.id) : undefined;
 
   return (
     <div className="stage relative isolate bg-bg text-ink">
@@ -94,13 +99,20 @@ export function BoxView() {
 
       {/* Bandeau plein écran, façon site de lancement : l'art du perso mis en avant en fond, son nom en très grand. */}
       <section
+        ref={heroRef}
         aria-labelledby="hero-name"
-        className={cx('relative isolate flex min-h-[86svh] flex-col justify-end overflow-hidden pt-16 pb-8 tv:min-h-[calc(100svh-3.5rem)] tv:pb-[6vh]', pad)}
+        style={spotChar ? ({ '--element': elementColor(spotChar.element) } as CSSProperties) : undefined}
+        className={cx('depth-host relative isolate flex min-h-[86svh] flex-col justify-end overflow-hidden pt-16 pb-8 tv:min-h-[calc(100svh-3.5rem)] tv:pb-[6vh]', pad)}
       >
         {/* Fond : l'art en pied, cadré sur le haut du corps. Décoratif ; les voiles portent le contraste (mesuré). */}
         {spot && (
           <div aria-hidden className="absolute inset-0 -z-10">
-            <Portrait key={spot.id} profileId={spot.id} fit="cover" priority className="swap-in absolute inset-y-0 right-0 w-full tv:w-[74%]" />
+            <div className="scroll-recede absolute inset-0">
+              <Portrait key={spot.id} profileId={spot.id} fit="cover" priority className="swap-in depth-mid absolute inset-y-0 right-0 w-full tv:w-[74%]" />
+            </div>
+            {/* Lumière de l'élément du perso mis en avant, sous le pointeur : par-dessus l'art, sous les voiles
+                qui portent le texte (le contraste du texte n'en dépend pas). Décoratif. */}
+            <div className="element-light" style={{ zIndex: 0 }} />
             <div className="absolute inset-y-0 left-0 hidden w-[72%] bg-gradient-to-r from-bg from-25% via-bg/80 via-55% to-transparent tv:block" />
             <div className="absolute inset-x-0 bottom-0 h-[92%] bg-gradient-to-t from-bg from-40% via-bg/85 via-70% to-transparent tv:h-[60%] tv:from-20% tv:via-55%" />
           </div>
@@ -191,7 +203,7 @@ export function BoxView() {
             </div>
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-[clamp(0.75rem,1.4vw,1.5rem)] gap-y-6 tv:grid-cols-[repeat(auto-fill,minmax(clamp(8.5rem,11vw,12rem),1fr))]">
               {sh.items.map((e) => (
-                <li key={e.id}>
+                <li key={e.id} className="scroll-in">
                   <PosterCard profileId={e.id} name={e.name} status={e.status} completion={e.completion} showName />
                 </li>
               ))}
@@ -227,8 +239,8 @@ function Hero({ entry, pinned }: { entry: Entry; pinned: boolean }) {
           </span>
         )}
       </p>
-      <h2 id="hero-name" className="display mt-2 text-[clamp(3rem,min(13vh,11vw),10rem)] leading-[0.92] [text-wrap:balance]">
-        {entry.name}
+      <h2 id="hero-name" aria-label={entry.name} className="display mt-2 text-[clamp(3rem,min(13vh,11vw),10rem)] leading-[0.92] [text-wrap:balance]">
+        <NameReveal text={entry.name} replayKey={entry.id} />
       </h2>
       <p className="mt-4 flex flex-wrap items-baseline gap-x-6 gap-y-1 text-meta">
         <StatusLabel status={entry.status} large />

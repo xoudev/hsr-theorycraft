@@ -8,9 +8,48 @@ Application compagnon personnelle pour un seul joueur de Honkai: Star Rail. On l
 |---|---|---|
 | ÉNERGIE | 3 (v5, site de lancement) | l'art du perso en très grand au centre de la fiche, les noms en serif géant, des pages qui s'ouvrent comme une affiche ; la couleur reste réservée aux statuts, à un seul accent et à l'art |
 | RYTHME | 3 | chaque page alterne une scène plein cadre (fiche, accueil, en-têtes de page) et des sections de lecture plus calmes ; les compositions changent d'une section à l'autre (orbite de reliques, affiches, colonnes) |
-| MOUVEMENT | 3 (chorégraphie courte) | écran de chargement, transition entre les pages, apparition des sections au défilement, reliques qui entrent l'une après l'autre ; chaque mouvement a un but écrit (tableau « Mouvement v5 »), joue une seule fois, rien ne boucle, et tout est coupé en mouvement réduit |
+| MOUVEMENT | 3 (chorégraphie courte, réactive en v6) | écran de chargement, transition entre les pages, apparition des sections au défilement, reliques qui entrent l'une après l'autre ; chaque mouvement a un but écrit (tableau « Mouvement v5 »), joue une seule fois, rien ne boucle, et tout est coupé en mouvement réduit |
 
 Version 3 : la v2 (nuit et or, carte stellaire WebGL, cartes inclinées) a été jugée « dashboard » et difficile à comprendre par le propriétaire. Cette refonte repart de la question que chaque écran doit trancher.
+
+## Version 6 : profondeur et cartes de collection
+
+Retour du propriétaire sur la v5 : l'interface n'est « toujours pas assez oh wouhou », avec la consigne de chercher des inspirations et de se méfier du « design IA ». Lecture retenue : la v5 est belle à l'arrêt mais immobile sous la main. La v6 garde la composition et ajoute de la réaction : l'interface répond au pointeur, au focus et au défilement, avec le vocabulaire d'un jeu à collectionner (cartes, rareté, tirage).
+
+**Références** : la technique des cartes holographiques en CSS (variables pilotées par le pointeur, dégradés, modes de fusion), popularisée par le projet [pokemon-cards-css](https://github.com/simeydotme/pokemon-cards-css) de simeydotme. Ce projet est sous licence GPL-3.0 : aucune ligne n'en est reprise, l'implémentation (`ui/components/depth.tsx`, section « Profondeur v6 » de `index.css`) est écrite pour l'app. Les galeries Awwwards et Codrops n'ont pas pu être consultées depuis l'environnement de travail (accès réseau refusé).
+
+| Élément | Où | Raison |
+|---|---|---|
+| Carte de collection | affiches de l'accueil | la carte s'incline vers le pointeur (9° au plus) et accroche la lumière ; une feuille holographique à la couleur de la rareté (or pour 5★, violet pour 4★, jamais d'arc-en-ciel) n'apparaît que près du pointeur. Au clavier et à la manette, la lumière balaie la carte une fois quand elle reçoit le focus. Au repos, la carte est mate : l'effet récompense le geste, il ne décore pas la rangée |
+| Vitrine par plans | fiche, bandeau de l'accueil | le fond flou, l'art, les ellipses et les reliques bougent à des vitesses différentes selon le pointeur (le plus proche bouge le plus) ; à la manette, la scène « regarde » la relique focalisée. Retour au repos en 1,2 s |
+| Lumière de l'élément | fiche, bandeau de l'accueil | une lueur large et faible de la couleur officielle de l'élément du perso suit le pointeur ; chaque perso éclaire sa propre page. Seule lueur de ces pages, placée sous les voiles qui portent le texte |
+| Nom révélé | fiche, bandeau de l'accueil | le nom géant monte lettre par lettre derrière un cache à chaque ouverture ; le titre garde son nom entier pour les lecteurs d'écran (`aria-label`) |
+| Chiffres qui montent | fiche (Avancement, Actions, Reliques) | le chiffre arrive sur sa valeur en 1,1 s la première fois qu'il est à l'écran ; le lecteur d'écran lit directement la valeur finale |
+| Tirage du verdict | Tester une relique | à chaque nouveau verdict, la pièce se retourne et un faisceau monte derrière elle : or quand elle sert au perso visé, vert quand elle sert à d'autres ; « À recycler » n'a pas de faisceau, la pièce se ternit. Le mot du verdict monte derrière un cache |
+| Trait rail | changement de page | un trait or vertical, gradué comme le rail du logo, accompagne le bord de la page qui entre (motif d'identité, mêmes durée et courbe que le balayage) |
+| Lignes au défilement | À faire, Stats à atteindre, grille de l'accueil, Équipes | chaque ligne entre (fondu et montée de 32 px) au moment où elle arrive à l'écran, au rythme du défilement ; elle est entière dès qu'elle est entièrement visible |
+| Art qui recule | fiche, bandeau de l'accueil | en descendant vers les sections, l'art grossit un peu et s'efface : le passage de la vitrine aux sections de lecture se sent |
+| Pièce dans « À faire » | fiche | l'icône de la pièce concernée devant chaque action qui en vise une : on la reconnaît avant de lire |
+
+## Mouvement v6
+
+| Mouvement | Déclencheur | Durée | Arrêt |
+|---|---|---|---|
+| Inclinaison et reflet des cartes | pointeur sur la carte, focus clavier ou manette | suivi 140 ms, retour 600 ms ; balayage au focus 900 ms, une fois | coupé en mouvement réduit ; jamais au doigt (pas de survol sur écran tactile) |
+| Plans de la vitrine, lumière de l'élément | pointeur sur la scène, relique focalisée | suivi 700 ms, retour 1,2 s | coupé en mouvement réduit |
+| Nom lettre par lettre | ouverture de la fiche, changement de perso en avant | 950 ms par lettre, 32 ms d'écart | nom affiché directement en mouvement réduit |
+| Chiffres | première apparition à l'écran | 1,1 s après 350 ms | valeur finale directe en mouvement réduit |
+| Tirage du verdict | nouveau verdict | retournement 800 ms, faisceau 1,3 s, une fois | coupé en mouvement réduit |
+| Trait rail | changement de page | 620 ms | absent sans l'API View Transitions et en mouvement réduit |
+| Lignes et art liés au défilement | défilement | suit le défilement (aucune durée) | navigateurs sans `animation-timeline` : rien ne bouge ; coupé en mouvement réduit |
+
+Rien ne boucle : chaque mouvement répond à un geste ou à un événement et s'arrête.
+
+**Doses v6** : une seule lueur par page (la lumière de l'élément), invisible au repos ; la feuille holographique n'existe qu'au survol ou au focus d'une carte ; pas d'ombre portée sous les cartes soulevées (elle déborderait sur le nom écrit dessous).
+
+**Manette** : elle est désormais lue sur un minuteur de 16 ms au lieu de chaque image. Quand l'affichage ralentit (télé peu puissante, page chargée), un appui bref n'est plus perdu entre deux images.
+
+**Contraste mesuré (v6)** : même méthode que la v5, sur les mêmes 12 vues, deux thèmes, 1920 × 1080, 1280 × 720 et 390 × 844 : texte courant au moins 5,60:1 ; une lettre isolée du nom géant descend à 4,81:1, elle relève du seuil des grands textes (3:1). Mesure refaite avec la lumière de l'élément allumée, pointeur posé à trois endroits (accueil et fiche, 1920 et 1280, thème sombre) : texte courant au moins 5,14:1, lettre du nom géant au moins 4,75:1.
 
 ## Version 5 : fiche qui défile, ambiance site de lancement
 
@@ -110,7 +149,7 @@ Retour du propriétaire sur la v3.1 : « le personnage au milieu n'est pas assez
 
 **Navigation spatiale** (`ui/tv/spatialNav.ts`) : flèches et croix déplacent le focus vers l'élément le plus proche dans la direction (même rangée ou colonne d'abord). Un élément seulement au-dessus ou au-dessous ne compte pas comme « à droite » : dans l'arc de la vitrine, Mains → droite va bien à la Sphère, pas à la Tête. Dans un tiroir ouvert, la navigation reste dedans. Les champs qui ont besoin des flèches (liste déroulante, nombre, texte) les gardent au clavier.
 
-**Manette** (`ui/tv/gamepad.ts`, Gamepad API, disposition standard Xbox / PlayStation) : lue en local à chaque image tant qu'une manette est branchée et la fenêtre active ; rien n'est stocké ni envoyé.
+**Manette** (`ui/tv/gamepad.ts`, Gamepad API, disposition standard Xbox / PlayStation) : lue en local toutes les 16 ms (minuteur, pour ne rien perdre quand l'affichage ralentit) tant qu'une manette est branchée et la fenêtre active ; rien n'est stocké ni envoyé.
 
 | Bouton | Action | Clavier |
 |---|---|---|

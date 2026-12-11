@@ -587,6 +587,267 @@ html[data-input="gamepad"] .tv-pill:focus * {
   }
 }
 
+/*
+ * ---------------------------------------------------------------- Profondeur v6 (« impressionne-moi »)
+ * Variables écrites par usePointerDepth (depth.tsx) : --px, --py de -1 à 1, --mx, --my en %. Au repos,
+ * tout est à 0 / 50 % : rien ne bouge tant que le pointeur ou le focus n'est pas sur l'élément.
+ */
+.holo-host,
+.depth-host {
+  --px: 0;
+  --py: 0;
+  --mx: 50%;
+  --my: 50%;
+}
+
+/* Carte de collection. Inclinaison : la carte « suit » le pointeur, jusqu'à 9° ; au repos elle revient
+   lentement (600 ms), en suivi elle répond vite (140 ms). Pas d'ombre portée : elle déborderait sur le nom
+   écrit sous l'affiche et en baisserait le contraste ; le léger grossissement suffit à la soulever. */
+.holo-tilt {
+  transform: perspective(900px) rotateY(calc(var(--px) * 9deg)) rotateX(calc(var(--py) * -9deg));
+  transition: transform 600ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.holo-host[data-lit] .holo-tilt {
+  transform: perspective(900px) rotateY(calc(var(--px) * 9deg)) rotateX(calc(var(--py) * -9deg)) scale(1.035);
+  transition-duration: 140ms;
+}
+/* Reflet : une tache de lumière blanche sous le pointeur, en lumière douce (n'éclaircit pas les noirs). */
+.holo-glare {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(circle at var(--mx) var(--my), rgb(255 255 255 / 0.55), rgb(255 255 255 / 0) 42%);
+  mix-blend-mode: soft-light;
+  transition: opacity 400ms ease-out;
+}
+/* Feuille holographique : des bandes fines de la couleur de la rareté (or pour 5★, violet pour 4★), en
+   mode « éclaircir » (screen) : la teinte reste celle de la rareté, jamais un arc-en-ciel. Elle glisse avec
+   le pointeur et ne se voit que près de lui (masque radial). */
+.holo-foil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0;
+  background-image: repeating-linear-gradient(115deg, var(--foil-a) 0%, var(--foil-b) 4%, var(--foil-c) 8%, var(--foil-a) 12%);
+  background-size: 260% 260%;
+  background-position: var(--mx) var(--my);
+  mix-blend-mode: screen;
+  mask-image: radial-gradient(circle at var(--mx) var(--my), #000 0%, rgb(0 0 0 / 0.35) 35%, transparent 70%);
+  transition: opacity 400ms ease-out;
+}
+[data-rarity='5'] > .holo-foil {
+  --foil-a: rgb(224 181 101 / 0);
+  --foil-b: rgb(224 181 101 / 0.75);
+  --foil-c: rgb(255 241 201 / 0.95);
+}
+[data-rarity='4'] > .holo-foil {
+  --foil-a: rgb(157 134 234 / 0);
+  --foil-b: rgb(157 134 234 / 0.7);
+  --foil-c: rgb(232 224 255 / 0.9);
+}
+.holo-host[data-lit] .holo-glare {
+  opacity: 1;
+}
+.holo-host[data-lit] .holo-foil {
+  opacity: 0.5;
+}
+/* Clavier et manette : à l'arrivée du focus, la lumière balaie la carte une fois (900 ms). */
+html:is([data-input='keyboard'], [data-input='gamepad']) .holo-host:focus .holo-foil {
+  animation: foil-sweep 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes foil-sweep {
+  from {
+    background-position: 0% 0%;
+    opacity: 0.75;
+  }
+  to {
+    background-position: 100% 30%;
+    opacity: 0.5;
+  }
+}
+
+/* Vitrine de la fiche par plans : le plus proche bouge le plus. Propriété `translate` (et pas `transform`)
+   pour s'ajouter aux animations d'entrée existantes sans les remplacer. Retour au repos en 1,2 s. */
+.depth-far,
+.depth-mid,
+.depth-near {
+  transition: translate 1200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.depth-far {
+  translate: calc(var(--px) * -14px) calc(var(--py) * -8px);
+}
+.depth-mid {
+  translate: calc(var(--px) * 12px) calc(var(--py) * 6px);
+}
+.depth-near {
+  translate: calc(var(--px) * 26px) calc(var(--py) * 12px);
+}
+.depth-host[data-lit] :is(.depth-far, .depth-mid, .depth-near) {
+  transition-duration: 700ms;
+}
+/* Lumière de l'élément : une lueur large et faible (couleur officielle de l'élément du perso) suit le
+   pointeur sur la scène. Seule lueur de la fiche ; derrière l'art et le texte, contraste mesuré. */
+.element-light {
+  position: absolute;
+  inset: 0;
+  z-index: -20;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(38vmax 38vmax at var(--mx) var(--my), color-mix(in srgb, var(--element) 34%, transparent), transparent 70%);
+  transition: opacity 900ms ease-out;
+}
+.depth-host[data-lit] .element-light {
+  opacity: 1;
+}
+
+/* Défilement : l'art de la fiche recule et s'efface pendant qu'on descend vers les sections (lié au
+   défilement, navigateurs qui le proposent ; sinon l'art reste fixe). */
+@supports (animation-timeline: scroll()) {
+  .scroll-recede {
+    animation: scroll-recede linear both;
+    animation-timeline: scroll(root block);
+    animation-range: 0 90vh;
+  }
+  @keyframes scroll-recede {
+    to {
+      scale: 1.08;
+      opacity: 0.35;
+    }
+  }
+}
+
+/* Lignes de liste qui entrent à l'écran au rythme du défilement (pas au chargement : celles qu'on n'a pas
+   encore atteintes attendent). Une ligne est entièrement là dès qu'elle est entièrement à l'écran. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .scroll-in {
+      animation: scroll-in linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+  @keyframes scroll-in {
+    from {
+      opacity: 0;
+      translate: 0 32px;
+    }
+  }
+}
+
+/* Nom en très grand : chaque lettre monte derrière un cache (marges pour les accents et le jambage). */
+.name-reveal-mask {
+  display: inline-block;
+  overflow: hidden;
+  padding: 0.16em 0.02em 0.1em;
+  margin: -0.16em -0.02em -0.1em;
+  vertical-align: bottom;
+}
+.name-reveal-ch {
+  display: inline-block;
+  animation: name-up 950ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes name-up {
+  from {
+    transform: translateY(110%) rotate(6deg);
+  }
+}
+
+/* Verdict du testeur révélé comme un tirage : la pièce se retourne, un faisceau de la couleur du verdict
+   monte derrière elle puis s'éteint, le mot monte. Une fois par nouveau verdict ; « À recycler » sans faisceau. */
+.verdict-card {
+  animation: verdict-flip 800ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes verdict-flip {
+  from {
+    transform: perspective(600px) rotateY(-100deg) scale(0.8);
+    opacity: 0;
+  }
+}
+.verdict-beam {
+  position: absolute;
+  inset: -60% 18%;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 999px;
+  background: linear-gradient(to top, transparent, color-mix(in srgb, var(--beam) 70%, transparent) 45%, transparent);
+  filter: blur(14px);
+  animation: verdict-beam 1300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes verdict-beam {
+  0% {
+    opacity: 0;
+    transform: scaleY(0.2);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scaleY(1.15);
+  }
+}
+.verdict-word {
+  display: inline-block;
+  animation: name-up 900ms 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.verdict-recycle {
+  animation: verdict-dim 900ms ease-out both;
+}
+@keyframes verdict-dim {
+  from {
+    filter: none;
+  }
+  to {
+    filter: grayscale(0.85) brightness(0.8);
+  }
+}
+
+/* Changement de page : un trait or vertical, gradué comme le rail du logo, passe devant le bord de la
+   nouvelle page qui entre (mêmes durée et courbe que son balayage). */
+.rail-sweep {
+  position: fixed;
+  inset-block: 0;
+  left: 0;
+  z-index: 60;
+  width: 2px;
+  pointer-events: none;
+  background: color-mix(in srgb, var(--accent) 85%, transparent);
+  view-transition-name: rail-sweep;
+  animation: rail-sweep 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.rail-sweep::before,
+.rail-sweep::after {
+  content: '';
+  position: absolute;
+  left: -5px;
+  width: 12px;
+  height: 2px;
+  background: inherit;
+}
+.rail-sweep::before {
+  top: 38%;
+}
+.rail-sweep::after {
+  top: 62%;
+}
+@keyframes rail-sweep {
+  from {
+    translate: 100vw 0;
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+  }
+  to {
+    translate: 0 0;
+    opacity: 0;
+  }
+}
+::view-transition-group(rail-sweep) {
+  animation: none;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -607,5 +868,23 @@ html[data-input="gamepad"] .tv-pill:focus * {
   }
   .orbit-ring {
     stroke-dashoffset: 0;
+  }
+  .holo-tilt,
+  .depth-far,
+  .depth-mid,
+  .depth-near {
+    transform: none !important;
+    translate: none !important;
+  }
+  .holo-foil,
+  .holo-glare,
+  .element-light,
+  .rail-sweep,
+  .verdict-beam {
+    display: none;
+  }
+  .scroll-recede {
+    scale: none;
+    opacity: 1;
   }
 }

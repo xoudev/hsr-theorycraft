@@ -1,6 +1,6 @@
 /**
  * Lecture de la manette (Gamepad API, disposition « standard » : Xbox, PlayStation, Switch Pro via le
- * navigateur). Le navigateur n'émet pas d'événements par bouton : on interroge l'état à chaque image et
+ * navigateur). Le navigateur n'émet pas d'événements par bouton : on interroge l'état à intervalle fixe (16 ms) et
  * on en déduit des actions, avec répétition quand une direction reste enfoncée (comme une télécommande).
  *
  * `readActions` est pure (état précédent + état courant + horloge -> actions) pour être testée sans manette.

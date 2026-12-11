@@ -197,3 +197,23 @@ export function Intro() {
     </div>
   );
 }
+
+// ------------------------------------------------------------------ Trait « rail » entre deux pages
+/** Vrai après le premier affichage : le tout premier écran n'a pas de transition, donc pas de trait. */
+let firstRouteShown = false;
+
+/**
+ * Trait or gradué (le rail du logo) qui passe devant le bord de la nouvelle page pendant la transition.
+ * À rendre avec `key` = l'adresse de la page : il se recrée et rejoue à chaque changement. Absent sans
+ * l'API View Transitions (pas de balayage à accompagner) et en mouvement réduit.
+ */
+export function RailSweep() {
+  const [show] = useState(() => {
+    const shown = firstRouteShown;
+    firstRouteShown = true;
+    return shown && typeof document !== 'undefined' && typeof document.startViewTransition === 'function';
+  });
+  const [done, setDone] = useState(false);
+  if (!show || done) return null;
+  return <div aria-hidden className="rail-sweep" onAnimationEnd={() => setDone(true)} />;
+}
