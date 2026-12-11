@@ -1,0 +1,1342 @@
+{
+ "source": {
+  "repository": "https://github.com/fribbels/hsr-optimizer",
+  "commit": "098033cd2f4337ee40b3df0c2905d58074560187",
+  "importedAt": "2026-12-11T11:02:46.885Z"
+ },
+ "characters": {
+  "1001": {
+   "file": "src/lib/conditionals/character/1000/March7th.ts",
+   "cavern": [
+    [
+     "128",
+     "128"
+    ]
+   ],
+   "planar": [
+    "317"
+   ]
+  },
+  "1002": {
+   "file": "src/lib/conditionals/character/1000/DanHeng.ts",
+   "cavern": [
+    [
+     "122",
+     "122"
+    ],
+    [
+     "117",
+     "117"
+    ]
+   ],
+   "planar": [
+    "309"
+   ]
+  },
+  "1003": {
+   "file": "src/lib/conditionals/character/1000/Himeko.ts",
+   "cavern": [
+    [
+     "115",
+     "115"
+    ]
+   ],
+   "planar": [
+    "315"
+   ]
+  },
+  "1004": {
+   "file": "src/lib/conditionals/character/1000/WeltB1.ts",
+   "cavern": [
+    [
+     "117",
+     "117"
+    ]
+   ],
+   "planar": [
+    "309",
+    "311",
+    "314"
+   ]
+  },
+  "1005": {
+   "file": "src/lib/conditionals/character/1000/KafkaB1.ts",
+   "cavern": [
+    [
+     "116",
+     "116"
+    ]
+   ],
+   "planar": [
+    "322",
+    "311"
+   ]
+  },
+  "1008": {
+   "file": "src/lib/conditionals/character/1000/Arlan.ts",
+   "cavern": [
+    [
+     "122",
+     "122"
+    ]
+   ],
+   "planar": [
+    "309"
+   ]
+  },
+  "1013": {
+   "file": "src/lib/conditionals/character/1000/Herta.ts",
+   "cavern": [
+    [
+     "115",
+     "115"
+    ],
+    [
+     "122",
+     "122"
+    ],
+    [
+     "104",
+     "104"
+    ]
+   ],
+   "planar": [
+    "315"
+   ]
+  },
+  "1014": {
+   "file": "src/lib/conditionals/character/1000/Saber.ts",
+   "cavern": [
+    [
+     "126",
+     "126"
+    ],
+    [
+     "122",
+     "122"
+    ]
+   ],
+   "planar": [
+    "306",
+    "311"
+   ]
+  },
+  "1015": {
+   "file": "src/lib/conditionals/character/1000/Archer.ts",
+   "cavern": [
+    [
+     "126",
+     "126"
+    ],
+    [
+     "108",
+     "108"
+    ]
+   ],
+   "planar": [
+    "309",
+    "324"
+   ]
+  },
+  "1101": {
+   "file": "src/lib/conditionals/character/1100/Bronya.ts",
+   "cavern": [
+    [
+     "121",
+     "121"
+    ]
+   ],
+   "planar": [
+    "310"
+   ]
+  },
+  "1102": {
+   "file": "src/lib/conditionals/character/1100/SeeleB1.ts",
+   "cavern": [
+    [
+     "122",
+     "122"
+    ],
+    [
+     "108",
+     "108"
+    ]
+   ],
+   "planar": [
+    "309",
+    "324",
+    "311"
+   ]
+  },
+  "1103": {
+   "file": "src/lib/conditionals/character/1100/Serval.ts",
+   "cavern": [
+    [
+     "117",
+     "117"
+    ],
+    [
+     "122",
+     "122"
+    ],
+    [
+     "109",
+     "109"
+    ],
+    [
+     "110",
+     "110"
+    ]
+   ],
+   "planar": [
+    "311",
+    "309",
+    "308"
+   ]
+  },
+  "1104": {
+   "file": "src/lib/conditionals/character/1100/Gepard.ts",
+   "cavern": [
+    [
+     "128",
+     "128"
+    ]
+   ],
+   "planar": [
+    "317"
+   ]
+  },
+  "1105": {
+   "file": "src/lib/conditionals/character/1100/Natasha.ts",
+   "cavern": [
+    [
+     "125",
+     "125"
+    ]
+   ],
+   "planar": [
+    "317"
+   ]
+  },
+  "1107": {
+   "file": "src/lib/conditionals/character/1100/Clara.ts",
+   "cavern": [
+    [
+     "105",
+     "105"
+    ]
+   ],
+   "planar": [
+    "315"
+   ]
+  },
+  "1108": {
+   "file": "src/lib/conditionals/character/1100/Sampo.ts",
+   "cavern": [
+    [
+     "116",
+     "116"
+    ]
+   ],
+   "planar": [
+    "322",
+    "311"
+   ]
+  },
+  "1109": {
+   "file": "src/lib/conditionals/character/1100/Hook.ts",
+   "cavern": [
+    [
+     "117",
+     "117"
+    ],
+    [
+     "122",
+     "122"
+    ]
+   ],
+   "planar": [
+    "309",
+    "311"
+   ]
+  },
+  "1110": {
+   "file": "src/lib/conditionals/character/1100/Lynx.ts",
+   "cavern": [
+    [
+     "125",
+     "125"
+    ]
+   ],
+   "planar": [
+    "317"
+   ]
+  },
+  "1111": {
+   "file": "src/lib/conditionals/character/1100/Luka.ts",
+   "cavern": [
+    [
+     "116",
+     "116"
+    ]
+   ],
+   "planar": [
+    "307",
+    "311",
+    "322"
+   ]
+  },
+  "1112": {
+   "file": "src/lib/conditionals/character/1100/Topaz.ts",
+   "cavern": [
+    [
+     "115",
+     "115"
+    ]
+   ],
+   "planar": [
+    "315",
+    "318"
+   ]
+  },
+  "1201": {
+   "file": "src/lib/conditionals/character/1200/Qingque.ts",
+   "cavern": [
+    [
+     "122",
+     "122"
+    ],
+    [
+     "108",
+     "108"
+    ],
+    [
+     "124",
+     "124"
+    ],
+    [
+     "121",
+     "121"
+    ]
+   ],
+   "planar": [
+    "309",
+    "324"
+   ]
+  },
+  "1203": {
+   "file": "src/lib/conditionals/character/1200/Luocha.ts",
+   "cavern": [
+    [
+     "125",
+     "125"
+    ]
+   ],
+   "planar": [
+    "317"
+   ]
+  },
+  "1204": {
+   "file": "src/lib/conditionals/character/1200/JingYuan.ts",
+   "cavern": [
+    [
+     "115",
+     "115"
+    ]
+   ],
+   "planar": [
+    "318",
+    "306"
+   ]
+  },
+  "1205": {
+   "file": "src/lib/conditionals/character/1200/BladeB1.ts",
+   "cavern": [
+    [
+     "113",
+     "113"
+    ]
+   ],
+   "planar": [
+    "319",
+    "306"
+   ]
+  },
+  "1206": {
+   "file": "src/lib/conditionals/character/1200/Sushang.ts",
+   "cavern": [
+    [
+     "122",
+     "122"
+    ],
+    [
+     "105",
+     "105"
+    ],
+    [
+     "119",
+     "119"
+    ]
+   ],
+   "planar": [
+    "311",
+    "307",
+    "309"
+   ]
+  },
+  "1209": {
+   "file": "src/lib/conditionals/character/1200/Yanqing.ts",
+   "cavern": [
+    [
+     "122",
+     "122"
+    ],
+    [
+     "104",
+     "104"
+    ]
+   ],
+   "planar": [
+    "309",
+    "311"
+   ]
+  },
+  "1211": {
+   "file": "src/lib/conditionals/character/1200/Bailu.ts",
+   "cavern": [
+    [
+     "125",
+     "125"
+    ]
+   ],
+   "planar": [
+    "317"
+   ]
+  },
+  "1212": {
+   "file": "src/lib/conditionals/character/1200/JingliuB1.ts",
+   "cavern": [
+    [
+     "122",
+     "122"
+    ],
+    [
+     "108",
+     "108"
+    ]
+   ],
+   "planar": [
+    "319",
+    "309"
+   ]
+  },
+  "1213": {
+   "file": "src/lib/conditionals/character/1200/ImbibitorLunae.ts",
+   "cavern": [
+    [
+     "102",
+     "102"
+    ],
+    [
+     "108",
+     "108"
+    ],
+    [
+     "112",
+     "112"
+    ]
+   ],
+   "planar": [
+    "309",
+    "324"
+   ]
+  },
+  "1214": {
+   "file": "src/lib/conditionals/character/1200/Xueyi.ts",
+   "cavern": [
+    [
+     "108",
+     "108"
+    ],
+    [
+     "124",
+     "124"
+    ]
+   ],
+   "planar": [
+    "307",
+    "306",
+    "301",
+    "311"
+   ]
+  },
+  "1217": {
+   "file": "src/lib/conditionals/character/1200/HuohuoB1.ts",
+   "cavern": [
+    [
+     "125",
+     "125"
+    ]
+   ],
+   "planar": [
+    "320"
+   ]
+  },
+  "1220": {
+   "file": "src/lib/conditionals/character/1200/Feixiao.ts",
+   "cavern": [
+    [
+     "120",
+     "120"
+    ],
+    [
+     "115",
+     "115"
+    ],
+    [
+     "110",
+     "110"
+    ]
+   ],
+   "planar": [
+    "315"
+   ]
+  },
+  "1221": {
+   "file": "src/lib/conditionals/character/1200/Yunli.ts",
+   "cavern": [
+    [
+     "120",
+     "120"
+    ]
+   ],
+   "planar": [
+    "315"
+   ]
+  },
+  "1223": {
+   "file": "src/lib/conditionals/character/1200/Moze.ts",
+   "cavern": [
+    [
+     "117",
+     "117"
+    ],
+    [
+     "115",
+     "115"
+    ]
+   ],
+   "planar": [
+    "315",
+    "314"
+   ]
+  },
+  "1224": {
+   "file": "src/lib/conditionals/character/1200/March7thImaginary.ts",
+   "cavern": [
+    [
+     "119",
+     "119"
+    ],
+    [
+     "102",
+     "102"
+    ],
+    [
+     "112",
+     "112"
+    ]
+   ],
+   "planar": [
+    "307",
+    "316",
+    "309",
+    "314"
+   ]
+  },
+  "1225": {
+   "file": "src/lib/conditionals/character/1200/Fugue.ts",
+   "cavern": [
+    [
+     "111",
+     "111"
+    ],
+    [
+     "110",
+     "110"
+    ]
+   ],
+   "planar": [
+    "316",
+    "307"
+   ]
+  },
+  "1302": {
+   "file": "src/lib/conditionals/character/1300/Argenti.ts",
+   "cavern": [
+    [
+     "122",
+     "122"
+    ],
+    [
+     "105",
+     "105"
+    ]
+   ],
+   "planar": [
+    "306",
+    "311"
+   ]
+  },
+  "1304": {
+   "file": "src/lib/conditionals/character/1300/Aventurine.ts",
+   "cavern": [
+    [
+     "128",
+     "128"
+    ]
+   ],
+   "planar": [
+    "317"
+   ]
+  },
+  "1305": {
+   "file": "src/lib/conditionals/character/1300/DrRatio.ts",
+   "cavern": [
+    [
+     "117",
+     "117"
+    ]
+   ],
+   "planar": [
+    "315",
+    "314"
+   ]
+  },
+  "1306": {
+   "file": "src/lib/conditionals/character/1300/SparkleB1.ts",
+   "cavern": [
+    [
+     "121",
+     "121"
+    ]
+   ],
+   "planar": [
+    "310"
+   ]
+  },
+  "1307": {
+   "file": "src/lib/conditionals/character/1300/BlackSwanB1.ts",
+   "cavern": [
+    [
+     "116",
+     "116"
+    ]
+   ],
+   "planar": [
+    "322",
+    "311",
+    "303"
+   ]
+  },
+  "1308": {
+   "file": "src/lib/conditionals/character/1300/Acheron.ts",
+   "cavern": [
+    [
+     "117",
+     "117"
+    ],
+    [
+     "115",
+     "115"
+    ]
+   ],
+   "planar": [
+    "314"
+   ]
+  },
+  "1309": {
+   "file": "src/lib/conditionals/character/1300/Robin.ts",
+   "cavern": [
+    [
+     "116",
+     "120"
+    ]
+   ],
+   "planar": [
+    "317"
+   ]
+  },
+  "1310": {
+   "file": "src/lib/conditionals/character/1300/FireflyB1.ts",
+   "cavern": [
+    [
+     "119",
+     "119"
+    ]
+   ],
+   "planar": [
+    "316"
+   ]
+  },
+  "1312": {
+   "file": "src/lib/conditionals/character/1300/Misha.ts",
+   "cavern": [
+    [
+     "122",
+     "122"
+    ],
+    [
+     "117",
+     "117"
+    ]
+   ],
+   "planar": [
+    "309",
+    "311",
+    "306"
+   ]
+  },
+  "1313": {
+   "file": "src/lib/conditionals/character/1300/Sunday.ts",
+   "cavern": [
+    [
+     "121",
+     "121"
+    ]
+   ],
+   "planar": [
+    "310"
+   ]
+  },
+  "1314": {
+   "file": "src/lib/conditionals/character/1300/Jade.ts",
+   "cavern": [
+    [
+     "115",
+     "115"
+    ],
+    [
+     "108",
+     "108"
+    ],
+    [
+     "124",
+     "124"
+    ],
+    [
+     "121",
+     "121"
+    ]
+   ],
+   "planar": [
+    "315",
+    "314"
+   ]
+  },
+  "1315": {
+   "file": "src/lib/conditionals/character/1300/Boothill.ts",
+   "cavern": [
+    [
+     "111",
+     "118"
+    ],
+    [
+     "119",
+     "119"
+    ]
+   ],
+   "planar": [
+    "307"
+   ]
+  },
+  "1317": {
+   "file": "src/lib/conditionals/character/1300/Rappa.ts",
+   "cavern": [
+    [
+     "119",
+     "119"
+    ],
+    [
+     "110",
+     "110"
+    ]
+   ],
+   "planar": [
+    "307"
+   ]
+  },
+  "1321": {
+   "file": "src/lib/conditionals/character/1300/TheDahlia.ts",
+   "cavern": [
+    [
+     "119",
+     "119"
+    ],
+    [
+     "111",
+     "111"
+    ]
+   ],
+   "planar": [
+    "316"
+   ]
+  },
+  "1401": {
+   "file": "src/lib/conditionals/character/1400/TheHerta.ts",
+   "cavern": [
+    [
+     "122",
+     "122"
+    ]
+   ],
+   "planar": [
+    "314",
+    "309"
+   ]
+  },
+  "1402": {
+   "file": "src/lib/conditionals/character/1400/Aglaea.ts",
+   "cavern": [
+    [
+     "123",
+     "123"
+    ]
+   ],
+   "planar": [
+    "318",
+    "309"
+   ]
+  },
+  "1403": {
+   "file": "src/lib/conditionals/character/1400/Tribbie.ts",
+   "cavern": [
+    [
+     "108",
+     "108"
+    ],
+    [
+     "113",
+     "113"
+    ],
+    [
+     "124",
+     "124"
+    ]
+   ],
+   "planar": [
+    "319"
+   ]
+  },
+  "1404": {
+   "file": "src/lib/conditionals/character/1400/Mydei.ts",
+   "cavern": [
+    [
+     "122",
+     "122"
+    ]
+   ],
+   "planar": [
+    "319",
+    "309"
+   ]
+  },
+  "1405": {
+   "file": "src/lib/conditionals/character/1400/Anaxa.ts",
+   "cavern": [
+    [
+     "122",
+     "122"
+    ],
+    [
+     "108",
+     "108"
+    ],
+    [
+     "117",
+     "117"
+    ]
+   ],
+   "planar": [
+    "309",
+    "311",
+    "314",
+    "301"
+   ]
+  },
+  "1406": {
+   "file": "src/lib/conditionals/character/1400/Cipher.ts",
+   "cavern": [
+    [
+     "117",
+     "117"
+    ],
+    [
+     "108",
+     "108"
+    ]
+   ],
+   "planar": [
+    "306",
+    "315",
+    "311"
+   ]
+  },
+  "1407": {
+   "file": "src/lib/conditionals/character/1400/Castorice.ts",
+   "cavern": [
+    [
+     "124",
+     "124"
+    ]
+   ],
+   "planar": [
+    "319"
+   ]
+  },
+  "1408": {
+   "file": "src/lib/conditionals/character/1400/Phainon.ts",
+   "cavern": [
+    [
+     "126",
+     "126"
+    ]
+   ],
+   "planar": [
+    "309"
+   ]
+  },
+  "1409": {
+   "file": "src/lib/conditionals/character/1400/Hyacine.ts",
+   "cavern": [
+    [
+     "125",
+     "125"
+    ],
+    [
+     "127",
+     "127"
+    ],
+    [
+     "123",
+     "123"
+    ],
+    [
+     "110",
+     "110"
+    ],
+    [
+     "114",
+     "114"
+    ]
+   ],
+   "planar": [
+    "320",
+    "319",
+    "321"
+   ]
+  },
+  "1410": {
+   "file": "src/lib/conditionals/character/1400/Hysilens.ts",
+   "cavern": [
+    [
+     "116",
+     "116"
+    ]
+   ],
+   "planar": [
+    "322",
+    "303"
+   ]
+  },
+  "1412": {
+   "file": "src/lib/conditionals/character/1400/Cerydra.ts",
+   "cavern": [
+    [
+     "121",
+     "121"
+    ]
+   ],
+   "planar": [
+    "317"
+   ]
+  },
+  "1413": {
+   "file": "src/lib/conditionals/character/1400/Evernight.ts",
+   "cavern": [
+    [
+     "127",
+     "127"
+    ],
+    [
+     "124",
+     "124"
+    ]
+   ],
+   "planar": [
+    "319",
+    "321"
+   ]
+  },
+  "1414": {
+   "file": "src/lib/conditionals/character/1400/PermansorTerrae.ts",
+   "cavern": [
+    [
+     "128",
+     "128"
+    ]
+   ],
+   "planar": [
+    "317"
+   ]
+  },
+  "1415": {
+   "file": "src/lib/conditionals/character/1400/Cyrene.ts",
+   "cavern": [
+    [
+     "127",
+     "127"
+    ]
+   ],
+   "planar": [
+    "319",
+    "323",
+    "321"
+   ]
+  },
+  "1501": {
+   "file": "src/lib/conditionals/character/1500/Sparxie.ts",
+   "cavern": [
+    [
+     "129",
+     "129"
+    ]
+   ],
+   "planar": [
+    "324",
+    "325",
+    "309",
+    "314"
+   ]
+  },
+  "1502": {
+   "file": "src/lib/conditionals/character/1500/Yaoguang.ts",
+   "cavern": [
+    [
+     "129",
+     "129"
+    ],
+    [
+     "130",
+     "130"
+    ]
+   ],
+   "planar": [
+    "324",
+    "325"
+   ]
+  },
+  "1503": {
+   "file": "src/lib/conditionals/character/1500/Pearl.ts",
+   "cavern": [
+    [
+     "101",
+     "101"
+    ],
+    [
+     "133",
+     "133"
+    ],
+    [
+     "130",
+     "130"
+    ]
+   ],
+   "planar": [
+    "317"
+   ]
+  },
+  "1504": {
+   "file": "src/lib/conditionals/character/1500/Ashveil.ts",
+   "cavern": [
+    [
+     "115",
+     "115"
+    ],
+    [
+     "117",
+     "117"
+    ]
+   ],
+   "planar": [
+    "326",
+    "315",
+    "314"
+   ]
+  },
+  "1505": {
+   "file": "src/lib/conditionals/character/1500/Evanescia.ts",
+   "cavern": [
+    [
+     "129",
+     "129"
+    ]
+   ],
+   "planar": [
+    "325",
+    "324"
+   ]
+  },
+  "1506": {
+   "file": "src/lib/conditionals/character/1500/SilverWolfLv999.ts",
+   "cavern": [
+    [
+     "129",
+     "129"
+    ]
+   ],
+   "planar": [
+    "325"
+   ]
+  },
+  "1507": {
+   "file": "src/lib/conditionals/character/1500/MortenaxBlade.ts",
+   "cavern": [
+    [
+     "132",
+     "132"
+    ],
+    [
+     "106",
+     "106"
+    ]
+   ],
+   "planar": [
+    "319"
+   ]
+  },
+  "1508": {
+   "file": "src/lib/conditionals/character/1500/RinTohsaka.ts",
+   "cavern": [
+    [
+     "108",
+     "108"
+    ]
+   ],
+   "planar": [
+    "324"
+   ]
+  },
+  "1509": {
+   "file": "src/lib/conditionals/character/1500/Gilgamesh.ts",
+   "cavern": [
+    [
+     "122",
+     "122"
+    ]
+   ],
+   "planar": [
+    "328"
+   ]
+  },
+  "1510": {
+   "file": "src/lib/conditionals/character/1500/HimekoNova.ts",
+   "cavern": [
+    [
+     "131",
+     "131"
+    ]
+   ],
+   "planar": [
+    "327"
+   ]
+  },
+  "1511": {
+   "file": "src/lib/conditionals/character/1500/AeonAha.ts",
+   "cavern": [
+    [
+     "129",
+     "129"
+    ],
+    [
+     "133",
+     "133"
+    ],
+    [
+     "130",
+     "130"
+    ],
+    [
+     "121",
+     "121"
+    ]
+   ],
+   "planar": [
+    "325",
+    "329"
+   ]
+  },
+  "1512": {
+   "file": "src/lib/conditionals/character/1500/RobinSummeretto.ts",
+   "cavern": [
+    [
+     "127",
+     "127"
+    ]
+   ],
+   "planar": [
+    "323"
+   ]
+  },
+  "1513": {
+   "file": "src/lib/conditionals/character/1500/AventurineWaveflair.ts",
+   "cavern": [
+    [
+     "129",
+     "129"
+    ]
+   ],
+   "planar": [
+    "325"
+   ]
+  },
+  "8001": {
+   "file": "src/lib/conditionals/character/8000/TrailblazerDestruction.ts",
+   "cavern": [
+    [
+     "122",
+     "122"
+    ]
+   ],
+   "planar": [
+    "309",
+    "311"
+   ]
+  },
+  "8002": {
+   "file": "src/lib/conditionals/character/8000/TrailblazerDestruction.ts",
+   "cavern": [
+    [
+     "122",
+     "122"
+    ]
+   ],
+   "planar": [
+    "309",
+    "311"
+   ]
+  },
+  "8003": {
+   "file": "src/lib/conditionals/character/8000/TrailblazerPreservation.ts",
+   "cavern": [
+    [
+     "128",
+     "128"
+    ]
+   ],
+   "planar": [
+    "317"
+   ]
+  },
+  "8004": {
+   "file": "src/lib/conditionals/character/8000/TrailblazerPreservation.ts",
+   "cavern": [
+    [
+     "128",
+     "128"
+    ]
+   ],
+   "planar": [
+    "317"
+   ]
+  },
+  "8005": {
+   "file": "src/lib/conditionals/character/8000/TrailblazerHarmony.ts",
+   "cavern": [
+    [
+     "118",
+     "118"
+    ]
+   ],
+   "planar": [
+    "316"
+   ]
+  },
+  "8006": {
+   "file": "src/lib/conditionals/character/8000/TrailblazerHarmony.ts",
+   "cavern": [
+    [
+     "118",
+     "118"
+    ]
+   ],
+   "planar": [
+    "316"
+   ]
+  },
+  "8007": {
+   "file": "src/lib/conditionals/character/8000/TrailblazerRemembrance.ts",
+   "cavern": [
+    [
+     "123",
+     "123"
+    ],
+    [
+     "127",
+     "127"
+    ]
+   ],
+   "planar": [
+    "310"
+   ]
+  },
+  "8008": {
+   "file": "src/lib/conditionals/character/8000/TrailblazerRemembrance.ts",
+   "cavern": [
+    [
+     "123",
+     "123"
+    ],
+    [
+     "127",
+     "127"
+    ]
+   ],
+   "planar": [
+    "310"
+   ]
+  },
+  "8009": {
+   "file": "src/lib/conditionals/character/8000/TrailblazerElation.ts",
+   "cavern": [
+    [
+     "129",
+     "129"
+    ],
+    [
+     "130",
+     "130"
+    ]
+   ],
+   "planar": [
+    "325"
+   ]
+  },
+  "8010": {
+   "file": "src/lib/conditionals/character/8000/TrailblazerElation.ts",
+   "cavern": [
+    [
+     "129",
+     "129"
+    ],
+    [
+     "130",
+     "130"
+    ]
+   ],
+   "planar": [
+    "325"
+   ]
+  }
+ }
+}

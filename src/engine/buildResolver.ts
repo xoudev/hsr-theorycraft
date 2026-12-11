@@ -2,6 +2,7 @@
  * Fusion des 3 couches de données -> un build résolu par profil, avec l'origine de chaque champ.
  *
  * Priorité : CUSTOM (localStorage) > VÉRIFIÉ 4.7 (verified-builds.ts) > import Fribbels > StarRailScore.
+ * Sets : CUSTOM > VÉRIFIÉ 4.7 > sets simulés par l'optimiseur Fribbels > aucun (set « non vérifié »).
  */
 import { SUBSTAT_KEYS, type RelicStatKey, type SubstatKey } from '../domain/stats';
 import type {
@@ -17,7 +18,7 @@ import type {
   VariableSlot,
   VerifiedBuild,
 } from '../domain/types';
-import type { GenFribbelsScoring, GenScoringEntry } from '../data/generatedSchema';
+import type { GenFribbelsScoring, GenFribbelsSets, GenScoringEntry } from '../data/generatedSchema';
 import { SCORE_SLOT_INDEX } from '../data/generatedSchema';
 
 /** Seuil pour considérer une main stat StarRailScore comme « acceptable » (poids ∈ [0,1]). */
@@ -51,6 +52,10 @@ export interface ResolverSources {
   verified: ReadonlyMap<string, VerifiedBuild>;
   community: Readonly<Record<string, GenScoringEntry>>;
   fribbels: Readonly<GenFribbelsScoring>;
+  /** Sets simulés par Fribbels, par ID de perso (absent = aucun set connu chez Fribbels). */
+  fribbelsSets: Readonly<GenFribbelsSets>;
+  /** Nom affiché d'un set, pour écrire le libellé des options Fribbels. */
+  setName: (setId: string) => string;
   deriveSlug: (profileId: string) => string;
 }
 
@@ -86,6 +91,21 @@ export function unionSets(options: readonly SetOption[], kind: 'cavern' | 'plana
     else o.cavern.forEach((c) => c.anyOf.forEach((s) => out.add(s)));
   }
   return [...out];
+}
+
+/**
+ * Une option par paire de sets de caverne simulée par Fribbels (dans son ordre), chacune avec tous ses
+ * sets planaires. [a, a] = 4 pièces ; [a, b] = 2 + 2.
+ */
+export function fribbelsSetOptions(entry: GenFribbelsSets[string] | undefined, setName: (id: string) => string): SetOption[] {
+  if (!entry) return [];
+  const planarLabel = entry.planar.map(setName).join(' ou ');
+  return entry.cavern.map(([a, b]) => ({
+    id: `fribbels-${a}-${b}`,
+    label: a === b ? `4p ${setName(a)} + 2p ${planarLabel}` : `2p ${setName(a)} + 2p ${setName(b)} + 2p ${planarLabel}`,
+    cavern: a === b ? [{ count: 4 as const, anyOf: [a] }] : [{ count: 2 as const, anyOf: [a] }, { count: 2 as const, anyOf: [b] }],
+    planar: [...entry.planar],
+  }));
 }
 
 export function resolveBuild(profileId: string, custom: CustomBuildOverride | undefined, src: ResolverSources): ResolvedBuild {
@@ -130,10 +150,12 @@ export function resolveBuild(profileId: string, custom: CustomBuildOverride | un
   }
 
   // ---- Sets ----
-  const setOptions = verified?.setOptions ?? [];
+  const verifiedSets = verified?.setOptions ?? [];
+  const setsFromFribbels = verifiedSets.length === 0 && src.fribbelsSets[profileId] !== undefined;
+  const setOptions = setsFromFribbels ? fribbelsSetOptions(src.fribbelsSets[profileId], src.setName) : verifiedSets;
   let cavernSets: string[] | null = setOptions.length > 0 ? unionSets(setOptions, 'cavern') : null;
   let planarSets: string[] | null = setOptions.length > 0 ? unionSets(setOptions, 'planar') : null;
-  let setOrigin: DataOrigin = setOptions.length > 0 ? 'verified-4.7' : 'none';
+  let setOrigin: DataOrigin = setOptions.length === 0 ? 'none' : setsFromFribbels ? 'fribbels-sets' : 'verified-4.7';
   if (custom?.cavernSets) {
     cavernSets = custom.cavernSets;
     setOrigin = 'custom';

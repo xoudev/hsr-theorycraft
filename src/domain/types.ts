@@ -4,7 +4,7 @@ import type { CharStatKey, RelicSlot, RelicStatKey, SubstatKey } from './stats';
 export type Confidence = 'VERIFIED' | 'COMMUNITY' | 'CUSTOM';
 
 /** D'où vient chaque morceau d'une recommandation (affiché dans l'UI). */
-export type DataOrigin = 'verified-4.7' | 'starrailscore' | 'fribbels-import' | 'custom' | 'none';
+export type DataOrigin = 'verified-4.7' | 'starrailscore' | 'fribbels-import' | 'fribbels-sets' | 'custom' | 'none';
 
 export type VariableSlot = 'BODY' | 'FOOT' | 'NECK' | 'OBJECT';
 

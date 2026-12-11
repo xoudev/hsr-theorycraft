@@ -11,6 +11,7 @@ import relicAffixesJson from './generated/relic_affixes.json';
 import labelsJson from './generated/labels.json';
 import scoringJson from './generated/scoring.json';
 import fribbelsJson from './generated/fribbels-scoring.json';
+import fribbelsSetsJson from './generated/fribbels-sets.json';
 import metaJson from './generated/meta.json';
 import {
   GenCharacters,
@@ -21,6 +22,7 @@ import {
   GenLabels,
   GenScoring,
   GenFribbelsScoring,
+  GenFribbelsSetsFile,
   GenMeta,
   type GenCharacter,
   type GenLightCone,
@@ -63,6 +65,8 @@ export const relicAffixes = load('relic_affixes.json', GenRelicAffixes, relicAff
 export const labels = load('labels.json', GenLabels, labelsJson);
 export const communityScoring = load('scoring.json', GenScoring, scoringJson);
 export const fribbelsScoring = load('fribbels-scoring.json', GenFribbelsScoring, fribbelsJson);
+/** Sets simulés par l'optimiseur Fribbels (sets génériques de comparaison exclus), commit tracé. */
+export const fribbelsSets = load('fribbels-sets.json', GenFribbelsSetsFile, fribbelsSetsJson);
 export const meta = load('meta.json', GenMeta, metaJson);
 
 // ---------------------------------------------------------------------------------------------

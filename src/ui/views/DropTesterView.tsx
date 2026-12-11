@@ -201,7 +201,7 @@ export function DropTesterView({ initialTarget }: { initialTarget?: string }) {
                               </span>
                             </span>
                             <Rail className="mt-1.5" progress={k.score.basisPerfection / 100} tone={VERDICT_TONE[k.score.verdict]} ticks={ticks} label={`Qualité pour ${nameOf(k.profileId)}`} />
-                            {k.setUnverified && <span className="mt-1 block text-[12px] text-ink-muted">set non vérifié</span>}
+                            {k.setUnverified && <span className="mt-1 block text-[12px] text-ink-muted">set non vérifié : aucune source de build pour ce perso</span>}
                           </span>
                         </a>
                       </li>

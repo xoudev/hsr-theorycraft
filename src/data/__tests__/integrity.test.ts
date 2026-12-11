@@ -72,3 +72,15 @@ describe('données de démo', () => {
     }
   });
 });
+
+describe('sets de l’optimiseur Fribbels (fribbels-sets.json)', () => {
+  it('source tracée, chaque set existe et est du bon type', async () => {
+    const { fribbelsSets, relicSets, characters } = await import('../gameData');
+    expect(fribbelsSets.source?.commit).toMatch(/^[0-9a-f]{40}$/);
+    for (const [id, e] of Object.entries(fribbelsSets.characters)) {
+      expect(characters[id], id).toBeDefined();
+      for (const s of e.cavern.flat()) expect(relicSets[s]?.kind, `${id} ${s}`).toBe('cavern');
+      for (const s of e.planar) expect(relicSets[s]?.kind, `${id} ${s}`).toBe('planar');
+    }
+  });
+});

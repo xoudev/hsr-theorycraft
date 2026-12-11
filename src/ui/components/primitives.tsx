@@ -39,6 +39,7 @@ const ORIGIN_LABEL: Record<DataOrigin, string> = {
   'verified-4.7': 'build vérifié 4.7',
   starrailscore: 'StarRailScore',
   'fribbels-import': 'import Fribbels',
+  'fribbels-sets': 'optimiseur Fribbels',
   custom: 'tes critères',
   none: 'non fourni',
 };

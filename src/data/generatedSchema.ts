@@ -125,6 +125,34 @@ export const GenFribbelsScoring = z.record(
 );
 export type GenFribbelsScoring = z.infer<typeof GenFribbelsScoring>;
 
+/**
+ * Sets de reliques de l'optimiseur Fribbels (produit par scripts/import-fribbels-sets.ts).
+ * `cavern` : paires de sets de caverne, [a, a] = 4 pièces, [a, b] = 2 + 2 ; `planar` : sets planaires.
+ */
+const SetIdStr = z.string().regex(/^\d{3}$/);
+export const GenFribbelsSets = z.record(
+  NumericId,
+  z.object({
+    file: z.string().regex(/^src\/lib\/conditionals\/character\/\d+\/\w+\.ts$/),
+    cavern: z.array(z.tuple([SetIdStr, SetIdStr])).min(1).max(12),
+    planar: z.array(SetIdStr).min(1).max(12),
+  }),
+);
+export type GenFribbelsSets = z.infer<typeof GenFribbelsSets>;
+
+export const GenFribbelsSetsFile = z.object({
+  /** Vide tant qu'aucun import n'a été fait (le fichier versionné sert alors de graine). */
+  source: z
+    .object({
+      repository: z.literal('https://github.com/fribbels/hsr-optimizer'),
+      commit: z.string().regex(/^[0-9a-f]{40}$/),
+      importedAt: z.iso.datetime(),
+    })
+    .nullable(),
+  characters: GenFribbelsSets,
+});
+export type GenFribbelsSetsFile = z.infer<typeof GenFribbelsSetsFile>;
+
 export const SCORE_SLOT_INDEX: Record<(typeof RELIC_SLOTS)[number], '1' | '2' | '3' | '4' | '5' | '6'> = {
   HEAD: '1',
   HAND: '2',

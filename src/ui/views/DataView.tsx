@@ -7,7 +7,8 @@
  */
 import { useRef, useState } from 'react';
 import { ACCOUNT } from '../../data/box';
-import { meta, relicPieces } from '../../data/gameData';
+import { BOX, fribbelsSets, meta, profileDisplayName, relicPieces } from '../../data/gameData';
+import { useDerived } from '../../store/useDerived';
 import { createMihomoAdapter } from '../../import/mihomoAdapter';
 import { ImportError, type ImportResult } from '../../import/ImportAdapter';
 import { parseAccountExport, serializeAccount } from '../../import/nativeAdapter';
@@ -42,6 +43,13 @@ function safeJsonParse(text: string): unknown {
 
 export function DataView() {
   const { state, dispatch } = useAccount();
+  const { builds } = useDerived();
+  // Persos dont aucune source (tes critères, build vérifié, optimiseur Fribbels) ne donne les sets.
+  const unknownSetNames = builds
+    .filter((b) => b.cavernSets === null)
+    .map((b) => BOX.find((p) => p.id === b.profileId))
+    .filter((p) => p !== undefined)
+    .map(profileDisplayName);
   const [uid, setUid] = useState(state.uid || ACCOUNT.uid);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
@@ -321,7 +329,10 @@ export function DataView() {
               />
               <span>
                 Quand je teste une relique, compter aussi les persos dont on ne connaît pas les sets conseillés.
-                <span className="block text-ink-muted">Plus prudent : évite de recycler une pièce qui pourrait leur servir. Ils sont signalés comme « set non vérifié ».</span>
+                <span className="block text-ink-muted">
+                  Plus prudent : évite de recycler une pièce qui pourrait leur servir. Ils sont signalés comme « set non vérifié ».{' '}
+                  {unknownSetNames.length === 0 ? 'Aujourd’hui, tous tes persos ont des sets connus.' : `Aujourd’hui : ${unknownSetNames.join(', ')}.`}
+                </span>
               </span>
             </label>
           </Panel>
@@ -330,6 +341,22 @@ export function DataView() {
             <p className="text-[14px] text-ink-muted">
               Données du jeu générées le <Num>{new Date(meta.generatedAt).toLocaleString('fr-FR', { dateStyle: 'long', timeStyle: 'short' })}</Num> depuis StarRailRes (stats, sets, images) et
               StarRailScore (importance des sous-stats). Images servies {meta.iconsLocal ? 'depuis ce site' : 'par jsDelivr'}.
+            </p>
+            <p className="mt-2 text-[14px] text-ink-muted">
+              Sets conseillés : les builds vérifiés d’abord, sinon les sets que l’optimiseur de Fribbels simule pour le perso (les sets génériques qu’il ajoute à toutes ses
+              simulations pour comparer sont exclus).{' '}
+              {fribbelsSets.source ? (
+                <>
+                  Import du{' '}
+                  <Num>{new Date(fribbelsSets.source.importedAt).toLocaleDateString('fr-FR', { dateStyle: 'long' })}</Num>, version{' '}
+                  <a className="underline underline-offset-2 hover:text-ink" href={`${fribbelsSets.source.repository}/tree/${fribbelsSets.source.commit}`} target="_blank" rel="noopener noreferrer">
+                    <Num>{fribbelsSets.source.commit.slice(0, 7)}</Num>
+                  </a>
+                  .
+                </>
+              ) : (
+                'Aucun import pour l’instant.'
+              )}
             </p>
             <Explain summary="Voir les fichiers sources et leurs empreintes" className="mt-3">
               <ul className="space-y-1">

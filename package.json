@@ -16,7 +16,8 @@
     "test:watch": "vitest",
     "sync-data": "tsx scripts/sync-game-data.ts",
     "sync-data:icons": "tsx scripts/sync-game-data.ts --download-icons",
-    "import-fribbels": "tsx scripts/import-fribbels-scoring.ts"
+    "import-fribbels": "tsx scripts/import-fribbels-scoring.ts",
+    "import-fribbels-sets": "tsx scripts/import-fribbels-sets.ts"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "5.3.1",

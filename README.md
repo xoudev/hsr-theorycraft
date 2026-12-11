@@ -8,9 +8,9 @@ Règle de conception : aucune recommandation n'est inventée. Chaque set, cône,
 |---|---|---|---|
 | 3. Critères perso | `localStorage` (fiche perso, « Modifier les critères ») | « Critères personnalisés » | 1 |
 | 2. Builds vérifiés 4.7 | `src/data/verified-builds.ts` (18 builds transcrits de la spec) | « Build vérifié 4.7 » | 2 |
-| 1. Données communautaires | `src/data/generated/` (StarRailRes + StarRailScore, option Fribbels) | « Estimation communautaire » | 3 |
+| 1. Données communautaires | `src/data/generated/` (StarRailRes + StarRailScore ; sets : optimiseur Fribbels) | « Estimation communautaire » | 3 |
 
-Un personnage sans build vérifié n'obtient que des poids StarRailScore : pas de set ni de cône recommandé, et le scan multi-box le marque « set non vérifié ».
+Un personnage sans build vérifié obtient les poids StarRailScore et, pour les sets, ceux que l'optimiseur de Fribbels ([fribbels/hsr-optimizer](https://github.com/fribbels/hsr-optimizer)) simule pour lui (source affichée : « optimiseur Fribbels », commit tracé dans `fribbels-sets.json`). Les sets génériques que Fribbels ajoute à toutes ses simulations pour comparer (ex. Aigle de la frontière du crépuscule) sont exclus : ce ne sont pas des recommandations. Ni cône ni palier pour ces persos. Sans aucune source de set (aujourd'hui : Asta, Tingyun, Yukong, Hanya), le testeur de relique les marque « set non vérifié », ou les ignore selon le réglage.
 
 ## Démarrage
 
@@ -25,6 +25,7 @@ npm run dev        # http://127.0.0.1:5173 (proxy Mihomo actif)
 | `npm run sync-data` | Régénère `src/data/generated/*.json` depuis les sources ouvertes |
 | `npm run sync-data:icons` | Idem + télécharge les images dans `public/game-assets/` (~40 Mo, ignoré par git) : art des 49 persos, pièces de reliques, cônes, icônes de Voie / élément / stat |
 | `npm run import-fribbels -- <fichier.json>` | Convertit un export local du ScoringMetadata de Fribbels |
+| `npm run import-fribbels-sets -- <clone hsr-optimizer>` | Relit les sets simulés par Fribbels dans un clone local (`git clone --depth 1 https://github.com/fribbels/hsr-optimizer.git`) et régénère `src/data/generated/fribbels-sets.json` (sets génériques exclus, sets validés contre les données du jeu, commit noté) |
 | `npm test` | Vitest (moteur de scoring, paliers, cross-box, planner, imports, proxy, intégrité des données) |
 | `npm run typecheck` / `npm run lint` | TypeScript strict / ESLint (règles de sécurité incluses) |
 | `npm run build` puis `npm run preview` | Build statique + serveur de prévisualisation (proxy actif aussi) |
@@ -130,6 +131,7 @@ Pour une relique et un profil de build :
 ## Limites connues
 
 - L'adaptateur Mihomo a été écrit d'après le schéma documenté de `sr_info_parsed` et testé sur une fixture construite, pas sur une réponse réelle : à valider au premier import.
+- Sets : Prydwen ne publie pas de données réutilisables ; les sets hors builds vérifiés viennent donc de l'optimiseur Fribbels. Ce sont ceux de ses simulations (le meilleur set et quelques alternatives), pas une liste exhaustive : une pièce d'un set jouable mais non simulé sera jugée « hors set ». Dans ce cas, ajoute le set au perso avec « Modifier les critères ». Les supports sans simulation chez Fribbels et sans build vérifié restent sans set connu.
 - Les sources ouvertes n'indiquent pas quels sets partagent une même Caverne : le planificateur de farm classe donc des sets, pas des domaines.
 - Les images viennent de jsDelivr ; si le CDN est bloqué, l'interface affiche les initiales. `npm run sync-data:icons` permet de les servir en local. Un art de personnage pèse ~250 Ko : la grille les charge au défilement (`loading="lazy"`), seul l'art de la fiche ouverte est prioritaire.
 - Un nom de set genré est affiché sous ses deux formes (« Libérateur/Libératrice ») : les données ne disent pas quel Pionnier le joueur utilise.
