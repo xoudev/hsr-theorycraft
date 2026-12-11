@@ -1,0 +1,32 @@
+# Appli de bureau HSR Theorycraft (Linux, Windows) : cœur métier + interface Slint, 100 % Rust.
+[workspace]
+resolver = "3"
+members = ["core"]
+
+[workspace.package]
+version = "0.8.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+publish = false
+
+[workspace.dependencies]
+serde = { version = "=1.0.230", features = ["derive"] }
+serde_json = { version = "=1.0.157", features = ["preserve_order"] }
+indexmap = { version = "2", features = ["serde"] }
+thiserror = "=2.0.21"
+time = { version = "=0.3.55", features = ["std"] }
+unicode-normalization = "=0.1.26"
+
+[workspace.lints.rust]
+unsafe_code = "forbid"
+
+[workspace.lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+strip = true

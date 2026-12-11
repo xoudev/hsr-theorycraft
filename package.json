@@ -17,7 +17,9 @@
     "sync-data": "tsx scripts/sync-game-data.ts",
     "sync-data:icons": "tsx scripts/sync-game-data.ts --download-icons",
     "import-fribbels": "tsx scripts/import-fribbels-scoring.ts",
-    "import-fribbels-sets": "tsx scripts/import-fribbels-sets.ts"
+    "import-fribbels-sets": "tsx scripts/import-fribbels-sets.ts",
+    "export-desktop-data": "tsx scripts/export-desktop-data.ts",
+    "export-desktop-golden": "tsx scripts/export-desktop-golden.ts"
   },
   "dependencies": {
     "@fontsource-variable/big-shoulders-display": "5.3.1",

@@ -1,0 +1,1925 @@
+{
+  "schemaVersion": 1,
+  "account": {
+    "nickname": "Xou_",
+    "uid": "700638156"
+  },
+  "box": [
+    {
+      "id": "8008",
+      "aliases": [
+        "8007"
+      ],
+      "displayName": "Pionnier (Souvenir)",
+      "group": "trailblazer"
+    },
+    {
+      "id": "8006",
+      "aliases": [
+        "8005"
+      ],
+      "displayName": "Pionnier (Harmonie)",
+      "group": "trailblazer"
+    },
+    {
+      "id": "8010",
+      "aliases": [
+        "8009"
+      ],
+      "displayName": "Pionnier (Allégresse)",
+      "group": "trailblazer"
+    },
+    {
+      "id": "1003",
+      "aliases": []
+    },
+    {
+      "id": "1004",
+      "aliases": []
+    },
+    {
+      "id": "1005",
+      "aliases": []
+    },
+    {
+      "id": "1006",
+      "aliases": []
+    },
+    {
+      "id": "1101",
+      "aliases": []
+    },
+    {
+      "id": "1102",
+      "aliases": []
+    },
+    {
+      "id": "1104",
+      "aliases": []
+    },
+    {
+      "id": "1107",
+      "aliases": []
+    },
+    {
+      "id": "1203",
+      "aliases": []
+    },
+    {
+      "id": "1211",
+      "aliases": []
+    },
+    {
+      "id": "1213",
+      "aliases": []
+    },
+    {
+      "id": "1302",
+      "aliases": []
+    },
+    {
+      "id": "1303",
+      "aliases": []
+    },
+    {
+      "id": "1304",
+      "aliases": []
+    },
+    {
+      "id": "1305",
+      "aliases": []
+    },
+    {
+      "id": "1306",
+      "aliases": []
+    },
+    {
+      "id": "1307",
+      "aliases": []
+    },
+    {
+      "id": "1308",
+      "aliases": []
+    },
+    {
+      "id": "1309",
+      "aliases": []
+    },
+    {
+      "id": "1314",
+      "aliases": []
+    },
+    {
+      "id": "1401",
+      "aliases": []
+    },
+    {
+      "id": "1407",
+      "aliases": []
+    },
+    {
+      "id": "1502",
+      "aliases": []
+    },
+    {
+      "id": "1506",
+      "aliases": []
+    },
+    {
+      "id": "1509",
+      "aliases": []
+    },
+    {
+      "id": "1511",
+      "aliases": []
+    },
+    {
+      "id": "1001",
+      "aliases": []
+    },
+    {
+      "id": "1002",
+      "aliases": []
+    },
+    {
+      "id": "1008",
+      "aliases": []
+    },
+    {
+      "id": "1009",
+      "aliases": []
+    },
+    {
+      "id": "1013",
+      "aliases": []
+    },
+    {
+      "id": "1103",
+      "aliases": []
+    },
+    {
+      "id": "1105",
+      "aliases": []
+    },
+    {
+      "id": "1106",
+      "aliases": []
+    },
+    {
+      "id": "1108",
+      "aliases": []
+    },
+    {
+      "id": "1109",
+      "aliases": []
+    },
+    {
+      "id": "1110",
+      "aliases": []
+    },
+    {
+      "id": "1111",
+      "aliases": []
+    },
+    {
+      "id": "1201",
+      "aliases": []
+    },
+    {
+      "id": "1202",
+      "aliases": []
+    },
+    {
+      "id": "1206",
+      "aliases": []
+    },
+    {
+      "id": "1207",
+      "aliases": []
+    },
+    {
+      "id": "1210",
+      "aliases": []
+    },
+    {
+      "id": "1214",
+      "aliases": []
+    },
+    {
+      "id": "1215",
+      "aliases": []
+    },
+    {
+      "id": "1223",
+      "aliases": []
+    },
+    {
+      "id": "1301",
+      "aliases": []
+    },
+    {
+      "id": "1312",
+      "aliases": []
+    }
+  ],
+  "teams": [
+    {
+      "id": "t1-castorice",
+      "name": "Castorice (Souvenir / PV)",
+      "core": [
+        "1407",
+        "8008",
+        "1301",
+        "1303"
+      ],
+      "sustainCandidates": [],
+      "notes": [
+        "Gallagher est le sustain intégré de l'équipe."
+      ]
+    },
+    {
+      "id": "t2-herta",
+      "name": "La Grande Herta (Érudition / AoE)",
+      "core": [
+        "1401",
+        "1314",
+        "1309"
+      ],
+      "sustainCandidates": [
+        "1304",
+        "1203"
+      ],
+      "notes": [
+        "Luocha remplace Aventurine si Achéron joue en même temps (swap de la spec)."
+      ]
+    },
+    {
+      "id": "t3-elation",
+      "name": "Allégresse (Meta 4.x)",
+      "core": [
+        "1506",
+        "1511",
+        "1502"
+      ],
+      "sustainCandidates": [
+        "1203"
+      ],
+      "notes": []
+    },
+    {
+      "id": "t4-acheron",
+      "name": "Achéron (Nihilité)",
+      "core": [
+        "1308",
+        "1006",
+        "1106"
+      ],
+      "sustainCandidates": [
+        "1304"
+      ],
+      "notes": []
+    },
+    {
+      "id": "t5-dot",
+      "name": "DoT",
+      "core": [
+        "1005",
+        "1307",
+        "1210"
+      ],
+      "sustainCandidates": [
+        "1203"
+      ],
+      "notes": []
+    }
+  ],
+  "verifiedBuilds": [
+    {
+      "profileId": "1407",
+      "role": "MAIN_DPS",
+      "setOptions": [
+        {
+          "id": "poet",
+          "label": "4p Poète + 2p Bone Collection",
+          "cavern": [
+            {
+              "count": 4,
+              "anyOf": [
+                "124"
+              ]
+            }
+          ],
+          "planar": [
+            "319"
+          ]
+        }
+      ],
+      "mainStats": {
+        "BODY": [
+          "CriticalDamageBase",
+          "CriticalChanceBase"
+        ],
+        "FOOT": [
+          "HPAddedRatio"
+        ],
+        "NECK": [
+          "HPAddedRatio"
+        ],
+        "OBJECT": [
+          "HPAddedRatio"
+        ]
+      },
+      "thresholds": [
+        {
+          "stat": "spd",
+          "max": 95,
+          "strictMax": true,
+          "context": "oc",
+          "blocking": true,
+          "note": "STRICTEMENT < 95 VIT hors combat"
+        },
+        {
+          "stat": "hp",
+          "min": 8000,
+          "context": "oc"
+        },
+        {
+          "stat": "critRate",
+          "min": 60,
+          "max": 68,
+          "context": "oc"
+        },
+        {
+          "stat": "critDmg",
+          "min": 200,
+          "context": "oc"
+        }
+      ],
+      "negativeRules": [
+        {
+          "stat": "SpeedDelta",
+          "penaltyPerRoll": 1,
+          "message": "VIT interdite : Castorice doit rester STRICTEMENT sous 95 VIT hors combat (bonus 4p Poète)."
+        }
+      ],
+      "traces": [
+        {
+          "trace": "memoSkill",
+          "target": 10,
+          "rank": 1
+        },
+        {
+          "trace": "memoTalent",
+          "target": 10,
+          "rank": 1
+        },
+        {
+          "trace": "ultimate",
+          "target": 10,
+          "rank": 2
+        },
+        {
+          "trace": "talent",
+          "target": 10,
+          "rank": 3
+        },
+        {
+          "trace": "skill",
+          "target": 9,
+          "targetMax": 10,
+          "rank": 4
+        },
+        {
+          "trace": "basic",
+          "target": 1,
+          "rank": 5,
+          "keepLow": true
+        }
+      ],
+      "lightCones": [
+        {
+          "id": "23040",
+          "rank": 1
+        },
+        {
+          "id": "21057",
+          "rank": 2
+        },
+        {
+          "id": "21052",
+          "rank": 2
+        }
+      ],
+      "notes": [
+        "Cône de repli : cône 5★ hors-Voie à gros PV de base (non nommé dans la spec).",
+        "ATQ normale volontairement laissée niveau 1."
+      ]
+    },
+    {
+      "profileId": "8008",
+      "role": "SUPPORT",
+      "setOptions": [
+        {
+          "id": "sacerdos-spd",
+          "label": "2p Sacerdos + 2p Oracle/Valkyrie + Amphoreus",
+          "cavern": [
+            {
+              "count": 2,
+              "anyOf": [
+                "121"
+              ]
+            },
+            {
+              "count": 2,
+              "anyOf": [
+                "130",
+                "125"
+              ]
+            }
+          ],
+          "planar": [
+            "323",
+            "308",
+            "317"
+          ]
+        }
+      ],
+      "mainStats": {
+        "BODY": [
+          "CriticalDamageBase"
+        ],
+        "FOOT": [
+          "SpeedDelta"
+        ],
+        "NECK": [
+          "HPAddedRatio",
+          "DefenceAddedRatio"
+        ],
+        "OBJECT": [
+          "SPRatioBase"
+        ]
+      },
+      "thresholds": [
+        {
+          "stat": "spd",
+          "min": 160,
+          "context": "oc"
+        },
+        {
+          "stat": "critDmg",
+          "min": 180,
+          "ideal": 200,
+          "context": "oc"
+        }
+      ],
+      "negativeRules": [],
+      "traces": [
+        {
+          "trace": "memoSkill",
+          "target": 10,
+          "rank": 1
+        },
+        {
+          "trace": "memoTalent",
+          "target": 10,
+          "rank": 1
+        },
+        {
+          "trace": "talent",
+          "target": 8,
+          "targetMax": 10,
+          "rank": 2
+        }
+      ],
+      "lightCones": [
+        {
+          "id": "22006",
+          "rank": 1,
+          "superimposition": 5
+        },
+        {
+          "id": "24005",
+          "rank": 1,
+          "superimposition": 5
+        },
+        {
+          "id": "21050",
+          "rank": 1
+        }
+      ],
+      "notes": []
+    },
+    {
+      "profileId": "1301",
+      "role": "SUSTAIN",
+      "setOptions": [
+        {
+          "id": "valkyrie",
+          "label": "4p Valkyrie + 2p Arbre géant",
+          "cavern": [
+            {
+              "count": 4,
+              "anyOf": [
+                "125"
+              ]
+            }
+          ],
+          "planar": [
+            "320"
+          ]
+        }
+      ],
+      "mainStats": {
+        "BODY": [
+          "HealRatioBase"
+        ],
+        "FOOT": [
+          "SpeedDelta"
+        ],
+        "NECK": [
+          "HPAddedRatio",
+          "DefenceAddedRatio"
+        ],
+        "OBJECT": [
+          "SPRatioBase"
+        ]
+      },
+      "thresholds": [
+        {
+          "stat": "spd",
+          "min": 160,
+          "ideal": 180,
+          "context": "oc"
+        },
+        {
+          "stat": "breakEffect",
+          "min": 100,
+          "ideal": 150,
+          "context": "oc"
+        }
+      ],
+      "negativeRules": [],
+      "traces": [
+        {
+          "trace": "talent",
+          "target": 10,
+          "rank": 1
+        },
+        {
+          "trace": "skill",
+          "target": 9,
+          "targetMax": 10,
+          "rank": 2
+        }
+      ],
+      "lightCones": [
+        {
+          "id": "23032",
+          "rank": 1
+        },
+        {
+          "id": "21021",
+          "rank": 1
+        },
+        {
+          "id": "21000",
+          "rank": 1
+        },
+        {
+          "id": "21007",
+          "rank": 1
+        }
+      ],
+      "notes": []
+    },
+    {
+      "profileId": "1303",
+      "role": "SUPPORT",
+      "setOptions": [
+        {
+          "id": "watchmaker",
+          "label": "4p Horloger + 2p Vonwacq",
+          "cavern": [
+            {
+              "count": 4,
+              "anyOf": [
+                "118"
+              ]
+            }
+          ],
+          "planar": [
+            "308"
+          ]
+        }
+      ],
+      "mainStats": {
+        "BODY": [
+          "HPAddedRatio",
+          "DefenceAddedRatio"
+        ],
+        "FOOT": [
+          "SpeedDelta"
+        ],
+        "NECK": [
+          "HPAddedRatio",
+          "DefenceAddedRatio"
+        ],
+        "OBJECT": [
+          "SPRatioBase"
+        ]
+      },
+      "thresholds": [
+        {
+          "stat": "breakEffect",
+          "min": 160,
+          "context": "oc",
+          "note": "160 % hors combat"
+        },
+        {
+          "stat": "breakEffect",
+          "min": 180,
+          "context": "ic",
+          "note": "180 % en combat"
+        },
+        {
+          "stat": "spd",
+          "min": 134,
+          "ideal": 160,
+          "context": "oc"
+        }
+      ],
+      "negativeRules": [],
+      "traces": [
+        {
+          "trace": "ultimate",
+          "target": 10,
+          "rank": 1
+        },
+        {
+          "trace": "skill",
+          "target": 10,
+          "rank": 2
+        },
+        {
+          "trace": "talent",
+          "target": 8,
+          "targetMax": 10,
+          "rank": 3
+        }
+      ],
+      "lightCones": [
+        {
+          "id": "23019",
+          "rank": 1
+        },
+        {
+          "id": "21004",
+          "rank": 2
+        },
+        {
+          "id": "20012",
+          "rank": 3
+        }
+      ],
+      "notes": []
+    },
+    {
+      "profileId": "1401",
+      "role": "MAIN_DPS",
+      "setOptions": [
+        {
+          "id": "scholar",
+          "label": "4p Érudit + 2p Izumo",
+          "cavern": [
+            {
+              "count": 4,
+              "anyOf": [
+                "122"
+              ]
+            }
+          ],
+          "planar": [
+            "314"
+          ]
+        }
+      ],
+      "mainStats": {
+        "BODY": [
+          "CriticalChanceBase",
+          "CriticalDamageBase"
+        ],
+        "FOOT": [
+          "SpeedDelta",
+          "AttackAddedRatio"
+        ],
+        "NECK": [
+          "IceAddedRatio",
+          "AttackAddedRatio"
+        ],
+        "OBJECT": [
+          "AttackAddedRatio"
+        ]
+      },
+      "thresholds": [
+        {
+          "stat": "critRate",
+          "min": 80,
+          "ideal": 90,
+          "context": "oc"
+        },
+        {
+          "stat": "critDmg",
+          "min": 150,
+          "context": "oc"
+        },
+        {
+          "stat": "atk",
+          "min": 3000,
+          "context": "oc"
+        }
+      ],
+      "negativeRules": [],
+      "traces": [],
+      "lightCones": [
+        {
+          "id": "23037",
+          "rank": 1
+        },
+        {
+          "id": "21034",
+          "rank": 2,
+          "superimposition": 5
+        },
+        {
+          "id": "24004",
+          "rank": 3,
+          "superimposition": 5
+        }
+      ],
+      "notes": []
+    },
+    {
+      "profileId": "1314",
+      "role": "SUB_DPS",
+      "setOptions": [
+        {
+          "id": "poet-slow",
+          "label": "4p Poète (build lent, sans VIT) + 2p Izumo/Duran",
+          "cavern": [
+            {
+              "count": 4,
+              "anyOf": [
+                "124"
+              ]
+            }
+          ],
+          "planar": [
+            "314",
+            "315"
+          ],
+          "negativeRules": [
+            {
+              "stat": "SpeedDelta",
+              "penaltyPerRoll": 1,
+              "message": "VIT interdite sur le build lent 4p Poète de Jade."
+            }
+          ]
+        },
+        {
+          "id": "grand-duke",
+          "label": "4p Grand-duc + 2p Izumo/Duran",
+          "cavern": [
+            {
+              "count": 4,
+              "anyOf": [
+                "115"
+              ]
+            }
+          ],
+          "planar": [
+            "314",
+            "315"
+          ]
+        }
+      ],
+      "mainStats": {
+        "BODY": [
+          "CriticalChanceBase",
+          "CriticalDamageBase"
+        ],
+        "FOOT": [
+          "AttackAddedRatio"
+        ],
+        "NECK": [
+          "QuantumAddedRatio"
+        ],
+        "OBJECT": [
+          "AttackAddedRatio"
+        ]
+      },
+      "thresholds": [],
+      "negativeRules": [],
+      "traces": [],
+      "lightCones": [],
+      "notes": [
+        "Paliers, traces et cônes non fournis dans la spec vérifiée."
+      ]
+    },
+    {
+      "profileId": "1309",
+      "role": "SUPPORT",
+      "setOptions": [
+        {
+          "id": "musketeer-prisoner",
+          "label": "2p Mousquetaire + 2p Prisonnier + Vonwacq/Lushaka",
+          "cavern": [
+            {
+              "count": 2,
+              "anyOf": [
+                "102"
+              ]
+            },
+            {
+              "count": 2,
+              "anyOf": [
+                "116"
+              ]
+            }
+          ],
+          "planar": [
+            "308",
+            "317"
+          ]
+        }
+      ],
+      "mainStats": {
+        "BODY": [
+          "AttackAddedRatio"
+        ],
+        "FOOT": [
+          "AttackAddedRatio"
+        ],
+        "NECK": [
+          "AttackAddedRatio"
+        ],
+        "OBJECT": [
+          "SPRatioBase"
+        ]
+      },
+      "thresholds": [
+        {
+          "stat": "atk",
+          "min": 4000,
+          "context": "oc"
+        },
+        {
+          "stat": "spd",
+          "min": 120,
+          "context": "oc"
+        }
+      ],
+      "negativeRules": [],
+      "traces": [],
+      "lightCones": [
+        {
+          "id": "23026",
+          "rank": 1
+        },
+        {
+          "id": "22002",
+          "rank": 2,
+          "superimposition": 5
+        }
+      ],
+      "notes": []
+    },
+    {
+      "profileId": "1304",
+      "role": "SUSTAIN",
+      "setOptions": [
+        {
+          "id": "recluse",
+          "label": "4p Ermite (Self-Enshrouded Recluse) + 2p Quille brisée",
+          "cavern": [
+            {
+              "count": 4,
+              "anyOf": [
+                "128"
+              ]
+            }
+          ],
+          "planar": [
+            "310"
+          ]
+        }
+      ],
+      "mainStats": {
+        "BODY": [
+          "DefenceAddedRatio"
+        ],
+        "FOOT": [
+          "SpeedDelta"
+        ],
+        "NECK": [
+          "DefenceAddedRatio"
+        ],
+        "OBJECT": [
+          "DefenceAddedRatio"
+        ]
+      },
+      "thresholds": [
+        {
+          "stat": "def",
+          "min": 4000,
+          "context": "oc"
+        },
+        {
+          "stat": "spd",
+          "min": 134,
+          "context": "oc"
+        },
+        {
+          "stat": "effectRes",
+          "min": 30,
+          "context": "oc"
+        }
+      ],
+      "negativeRules": [],
+      "traces": [],
+      "lightCones": [],
+      "notes": [
+        "Cônes et traces non fournis dans la spec vérifiée."
+      ]
+    },
+    {
+      "profileId": "1506",
+      "role": "MAIN_DPS",
+      "setOptions": [
+        {
+          "id": "magical-girl",
+          "label": "4p Magical Girl + 2p Punklorde",
+          "cavern": [
+            {
+              "count": 4,
+              "anyOf": [
+                "129"
+              ]
+            }
+          ],
+          "planar": [
+            "325"
+          ]
+        }
+      ],
+      "mainStats": {
+        "BODY": [
+          "CriticalChanceBase",
+          "CriticalDamageBase"
+        ],
+        "FOOT": [
+          "SpeedDelta"
+        ],
+        "NECK": [
+          "HPAddedRatio",
+          "DefenceAddedRatio"
+        ],
+        "OBJECT": [
+          "DefenceAddedRatio",
+          "HPAddedRatio"
+        ]
+      },
+      "thresholds": [
+        {
+          "stat": "spd",
+          "min": 160,
+          "context": "oc",
+          "blocking": true,
+          "note": "Palier critique"
+        }
+      ],
+      "negativeRules": [],
+      "traces": [
+        {
+          "trace": "enhancedBasic",
+          "rank": 1
+        },
+        {
+          "trace": "ultimate",
+          "rank": 2
+        },
+        {
+          "trace": "talent",
+          "rank": 2
+        },
+        {
+          "trace": "skill",
+          "rank": 3
+        },
+        {
+          "trace": "elationSkill",
+          "rank": 3
+        }
+      ],
+      "lightCones": [
+        {
+          "id": "23057",
+          "rank": 1
+        },
+        {
+          "id": "21065",
+          "rank": 2
+        }
+      ],
+      "notes": [
+        "Scale sur DGT d'Allégresse + Hidden MMR : aucun besoin d'ERR, ni d'ATQ% / DGT Imaginaire.",
+        "Traces : ordre de priorité seulement (niveaux cibles non fournis)."
+      ]
+    },
+    {
+      "profileId": "1511",
+      "role": "SUPPORT",
+      "setOptions": [
+        {
+          "id": "dreamlit",
+          "label": "4p Dreamlit Actor (ou Oracle) + 2p Moment d'allégresse divin (ou Vonwacq)",
+          "cavern": [
+            {
+              "count": 4,
+              "anyOf": [
+                "133",
+                "130"
+              ]
+            }
+          ],
+          "planar": [
+            "329",
+            "308"
+          ]
+        }
+      ],
+      "mainStats": {
+        "BODY": [
+          "CriticalChanceBase"
+        ],
+        "FOOT": [
+          "SpeedDelta"
+        ],
+        "NECK": [
+          "HPAddedRatio",
+          "DefenceAddedRatio"
+        ],
+        "OBJECT": [
+          "HPAddedRatio",
+          "DefenceAddedRatio"
+        ]
+      },
+      "thresholds": [
+        {
+          "stat": "spd",
+          "min": 125,
+          "ideal": 150,
+          "context": "oc",
+          "note": "125 puis 150+"
+        },
+        {
+          "stat": "elation",
+          "min": 40,
+          "context": "oc"
+        }
+      ],
+      "negativeRules": [],
+      "traces": [
+        {
+          "trace": "talent",
+          "rank": 1
+        },
+        {
+          "trace": "elationSkill",
+          "rank": 1
+        }
+      ],
+      "lightCones": [
+        {
+          "id": "23065",
+          "rank": 1
+        },
+        {
+          "id": "21064",
+          "rank": 2,
+          "superimposition": 5
+        }
+      ],
+      "notes": [
+        "Fonctionne au Wishpower : Corde ERR inutile.",
+        "Traces : ordre de priorité seulement (niveaux cibles non fournis)."
+      ]
+    },
+    {
+      "profileId": "1502",
+      "role": "SUPPORT",
+      "setOptions": [
+        {
+          "id": "diviner",
+          "label": "4p Oracle + 2p Lushaka/Vonwacq",
+          "cavern": [
+            {
+              "count": 4,
+              "anyOf": [
+                "130"
+              ]
+            }
+          ],
+          "planar": [
+            "317",
+            "308"
+          ]
+        }
+      ],
+      "mainStats": {
+        "BODY": [
+          "CriticalDamageBase",
+          "CriticalChanceBase"
+        ],
+        "FOOT": [
+          "SpeedDelta"
+        ],
+        "NECK": [
+          "HPAddedRatio",
+          "DefenceAddedRatio"
+        ],
+        "OBJECT": [
+          "SPRatioBase"
+        ]
+      },
+      "thresholds": [
+        {
+          "stat": "spd",
+          "min": 160,
+          "ideal": 200,
+          "context": "oc",
+          "blocking": true,
+          "note": "Palier critique 160–200"
+        },
+        {
+          "stat": "critRate",
+          "min": 100,
+          "context": "ic",
+          "note": "Vise 100 % TC en combat"
+        }
+      ],
+      "negativeRules": [],
+      "traces": [],
+      "lightCones": [
+        {
+          "id": "23054",
+          "rank": 1
+        },
+        {
+          "id": "21064",
+          "rank": 2,
+          "superimposition": 5
+        }
+      ],
+      "notes": []
+    },
+    {
+      "profileId": "1203",
+      "role": "SUSTAIN",
+      "setOptions": [
+        {
+          "id": "valkyrie",
+          "label": "4p Valkyrie + 2p Quille brisée/Arbre géant",
+          "cavern": [
+            {
+              "count": 4,
+              "anyOf": [
+                "125"
+              ]
+            }
+          ],
+          "planar": [
+            "310",
+            "320"
+          ]
+        }
+      ],
+      "mainStats": {
+        "BODY": [
+          "HealRatioBase",
+          "AttackAddedRatio"
+        ],
+        "FOOT": [
+          "SpeedDelta"
+        ],
+        "NECK": [
+          "AttackAddedRatio",
+          "HPAddedRatio"
+        ],
+        "OBJECT": [
+          "SPRatioBase"
+        ]
+      },
+      "thresholds": [
+        {
+          "stat": "spd",
+          "min": 160,
+          "context": "oc"
+        },
+        {
+          "stat": "effectRes",
+          "min": 30,
+          "context": "oc"
+        }
+      ],
+      "negativeRules": [],
+      "traces": [],
+      "lightCones": [],
+      "notes": [
+        "Cônes et traces non fournis dans la spec vérifiée."
+      ]
+    },
+    {
+      "profileId": "1308",
+      "role": "MAIN_DPS",
+      "setOptions": [
+        {
+          "id": "pioneer",
+          "label": "4p Pionnier des eaux mortes + 2p Izumo",
+          "cavern": [
+            {
+              "count": 4,
+              "anyOf": [
+                "117"
+              ]
+            }
+          ],
+          "planar": [
+            "314"
+          ]
+        },
+        {
+          "id": "eagle",
+          "label": "4p Aigle + 2p Izumo",
+          "cavern": [
+            {
+              "count": 4,
+              "anyOf": [
+                "110"
+              ]
+            }
+          ],
+          "planar": [
+            "314"
+          ],
+          "note": "Seulement si l'Eidolon « Affinitive » est débloqué."
+        }
+      ],
+      "mainStats": {
+        "BODY": [
+          "CriticalChanceBase",
+          "CriticalDamageBase"
+        ],
+        "FOOT": [
+          "AttackAddedRatio",
+          "SpeedDelta"
+        ],
+        "NECK": [
+          "AttackAddedRatio",
+          "ThunderAddedRatio"
+        ],
+        "OBJECT": [
+          "AttackAddedRatio"
+        ]
+      },
+      "thresholds": [],
+      "negativeRules": [],
+      "traces": [],
+      "lightCones": [
+        {
+          "id": "23024",
+          "rank": 1
+        },
+        {
+          "id": "21044",
+          "rank": 2
+        },
+        {
+          "id": "21061",
+          "rank": 2
+        },
+        {
+          "id": "21001",
+          "rank": 2
+        }
+      ],
+      "notes": []
+    },
+    {
+      "profileId": "1006",
+      "role": "SUPPORT",
+      "setOptions": [
+        {
+          "id": "eagle",
+          "label": "4p Aigle + 2p Vonwacq/Lushaka",
+          "cavern": [
+            {
+              "count": 4,
+              "anyOf": [
+                "110"
+              ]
+            }
+          ],
+          "planar": [
+            "308",
+            "317"
+          ]
+        }
+      ],
+      "mainStats": {
+        "OBJECT": [
+          "SPRatioBase"
+        ]
+      },
+      "thresholds": [
+        {
+          "stat": "effectHit",
+          "min": 50,
+          "ideal": 67,
+          "context": "oc"
+        },
+        {
+          "stat": "spd",
+          "min": 160,
+          "context": "oc"
+        }
+      ],
+      "negativeRules": [],
+      "traces": [],
+      "lightCones": [],
+      "notes": [
+        "Main stats Corps / Pieds / Sphère non fournies : héritées de StarRailScore (badge affiché)."
+      ]
+    },
+    {
+      "profileId": "1106",
+      "role": "SUPPORT",
+      "setOptions": [
+        {
+          "id": "eagle",
+          "label": "4p Aigle + 2p Vonwacq/Quille brisée",
+          "cavern": [
+            {
+              "count": 4,
+              "anyOf": [
+                "110"
+              ]
+            }
+          ],
+          "planar": [
+            "308",
+            "310"
+          ]
+        }
+      ],
+      "mainStats": {
+        "OBJECT": [
+          "SPRatioBase"
+        ]
+      },
+      "thresholds": [
+        {
+          "stat": "effectHit",
+          "min": 67,
+          "context": "oc"
+        },
+        {
+          "stat": "spd",
+          "min": 160,
+          "context": "oc"
+        }
+      ],
+      "negativeRules": [],
+      "traces": [],
+      "lightCones": [
+        {
+          "id": "21015",
+          "rank": 1
+        },
+        {
+          "id": "22000",
+          "rank": 1
+        }
+      ],
+      "notes": [
+        "Main stats Corps / Pieds / Sphère non fournies : héritées de StarRailScore (badge affiché)."
+      ]
+    },
+    {
+      "profileId": "1005",
+      "role": "SUPPORT",
+      "setOptions": [
+        {
+          "id": "eagle",
+          "label": "4p Aigle + 2p Lushaka/Rives enivrantes",
+          "cavern": [
+            {
+              "count": 4,
+              "anyOf": [
+                "110"
+              ]
+            }
+          ],
+          "planar": [
+            "317",
+            "322"
+          ]
+        },
+        {
+          "id": "prisoner",
+          "label": "4p Prisonnier + 2p Lushaka/Rives enivrantes",
+          "cavern": [
+            {
+              "count": 4,
+              "anyOf": [
+                "116"
+              ]
+            }
+          ],
+          "planar": [
+            "317",
+            "322"
+          ]
+        }
+      ],
+      "mainStats": {
+        "OBJECT": [
+          "SPRatioBase"
+        ]
+      },
+      "thresholds": [
+        {
+          "stat": "effectHit",
+          "min": 75,
+          "context": "oc",
+          "blocking": true,
+          "note": "Palier critique"
+        },
+        {
+          "stat": "spd",
+          "min": 160,
+          "context": "oc",
+          "blocking": true,
+          "note": "Palier critique"
+        }
+      ],
+      "negativeRules": [],
+      "traces": [],
+      "lightCones": [
+        {
+          "id": "22000",
+          "rank": 1,
+          "superimposition": 5,
+          "note": "Cône #1 global, devant sa signature"
+        },
+        {
+          "id": "23006",
+          "rank": 2,
+          "note": "Signature"
+        }
+      ],
+      "notes": [
+        "Main stats Corps / Pieds / Sphère non fournies : héritées de StarRailScore (badge affiché)."
+      ]
+    },
+    {
+      "profileId": "1307",
+      "role": "MAIN_DPS",
+      "setOptions": [
+        {
+          "id": "prisoner",
+          "label": "4p Prisonnier + 2p Rives enivrantes (ou Pan-cosmique)",
+          "cavern": [
+            {
+              "count": 4,
+              "anyOf": [
+                "116"
+              ]
+            }
+          ],
+          "planar": [
+            "322",
+            "303"
+          ]
+        }
+      ],
+      "mainStats": {},
+      "thresholds": [
+        {
+          "stat": "effectHit",
+          "min": 120,
+          "context": "oc"
+        },
+        {
+          "stat": "atk",
+          "min": 3600,
+          "context": "oc",
+          "note": "Si 2p Rives enivrantes"
+        }
+      ],
+      "negativeRules": [],
+      "traces": [],
+      "lightCones": [],
+      "notes": [
+        "Main stats, traces et cônes non fournis : main stats héritées de StarRailScore."
+      ]
+    },
+    {
+      "profileId": "1210",
+      "role": "SUB_DPS",
+      "setOptions": [
+        {
+          "id": "prisoner",
+          "label": "4p Prisonnier + 2p Lushaka/Flotte",
+          "cavern": [
+            {
+              "count": 4,
+              "anyOf": [
+                "116"
+              ]
+            }
+          ],
+          "planar": [
+            "317",
+            "302"
+          ],
+          "note": "Alternative « 2p/2p VIT » citée sans sets précis : à compléter via « Éditer les critères »."
+        }
+      ],
+      "mainStats": {},
+      "thresholds": [
+        {
+          "stat": "effectHit",
+          "min": 67,
+          "context": "oc"
+        },
+        {
+          "stat": "spd",
+          "min": 134,
+          "ideal": 143,
+          "context": "oc"
+        }
+      ],
+      "negativeRules": [],
+      "traces": [],
+      "lightCones": [],
+      "notes": [
+        "Main stats, traces et cônes non fournis : main stats héritées de StarRailScore."
+      ]
+    }
+  ],
+  "demo": [
+    {
+      "profileId": "1407",
+      "level": 80,
+      "eidolon": 0,
+      "lightCone": {
+        "id": "23040",
+        "superimposition": 1,
+        "level": 80
+      },
+      "relics": {
+        "HEAD": {
+          "setId": "124",
+          "slot": "HEAD",
+          "level": 15,
+          "main": "HPDelta",
+          "subs": [
+            {
+              "stat": "CriticalDamageBase",
+              "value": 17.496
+            },
+            {
+              "stat": "CriticalChanceBase",
+              "value": 6.156
+            },
+            {
+              "stat": "HPAddedRatio",
+              "value": 8.208
+            },
+            {
+              "stat": "SpeedDelta",
+              "value": 2.3
+            }
+          ]
+        },
+        "HAND": {
+          "setId": "124",
+          "slot": "HAND",
+          "level": 15,
+          "main": "AttackDelta",
+          "subs": [
+            {
+              "stat": "CriticalChanceBase",
+              "value": 8.748
+            },
+            {
+              "stat": "CriticalDamageBase",
+              "value": 6.48
+            },
+            {
+              "stat": "HPAddedRatio",
+              "value": 7.776
+            },
+            {
+              "stat": "DefenceAddedRatio",
+              "value": 10.26
+            }
+          ]
+        },
+        "BODY": {
+          "setId": "124",
+          "slot": "BODY",
+          "level": 15,
+          "main": "CriticalDamageBase",
+          "subs": [
+            {
+              "stat": "CriticalChanceBase",
+              "value": 6.48
+            },
+            {
+              "stat": "HPAddedRatio",
+              "value": 15.984
+            },
+            {
+              "stat": "HPDelta",
+              "value": 38.1
+            },
+            {
+              "stat": "StatusResistanceBase",
+              "value": 3.456
+            }
+          ]
+        },
+        "FOOT": {
+          "setId": "124",
+          "slot": "FOOT",
+          "level": 15,
+          "main": "HPAddedRatio",
+          "subs": [
+            {
+              "stat": "CriticalDamageBase",
+              "value": 11.664
+            },
+            {
+              "stat": "CriticalChanceBase",
+              "value": 6.156
+            },
+            {
+              "stat": "AttackDelta",
+              "value": 38.1
+            },
+            {
+              "stat": "StatusProbabilityBase",
+              "value": 7.776
+            }
+          ]
+        },
+        "NECK": {
+          "setId": "319",
+          "slot": "NECK",
+          "level": 15,
+          "main": "HPAddedRatio",
+          "subs": [
+            {
+              "stat": "CriticalChanceBase",
+              "value": 9.72
+            },
+            {
+              "stat": "CriticalDamageBase",
+              "value": 12.312
+            },
+            {
+              "stat": "SpeedDelta",
+              "value": 2
+            },
+            {
+              "stat": "DefenceDelta",
+              "value": 33.88
+            }
+          ]
+        },
+        "OBJECT": {
+          "setId": "319",
+          "slot": "OBJECT",
+          "level": 15,
+          "main": "HPAddedRatio",
+          "subs": [
+            {
+              "stat": "CriticalDamageBase",
+              "value": 15.552
+            },
+            {
+              "stat": "CriticalChanceBase",
+              "value": 2.916
+            },
+            {
+              "stat": "HPDelta",
+              "value": 33.87
+            },
+            {
+              "stat": "DefenceAddedRatio",
+              "value": 12.96
+            }
+          ]
+        }
+      },
+      "stats": {
+        "hp": 8350,
+        "spd": 96.1,
+        "critRate": 61.2,
+        "critDmg": 196.4
+      },
+      "traces": {
+        "memoSkill": 10,
+        "memoTalent": 10,
+        "ultimate": 10,
+        "talent": 8,
+        "skill": 9,
+        "basic": 1
+      },
+      "activeSetOption": "poet",
+      "source": "demo",
+      "updatedAt": "2000-01-01T00:00:00.000Z"
+    },
+    {
+      "profileId": "1401",
+      "level": 80,
+      "eidolon": 0,
+      "lightCone": {
+        "id": "23037",
+        "superimposition": 1,
+        "level": 80
+      },
+      "relics": {
+        "HEAD": {
+          "setId": "122",
+          "slot": "HEAD",
+          "level": 15,
+          "main": "HPDelta",
+          "subs": [
+            {
+              "stat": "CriticalChanceBase",
+              "value": 9.72
+            },
+            {
+              "stat": "CriticalDamageBase",
+              "value": 12.96
+            },
+            {
+              "stat": "AttackAddedRatio",
+              "value": 4.32
+            },
+            {
+              "stat": "SpeedDelta",
+              "value": 5.2
+            }
+          ]
+        },
+        "HAND": {
+          "setId": "122",
+          "slot": "HAND",
+          "level": 15,
+          "main": "AttackDelta",
+          "subs": [
+            {
+              "stat": "CriticalChanceBase",
+              "value": 5.832
+            },
+            {
+              "stat": "CriticalDamageBase",
+              "value": 17.496
+            },
+            {
+              "stat": "AttackAddedRatio",
+              "value": 3.888
+            },
+            {
+              "stat": "StatusResistanceBase",
+              "value": 6.912
+            }
+          ]
+        },
+        "BODY": {
+          "setId": "122",
+          "slot": "BODY",
+          "level": 15,
+          "main": "CriticalChanceBase",
+          "subs": [
+            {
+              "stat": "CriticalDamageBase",
+              "value": 25.92
+            },
+            {
+              "stat": "AttackAddedRatio",
+              "value": 8.64
+            },
+            {
+              "stat": "SpeedDelta",
+              "value": 2.3
+            },
+            {
+              "stat": "HPDelta",
+              "value": 42.34
+            }
+          ]
+        },
+        "FOOT": {
+          "setId": "122",
+          "slot": "FOOT",
+          "level": 15,
+          "main": "SpeedDelta",
+          "subs": [
+            {
+              "stat": "CriticalChanceBase",
+              "value": 6.48
+            },
+            {
+              "stat": "CriticalDamageBase",
+              "value": 11.664
+            },
+            {
+              "stat": "AttackAddedRatio",
+              "value": 3.456
+            },
+            {
+              "stat": "DefenceAddedRatio",
+              "value": 14.58
+            }
+          ]
+        },
+        "NECK": {
+          "setId": "314",
+          "slot": "NECK",
+          "level": 15,
+          "main": "IceAddedRatio",
+          "subs": [
+            {
+              "stat": "CriticalChanceBase",
+              "value": 2.592
+            },
+            {
+              "stat": "CriticalDamageBase",
+              "value": 6.48
+            },
+            {
+              "stat": "AttackAddedRatio",
+              "value": 8.64
+            },
+            {
+              "stat": "BreakDamageAddedRatioBase",
+              "value": 23.328
+            }
+          ]
+        },
+        "OBJECT": {
+          "setId": "314",
+          "slot": "OBJECT",
+          "level": 15,
+          "main": "SPRatioBase",
+          "subs": [
+            {
+              "stat": "CriticalChanceBase",
+              "value": 6.48
+            },
+            {
+              "stat": "CriticalDamageBase",
+              "value": 12.96
+            },
+            {
+              "stat": "AttackAddedRatio",
+              "value": 8.64
+            },
+            {
+              "stat": "SpeedDelta",
+              "value": 5.2
+            }
+          ]
+        }
+      },
+      "stats": {
+        "atk": 3150,
+        "critRate": 78.5,
+        "critDmg": 168,
+        "spd": 121
+      },
+      "traces": {
+        "skill": 10,
+        "ultimate": 10,
+        "talent": 10,
+        "basic": 6
+      },
+      "source": "demo",
+      "updatedAt": "2000-01-01T00:00:00.000Z"
+    }
+  ]
+}

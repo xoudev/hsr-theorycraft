@@ -8,3 +8,5 @@ coverage
 .DS_Store
 # Icônes téléchargées par `npm run sync-data:icons` (reproductibles, non versionnées)
 public/game-assets/
+# Compilation Rust de l'appli de bureau
+desktop/target/
