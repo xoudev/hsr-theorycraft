@@ -1,15 +1,15 @@
 /**
- * Accueil « Mes personnages » v4 : liste immersive, sur le modèle des écrans d'accueil de télé (Google TV,
- * « immersive list »). Une seule question : « sur quel perso travailler maintenant ? »
- *  - tout l'écran est le perso mis en avant : son art en pied occupe le fond, un voile sombre à gauche et en
- *    bas porte le texte (statut, nom en très grand, prochaine action) ;
- *  - en bas, les rangées d'affiches (art seul) : « Reprendre » (persos ouverts récemment), puis la box par
- *    statut, du plus urgent au moins urgent. Dès qu'une affiche a le focus (ou est survolée), le fond et le
- *    texte passent à ce perso ; valider ouvre sa fiche ;
+ * Accueil « Mes personnages » v5, façon site de lancement de jeu. Une seule question : « sur quel perso
+ * travailler maintenant ? »
+ *  - un bandeau plein écran : l'art du perso mis en avant en fond, son nom en très grand, où il en est et
+ *    la prochaine action, deux boutons (ouvrir sa fiche, tester une relique pour lui). En dessous, une bande
+ *    de vignettes pour mettre un autre perso en avant (sélection de perso) ;
+ *  - en défilant : « Reprendre » (persos ouverts récemment), puis la box en grilles d'affiches par statut,
+ *    du plus urgent au moins urgent. Chaque groupe apparaît en montant quand on l'atteint ;
  *  - pas de champ de recherche ni de filtres à l'écran : la recherche est dans le rail (ou Ctrl K, Y).
  * Écran toujours sombre (comme une scène vidéo), quel que soit le thème.
  */
-import { useEffect, useMemo, useRef, useState, type FocusEvent, type SyntheticEvent } from 'react';
+import { useMemo, useState, type CSSProperties } from 'react';
 import { BOX, getCharacter, labels, profileDisplayName } from '../../data/gameData';
 import { countBoxCharacters } from '../../data/box';
 import { TEAMS } from '../../data/teams';
@@ -18,9 +18,9 @@ import { useAccount } from '../../store/AccountStore';
 import { useDerived } from '../../store/useDerived';
 import { useUiPrefs } from '../../store/uiPrefs';
 import { href } from '../router';
-import { useReducedMotion } from '../hooks';
 import { PosterCard, Portrait, Shelf } from '../components/media';
-import { Button, ElementIcon, Num, PRIORITY_META, PathIcon, RarityMark, StatusLabel, buttonClass, cx } from '../components/primitives';
+import { Reveal } from '../components/motion';
+import { Button, CharArt, ElementIcon, Num, PRIORITY_META, PathIcon, RarityMark, StatusLabel, buttonClass, cx } from '../components/primitives';
 
 /** Titres des rangées, dans l'ordre d'urgence. */
 const ROW_TITLE: Record<CharacterStatus, string> = { ALERT: 'À corriger', IN_PROGRESS: 'À améliorer', VALIDATED: 'Prêts', NO_DATA: 'Pas encore importés' };
@@ -74,101 +74,129 @@ export function BoxView() {
   // Mis en avant par défaut : le perso renseigné dont l'action la plus urgente l'est le plus.
   const featured = shelves.find((s) => s.status !== 'NO_DATA' && s.status !== 'VALIDATED')?.items[0];
 
-  // Le fond suit le focus (et le survol) : court délai pour ne pas changer d'image à chaque pas d'une rangée parcourue vite.
-  const [focusId, setFocusId] = useState<string | null>(null);
-  const timer = useRef<number | undefined>(undefined);
-  useEffect(() => () => window.clearTimeout(timer.current), []);
-  const follow = (e: SyntheticEvent<HTMLElement>) => {
-    const id = (e.target as HTMLElement).closest('[data-spot]')?.getAttribute('data-spot');
-    if (!id || !byId.has(id) || id === focusId) return;
-    window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setFocusId(id), 220);
-  };
-
-  // Comme sur une télé : la rangée qui reçoit le focus remonte en haut de la zone des rangées (pas de rangée coupée au-dessus).
-  const rowsRef = useRef<HTMLDivElement>(null);
-  const reduced = useReducedMotion();
-  const onRowsFocus = (e: FocusEvent<HTMLDivElement>) => {
-    follow(e);
-    const box = rowsRef.current;
-    const row = e.target.closest('section');
-    if (!box || !row || box.scrollHeight <= box.clientHeight + 1) return;
-    requestAnimationFrame(() => box.scrollTo({ top: Math.max(0, row.offsetTop - 8), behavior: reduced ? 'auto' : 'smooth' }));
-  };
-
-  const spot = (focusId ? byId.get(focusId) : undefined) ?? featured ?? recent[0] ?? shelves[0]?.items[0];
-  const firstCard = (recent[0] ?? shelves[0]?.items[0])?.id;
-  const heroPad = 'px-5 sm:px-8 tv:px-[4vw]';
+  // Perso mis en avant : choisi dans la bande de vignettes du bandeau (comme la sélection de perso d'un
+  // site de lancement) ; par défaut, celui dont l'action est la plus urgente.
+  const [pickedId, setPickedId] = useState<string | null>(null);
+  const spot = (pickedId ? byId.get(pickedId) : undefined) ?? featured ?? recent[0] ?? shelves[0]?.items[0];
+  // Vignettes : le perso par défaut, les persos récents, puis les deux premiers de chaque rangée (8 au plus, sans doublon).
+  const picks = useMemo(() => {
+    const ids = [featured?.id, ...recent.map((e) => e.id), ...shelves.flatMap((sh) => sh.items.slice(0, 2).map((e) => e.id))];
+    return [...new Set(ids.filter((id): id is string => Boolean(id)))]
+      .slice(0, 8)
+      .map((id) => byId.get(id))
+      .filter((e): e is Entry => Boolean(e));
+  }, [featured, recent, shelves, byId]);
+  const pad = 'px-5 sm:px-8 tv:px-[4vw]';
 
   return (
-    <div className="stage relative isolate min-h-full bg-bg text-ink tv:h-full tv:overflow-hidden">
+    <div className="stage relative isolate bg-bg text-ink">
       <h1 className="sr-only">Mes personnages</h1>
 
-      {/* Fond : l'art en pied du perso mis en avant, cadré sur le haut du corps. Décoratif ; les voiles portent le contraste (mesuré). */}
-      {spot && (
-        <div aria-hidden className="absolute inset-x-0 top-0 -z-10 h-[min(76vh,640px)] overflow-hidden tv:h-full">
-          <Portrait key={spot.id} profileId={spot.id} fit="cover" priority className="absolute inset-y-0 right-0 w-full tv:w-[72%]" />
-          <div className="absolute inset-y-0 left-0 hidden w-[78%] bg-gradient-to-r from-bg from-30% via-bg/85 via-55% to-transparent tv:block" />
-          <div className="absolute inset-x-0 bottom-0 h-[70%] bg-gradient-to-t from-bg from-15% via-bg/85 via-50% to-transparent tv:h-[64%] tv:from-35%" />
-        </div>
-      )}
-
-      {/* Bandeau : le perso mis en avant (texte sur la partie voilée). */}
+      {/* Bandeau plein écran, façon site de lancement : l'art du perso mis en avant en fond, son nom en très grand. */}
       <section
         aria-labelledby="hero-name"
-        className={cx('flex min-h-[min(76vh,640px)] flex-col justify-end pb-6 tv:h-[47%] tv:min-h-0 tv:max-w-[60%] tv:justify-center tv:pt-[3vh] tv:pb-0', heroPad)}
+        className={cx('relative isolate flex min-h-[86svh] flex-col justify-end overflow-hidden pt-16 pb-8 tv:min-h-[calc(100svh-3.5rem)] tv:pb-[6vh]', pad)}
       >
+        {/* Fond : l'art en pied, cadré sur le haut du corps. Décoratif ; les voiles portent le contraste (mesuré). */}
+        {spot && (
+          <div aria-hidden className="absolute inset-0 -z-10">
+            <Portrait key={spot.id} profileId={spot.id} fit="cover" priority className="swap-in absolute inset-y-0 right-0 w-full tv:w-[74%]" />
+            <div className="absolute inset-y-0 left-0 hidden w-[72%] bg-gradient-to-r from-bg from-25% via-bg/80 via-55% to-transparent tv:block" />
+            <div className="absolute inset-x-0 bottom-0 h-[92%] bg-gradient-to-t from-bg from-40% via-bg/85 via-70% to-transparent tv:h-[60%] tv:from-20% tv:via-55%" />
+          </div>
+        )}
+
         {filled === 0 ? (
-          <>
-            <p className="text-meta text-ink-muted">
+          <div className="tv:max-w-[60%]">
+            <p className="hero-in text-meta text-ink-muted">
               Ta box : <Num>{countBoxCharacters()}</Num> personnages, aucun importé
             </p>
-            <h2 id="hero-name" className="display mt-2 text-hero">
+            <h2 id="hero-name" className="hero-in display mt-2 text-[clamp(3rem,min(13vh,11vw),10rem)] leading-[0.92]" style={{ '--hero-delay': '120ms' } as CSSProperties}>
               Pour commencer
             </h2>
-            <p className="mt-4 max-w-[38rem] text-lead">
+            <p className="hero-in mt-4 max-w-[38rem] text-lead" style={{ '--hero-delay': '220ms' } as CSSProperties}>
               L’app a besoin de tes reliques pour te conseiller. Le plus rapide : importer ta vitrine de profil (les 8 persos que tu y exposes), ou essayer avec deux persos d’exemple.
             </p>
-            <div className="mt-6 flex flex-wrap gap-3">
+            <div className="hero-in mt-6 flex flex-wrap gap-3" style={{ '--hero-delay': '320ms' } as CSSProperties}>
               <a href={href({ name: 'data' })} data-tv-autofocus className={buttonClass('primary')}>
                 Importer ma vitrine
               </a>
               <Button onClick={() => dispatch({ type: 'loadDemo' })}>Essayer avec la démo</Button>
             </div>
-          </>
+          </div>
         ) : spot ? (
-          <Hero entry={spot} pinned={focusId === null} />
+          <>
+            <div key={spot.id} className="swap-in tv:max-w-[62%]">
+              <Hero entry={spot} pinned={pickedId === null} />
+            </div>
+            {picks.length > 1 && (
+              <div className="mt-8 tv:mt-[4vh]">
+                <h2 id="picks-title" className="mb-2 text-meta text-ink-muted">
+                  Mettre un autre perso en avant
+                </h2>
+                <ul aria-labelledby="picks-title" className="tv-scroll -mx-1 flex gap-3 overflow-x-auto px-1 py-2">
+                  {picks.map((e, i) => {
+                    const on = e.id === spot.id;
+                    return (
+                      <li key={e.id} className="hero-in shrink-0" style={{ '--hero-delay': `${380 + i * 60}ms` } as CSSProperties}>
+                        <button
+                          type="button"
+                          aria-pressed={on}
+                          aria-label={e.name}
+                          onClick={() => setPickedId(e.id)}
+                          className={cx(
+                            'tv-card block rounded-md transition-[opacity,box-shadow] hover:opacity-100 active:opacity-90',
+                            on ? 'ring-2 ring-accent ring-offset-2 ring-offset-bg' : 'opacity-70',
+                          )}
+                        >
+                          <CharArt profileId={e.id} width={376} height={512} className="aspect-[3/4] w-[clamp(3.5rem,7vh,5rem)] rounded-md" />
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            )}
+          </>
         ) : null}
       </section>
 
-      {/* Rangées : la box. En mode TV, elles défilent seules (au focus) dans le bas de l'écran. */}
-      <div ref={rowsRef} onFocus={onRowsFocus} onMouseOver={follow} className={cx('space-y-5 tv-scroll pb-8 tv:absolute tv:inset-x-0 tv:top-[47%] tv:bottom-0 tv:space-y-[2vh] tv:overflow-y-auto tv:pt-[1vh] tv:pb-[5vh]', heroPad)}>
+      {/* La box, par statut : chaque groupe monte à l'écran quand on l'atteint. */}
+      <div className={cx('space-y-[clamp(3rem,9vh,6rem)] pt-[clamp(2rem,6vh,4rem)] pb-16 tv:pb-[12vh]', pad)}>
         {filled > 0 && !featured && (
           <p role="status" className="text-lead">
             <span className="font-semibold">Tout est en ordre.</span> <span className="text-ink-muted">Tes persos renseignés remplissent tous leurs critères connus.</span>
           </p>
         )}
         {recent.length > 0 && (
-          <Shelf
-            id="row-recent"
-            title="Reprendre"
-            items={recent}
-            itemKey={(e) => e.id}
-            renderItem={(e) => <PosterCard profileId={e.id} name={e.name} status={e.status} completion={e.completion} autoFocus={e.id === firstCard && filled > 0} />}
-          />
+          <Reveal>
+            <Shelf
+              id="row-recent"
+              title="Reprendre"
+              items={recent}
+              itemKey={(e) => e.id}
+              renderItem={(e) => <PosterCard profileId={e.id} name={e.name} status={e.status} completion={e.completion} />}
+            />
+          </Reveal>
         )}
-        {shelves.map((s) => (
-          <Shelf
-            key={s.status}
-            id={`row-${s.status}`}
-            title={ROW_TITLE[s.status]}
-            count={s.items.length}
-            items={s.items}
-            itemKey={(e) => e.id}
-            renderItem={(e, i) => (
-              <PosterCard profileId={e.id} name={e.name} status={e.status} completion={e.completion} autoFocus={recent.length === 0 && i === 0 && s === shelves[0] && filled > 0} />
-            )}
-          />
+        {shelves.map((sh) => (
+          <Reveal key={sh.status} as="section" id={`row-${sh.status}`} labelledBy={`row-${sh.status}-title`}>
+            <div className="mb-[clamp(1rem,3vh,2rem)] flex flex-wrap items-end justify-between gap-x-6 gap-y-1 border-b border-line pb-3">
+              <h2 id={`row-${sh.status}-title`} className="display text-[clamp(2.25rem,min(7vh,7vw),4.5rem)]">
+                {ROW_TITLE[sh.status]}
+              </h2>
+              <p className="text-meta text-ink-muted">
+                <Num>{sh.items.length}</Num> perso{sh.items.length > 1 ? 's' : ''}
+              </p>
+            </div>
+            <ul className="grid grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] gap-x-[clamp(0.75rem,1.4vw,1.5rem)] gap-y-6 tv:grid-cols-[repeat(auto-fill,minmax(clamp(8.5rem,11vw,12rem),1fr))]">
+              {sh.items.map((e) => (
+                <li key={e.id}>
+                  <PosterCard profileId={e.id} name={e.name} status={e.status} completion={e.completion} showName />
+                </li>
+              ))}
+            </ul>
+          </Reveal>
         ))}
       </div>
     </div>
@@ -199,7 +227,7 @@ function Hero({ entry, pinned }: { entry: Entry; pinned: boolean }) {
           </span>
         )}
       </p>
-      <h2 id="hero-name" className="display mt-2 text-hero [text-wrap:balance]">
+      <h2 id="hero-name" className="display mt-2 text-[clamp(3rem,min(13vh,11vw),10rem)] leading-[0.92] [text-wrap:balance]">
         {entry.name}
       </h2>
       <p className="mt-4 flex flex-wrap items-baseline gap-x-6 gap-y-1 text-meta">
@@ -227,6 +255,14 @@ function Hero({ entry, pinned }: { entry: Entry; pinned: boolean }) {
           <span className="text-ink-muted">Rien à faire : tous ses critères connus sont remplis.</span>
         )}
       </p>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <a href={href({ name: 'char', profileId: entry.id })} data-tv-autofocus className={buttonClass('primary')}>
+          Ouvrir la fiche <span className="sr-only">de {entry.name}</span>
+        </a>
+        <a href={href({ name: 'drop', profileId: entry.id })} className={buttonClass('secondary')}>
+          Tester une relique <span className="sr-only">pour {entry.name}</span>
+        </a>
+      </div>
     </>
   );
 }

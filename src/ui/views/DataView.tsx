@@ -15,6 +15,7 @@ import { useAccount, emptyAccount } from '../../store/AccountStore';
 import { MAX_IMPORT_BYTES, SettingsSchema } from '../../store/schemas';
 import { Button, Explain, Label, Num, Panel, cx } from '../components/primitives';
 import { ThemeChoice } from '../components/ThemeChoice';
+import { PageHero } from '../components/PageHero';
 import { useToast } from '../toast';
 import { useTvBinding } from '../tv/TvInput';
 
@@ -141,14 +142,12 @@ export function DataView() {
 
   return (
     /* Disposition « réglages de télé » : titre et catégories à gauche, la catégorie choisie à droite. */
-    <div className="space-y-10 px-5 pt-6 pb-10 sm:px-8 tv:grid tv:h-full tv:grid-cols-[minmax(16rem,24rem)_minmax(0,1fr)] tv:space-y-0 tv:p-0">
-      <div className="tv-scroll tv:min-h-0 tv:overflow-y-auto tv:border-r tv:border-line tv:bg-surface-2/60 tv:px-4 tv:py-[4vh]">
-        <header className="max-w-3xl tv:px-2">
-          <h1 className="display text-title">Réglages</h1>
-          <p className="mt-3 text-meta text-ink-muted">Tes données restent sur cet appareil, dans ce navigateur. Pense à faire une sauvegarde avant de changer d’appareil.</p>
-        </header>
+    <>
+      <PageHero title="Réglages" lead="Tes données restent sur cet appareil, dans ce navigateur. Pense à faire une sauvegarde avant de changer d’appareil." />
+      <div className="space-y-10 px-5 pt-6 pb-10 sm:px-8 tv:grid tv:items-start tv:grid-cols-[minmax(16rem,24rem)_minmax(0,1fr)] tv:space-y-0 tv:p-0">
+      <div className="tv-scroll hidden tv:sticky tv:top-0 tv:block tv:h-[100svh] tv:overflow-y-auto tv:border-r tv:border-line tv:bg-surface-2/60 tv:px-4 tv:py-[4vh]">
         {/* Marqueur de la catégorie courante : barre + gras + couleur, pas la couleur seule. */}
-        <nav aria-label="Catégories des réglages" className="mt-8 hidden tv:block">
+        <nav aria-label="Catégories des réglages">
           <ul className="space-y-1">
             {SECTIONS.map(([id, label]) => {
               const current = active === id;
@@ -175,7 +174,7 @@ export function DataView() {
         </nav>
       </div>
 
-      <div className="tv-scroll tv:min-h-0 tv:overflow-y-auto tv:px-[3vw] tv:py-[4vh]">
+      <div className="tv:min-h-[100svh] tv:px-[3vw] tv:py-[4vh]">
         <div className="max-w-3xl space-y-10 tv:space-y-6">
           {message && (
             <div role={message.tone === 'err' ? 'alert' : 'status'} className={`rounded-md border px-4 py-3 ${message.tone === 'err' ? 'border-fail/40 text-fail' : 'border-ok/40 text-ok'}`}>
@@ -345,5 +344,6 @@ export function DataView() {
         </div>
       </div>
     </div>
+    </>
   );
 }

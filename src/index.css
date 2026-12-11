@@ -1,9 +1,9 @@
 @import "tailwindcss";
 
 /*
- * Mode TV : grand écran assez haut (1024 x 576 et plus). L'app tient alors dans la fenêtre, sans défilement
- * de page ; seuls des panneaux internes défilent, et c'est le focus qui les fait défiler. En dessous
- * (téléphone, petite fenêtre), la page défile normalement.
+ * Mode TV : grand écran assez haut (1024 x 576 et plus) : rail de navigation, texte à l'échelle de l'écran.
+ * Depuis la v5, les pages défilent aussi en mode TV (demande du propriétaire) : le focus amène à l'écran
+ * l'élément choisi, à la manette comme au clavier.
  */
 @custom-variant tv (@media (min-width: 64rem) and (min-height: 36rem));
 
@@ -96,6 +96,9 @@
   --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 32px -12px rgb(0 0 0 / 0.7);
   --glyph-filter: none;
   --glyph-opacity: 0.85;
+  /* La couleur du texte hérite de body, calculée avec l'encre du thème clair : on la remet à l'encre de la
+     scène, sinon un texte sans classe de couleur (le nom de l'app dans le rail déplié) devient sombre sur sombre. */
+  color: var(--ink);
 }
 
 @theme inline {
@@ -167,14 +170,6 @@
   html[data-input="gamepad"] :focus {
     outline: 2px solid var(--accent);
     outline-offset: 2px;
-  }
-  @media (min-width: 64rem) and (min-height: 36rem) {
-    html,
-    body,
-    #root {
-      height: 100%;
-      overflow: hidden;
-    }
   }
   /* R-39 : toute commande activable montre qu'elle est cliquable, les désactivées l'inverse. */
   a[href],
@@ -418,11 +413,199 @@ html[data-input="gamepad"] .tv-pill:focus * {
   white-space: nowrap;
 }
 
+/*
+ * ---------------------------------------------------------------- Mouvement v5 (« effet waouh » demandé)
+ * Toutes ces animations jouent une fois, en réponse à une action (changement de page, chargement d'une
+ * image, arrivée d'une section à l'écran). Rien ne boucle ; tout est coupé en mouvement réduit (plus bas).
+ */
+
+/* Transition entre pages (View Transitions API) : l'ancienne page recule et s'estompe, la nouvelle entre
+   par un balayage de droite à gauche. Le rail et la barre du bas restent fixes (groupes à part). */
+::view-transition-old(root) {
+  animation: vt-out 320ms cubic-bezier(0.4, 0, 1, 1) both;
+}
+::view-transition-new(root) {
+  animation: vt-in 620ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes vt-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97);
+    filter: blur(6px);
+  }
+}
+@keyframes vt-in {
+  from {
+    clip-path: inset(0 0 0 100%);
+    transform: translateX(6%);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+    transform: none;
+  }
+}
+.vt-rail {
+  view-transition-name: app-rail;
+}
+.vt-bottombar {
+  view-transition-name: app-bottombar;
+}
+/* L'affiche cliquée devient l'art de la fiche : même nom de transition, le navigateur anime de l'une à l'autre. */
+.vt-char-art {
+  view-transition-name: char-art;
+}
+::view-transition-group(char-art) {
+  animation-duration: 640ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+}
+::view-transition-group(app-rail),
+::view-transition-group(app-bottombar) {
+  animation: none;
+}
+
+/* Déplacement au clavier ou à la manette : l'élément focalisé s'arrête avec un peu d'air, pas collé
+   au bord de l'écran. Spécificité basse (:where) pour que la règle de la fiche ci-dessous l'emporte. */
+:where(#contenu) :is(a[href], button, input, select, summary) {
+  scroll-margin-block: 1.5rem;
+}
+
+/* Fiche v5 : la barre des sections colle en haut (et la barre de navigation en bas sur téléphone) ; un
+   élément amené à l'écran au clavier ou à la manette ne doit passer sous aucune des deux. */
+.fiche-sections :is(a, button, input, select, summary, h2) {
+  scroll-margin-top: 5.5rem;
+  scroll-margin-bottom: 6.5rem;
+}
+
+/* Image d'art : apparaît floue et légèrement agrandie, puis se met au point quand elle est chargée. */
+.img-reveal {
+  opacity: 0;
+  filter: blur(14px);
+  transform: scale(1.04);
+  transition:
+    opacity 700ms ease-out,
+    filter 900ms ease-out,
+    transform 1100ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.img-reveal.is-loaded {
+  opacity: 1;
+  filter: none;
+  transform: none;
+}
+
+/* Section qui arrive à l'écran au défilement : monte de 32 px et apparaît (une seule fois). */
+.reveal {
+  opacity: 0;
+  transform: translateY(32px);
+  transition:
+    opacity 700ms ease-out,
+    transform 900ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal.is-in {
+  opacity: 1;
+  transform: none;
+}
+
+/* Écran d'ouverture : le logo se trace, la barre suit la vraie progression, puis le rideau se lève. */
+.intro {
+  transition: clip-path 800ms cubic-bezier(0.76, 0, 0.24, 1);
+  clip-path: inset(0 0 0 0);
+}
+.intro.is-leaving {
+  clip-path: inset(0 0 100% 0);
+}
+.intro-draw path {
+  stroke-dasharray: 220;
+  stroke-dashoffset: 220;
+  animation: intro-draw 1100ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+.intro-draw path:nth-child(2) {
+  animation-delay: 150ms;
+}
+.intro-draw path:nth-child(n + 3) {
+  animation-delay: 380ms;
+}
+@keyframes intro-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.intro-title {
+  animation: intro-rise 900ms 300ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes intro-rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+    letter-spacing: 0.08em;
+  }
+}
+.intro-bar {
+  transition: transform 450ms cubic-bezier(0.16, 1, 0.3, 1);
+  transform-origin: left;
+}
+
+/* Vitrine de la fiche : les orbites se dessinent, les reliques arrivent l'une après l'autre. */
+.orbit-ring {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: orbit-draw 1600ms 200ms cubic-bezier(0.65, 0, 0.35, 1) forwards;
+}
+@keyframes orbit-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.orbit-node {
+  animation: orbit-in 800ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--node-delay, 0ms);
+}
+@keyframes orbit-in {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.92);
+  }
+}
+.hero-in {
+  animation: hero-in 900ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation-delay: var(--hero-delay, 0ms);
+}
+@keyframes hero-in {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+}
+/* Changement de perso dans le héros de l'accueil : fondu croisé court. */
+.swap-in {
+  animation: swap-in 520ms ease-out both;
+}
+@keyframes swap-in {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
     transition: none !important;
     animation: none !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
+  }
+  .img-reveal,
+  .reveal {
+    opacity: 1;
+    filter: none;
+    transform: none;
+  }
+  .orbit-ring {
+    stroke-dashoffset: 0;
   }
 }

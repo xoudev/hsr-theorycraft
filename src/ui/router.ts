@@ -1,5 +1,6 @@
 /** Routage par hash, sans dépendance. Les paramètres sont validés (ID de profil ∈ box). */
 import { useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import { BOX_PROFILE_IDS } from '../data/box';
 
 export type Route =
@@ -33,7 +34,20 @@ export function href(r: Route): string {
 export function useRoute(): Route {
   const [route, setRoute] = useState<Route>(() => parseRoute(window.location.hash));
   useEffect(() => {
-    const on = () => setRoute(parseRoute(window.location.hash));
+    const on = () => {
+      const next = parseRoute(window.location.hash);
+      // Transition animée entre deux pages (View Transitions API), si le navigateur la connaît et si le
+      // système ne demande pas moins d'animations. Sinon, changement immédiat : rien ne dépend de l'animation.
+      const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (!reduce && typeof document.startViewTransition === 'function') {
+        const t = document.startViewTransition(() => flushSync(() => setRoute(next)));
+        // Transition interrompue (autre navigation rapide) : la page est déjà à jour, rien à signaler.
+        t.ready.catch(() => undefined);
+        t.finished.catch(() => undefined);
+      } else {
+        setRoute(next);
+      }
+    };
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);

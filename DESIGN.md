@@ -6,11 +6,44 @@ Application compagnon personnelle pour un seul joueur de Honkai: Star Rail. On l
 
 | Réglage | Valeur | Effet |
 |---|---|---|
-| ÉNERGIE | 2 (v4, interface de télé) | écrans sombres plein cadre et art en grand ; la couleur reste réservée aux statuts, à un seul accent et à l'art des persos |
-| RYTHME | 2 | chaque vue a sa propre composition (liste immersive : héros + étagères d'affiches ; page de détail : texte à gauche, art au centre, reliques à droite ; liste de « chaînes » + formulaire + verdict ; trois colonnes combinaisons / équipes / farm ; réglages à catégories) |
-| MOUVEMENT | 2 (mode TV) | au focus, l'affiche ou la relique grossit de 6 % en 160 ms (on voit de loin où l'on est, comme sur une télé) ; le rail se déplie en 180 ms ; la rangée qui prend le focus remonte en haut de la zone ; l'art en pied apparaît en fondu de 300 ms quand il est chargé. Tout est coupé si le système demande moins d'animations ; rien ne boucle |
+| ÉNERGIE | 3 (v5, site de lancement) | l'art du perso en très grand au centre de la fiche, les noms en serif géant, des pages qui s'ouvrent comme une affiche ; la couleur reste réservée aux statuts, à un seul accent et à l'art |
+| RYTHME | 3 | chaque page alterne une scène plein cadre (fiche, accueil, en-têtes de page) et des sections de lecture plus calmes ; les compositions changent d'une section à l'autre (orbite de reliques, affiches, colonnes) |
+| MOUVEMENT | 3 (chorégraphie courte) | écran de chargement, transition entre les pages, apparition des sections au défilement, reliques qui entrent l'une après l'autre ; chaque mouvement a un but écrit (tableau « Mouvement v5 »), joue une seule fois, rien ne boucle, et tout est coupé en mouvement réduit |
 
 Version 3 : la v2 (nuit et or, carte stellaire WebGL, cartes inclinées) a été jugée « dashboard » et difficile à comprendre par le propriétaire. Cette refonte repart de la question que chaque écran doit trancher.
+
+## Version 5 : fiche qui défile, ambiance site de lancement
+
+Retour du propriétaire sur la v4 (capture de la fiche Sparkle à l'appui) : la fiche avait trop changé ; il veut « l'artwork du personnage au centre en grand et tout autour les reliques », une page qui défile, des autres pages inspirées des sites que les jeux gacha publient avant leur lancement, et des effets de chargement et de transitions souples entre les pages.
+
+**Références** : les deux sites cités en exemple (le site officiel du jeu et celui d'un autre gacha) n'ont pas pu être consultés depuis l'environnement de travail (accès réseau refusé). Les motifs ci-dessous viennent donc de la description du propriétaire et de conventions générales de ce genre de page, pas d'une analyse de ces sites ; rien n'en est copié (ni image, ni logo, ni texte, ni mise en page relevée).
+
+| Élément | Où | Raison |
+|---|---|---|
+| Orbite de reliques | haut de la fiche | l'art en pied occupe le centre de l'écran ; les 6 reliques l'entourent en deux arcs (Tête, Mains, Corps à gauche ; Pieds, Sphère, Corde à droite), les tuiles du milieu plus près du bord pour dessiner l'arc. Deux ellipses fines (un trait de 1,5 px à la couleur de l'accent, à 32 % d'opacité, sans lueur) relient les arcs à l'art. Le nom en très grand, le statut et les chiffres passent sous l'art, en bas de la scène. Sur téléphone : art, puis nom, puis les 6 reliques en grille |
+| Fiche qui défile | fiche | plus de panneaux latéraux : À faire, Build conseillé, Détail des reliques et Stats et traces sont des sections de la page, avec un très grand titre. Une barre de sections collée en haut indique où l'on est (`aria-current`, trait or) et y amène d'un clic, d'Entrée ou de A |
+| Halo de lecture | bloc d'identité de la fiche | un voile radial sombre, limité au nom et aux libellés, garde le contraste quand ils passent sur l'art, sans assombrir le perso au centre (mesuré) |
+| Scène d'accueil | Mes personnages | le perso mis en avant occupe tout le premier écran (art à droite, nom géant, deux actions) ; une rangée de vignettes permet d'en mettre un autre en avant. En dessous, une section par statut, chacune avec son grand titre, ses affiches et leur nom |
+| En-tête de page | Tester, Équipes, Réglages | même voix que la fiche : très grand titre serif, une phrase qui dit à quoi sert la page, une ellipse fine, et sur grand écran l'art des persos concernés (la cible, ou le premier membre de chaque équipe) derrière un dégradé |
+| Écran de chargement | ouverture de l'app, une fois par session | le logo se trace, le titre apparaît, une barre suit des étapes réelles (polices, compte, première illustration) ; au moins 1,3 s pour être lisible, au plus 2,6 s, une touche ou un clic le passe. Barre de progression accessible (`role="progressbar"`, étape en clair) |
+| Transition de page | entre les rubriques | fondu et léger glissement via l'API View Transitions (navigateurs qui la proposent ; sinon changement direct) ; le rail et la barre du bas ne bougent pas. Depuis une affiche, l'image se transforme en l'art de la fiche (même nom de transition) |
+
+## Mouvement v5
+
+| Mouvement | Durée | But | Arrêt |
+|---|---|---|---|
+| Écran de chargement | 1,3 à 2,6 s, une fois par session | couvrir le chargement réel (polices, compte, art) au lieu de montrer une page qui se remplit par à-coups | passé à la première touche ; absent en mouvement réduit |
+| Transition entre les pages | 320 ms (sortie), 620 ms (entrée), 640 ms pour l'affiche qui devient l'art | garder le fil quand on change de rubrique ; l'affiche qui devient l'art de la fiche dit « c'est ce perso que tu ouvres » | absente en mouvement réduit ou si le navigateur n'a pas l'API |
+| Apparition des sections au défilement | 700 à 900 ms, une fois | rythmer la lecture d'une page longue, section par section ; déclenchée dès que le haut de la section entre à l'écran, même pour une section très haute | contenu visible d'emblée en mouvement réduit |
+| Entrée des reliques en orbite | 800 ms par tuile, 90 ms d'écart | montrer l'ordre de lecture des 6 emplacements | désactivé en mouvement réduit |
+| Ellipses qui se tracent | 1,6 s, une fois à l'ouverture de la fiche | relier les reliques à l'art | désactivé en mouvement réduit |
+| Art qui se précise au chargement | 0,7 à 1,1 s | éviter le saut d'une image qui arrive d'un coup | désactivé en mouvement réduit |
+
+Au clavier et à la manette, l'élément focalisé est amené à l'écran avec une marge (1,5 rem, plus la hauteur des barres collées sur la fiche), et la position est revérifiée une fois le défilement doux terminé.
+
+Retirés en v5 : l'écran fixe sans défilement du mode TV, les panneaux latéraux des sections de la fiche et la colonne de reliques.
+
+**Contraste mesuré (v5)** : texte rendu transparent, capture du fond réel, pire pixel sous chaque texte visible (petites icônes masquées pour la mesure ; texte passé sous une barre fixe non compté). 12 vues (accueil en haut et défilé, deux fiches, les 4 sections de la fiche, rail déplié, Tester, Équipes, Réglages), deux thèmes, 1920 × 1080, 1280 × 720 et 390 × 844  : aucun texte sous le seuil AA ; le pire cas, tous textes confondus, est à 4,95:1 (au-dessus de 4,5:1, le seuil du texte courant). Textes masqués aux lecteurs d’écran mais visibles (nom des affiches, nom de l’app dans le rail) compris.
 
 ## Version 4 : interface de télé (Google TV, Android TV)
 

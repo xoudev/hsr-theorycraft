@@ -274,6 +274,7 @@ export function GameImg({
   style,
   priority = false,
   fallback = null,
+  reveal = false,
 }: {
   src: string | undefined;
   width: number;
@@ -283,8 +284,11 @@ export function GameImg({
   style?: CSSProperties;
   priority?: boolean;
   fallback?: ReactNode;
+  /** Grande image d'art : floue au départ, mise au point une fois chargée (classe `.img-reveal`, v5). */
+  reveal?: boolean;
 }) {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
   if (!src || failedSrc === src) return <>{fallback}</>;
   return (
     <img
@@ -298,7 +302,10 @@ export function GameImg({
       referrerPolicy="no-referrer"
       draggable={false}
       onError={() => setFailedSrc(src)}
-      className={className}
+      onLoad={reveal ? () => setLoadedSrc(src) : undefined}
+      // Image déjà en cache : `load` a pu partir avant l'abonnement, on regarde `complete` au montage.
+      ref={reveal ? (img) => void (img?.complete && img.naturalWidth > 0 && setLoadedSrc(src)) : undefined}
+      className={reveal ? cx('img-reveal', loadedSrc === src && 'is-loaded', className) : className}
       style={style}
     />
   );
@@ -404,6 +411,7 @@ export function CharArt({ profileId, width, height, priority = false, className 
         width={width}
         height={height}
         priority={priority}
+        reveal
         className="relative h-full w-full object-cover object-top"
         fallback={
           <span aria-hidden className="display relative flex h-full w-full items-center justify-center text-[44px] text-ink-faint">

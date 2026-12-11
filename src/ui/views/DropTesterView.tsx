@@ -20,6 +20,7 @@ import { href } from '../router';
 import { RelicForm, emptyDraft, relicFromDraft, type RelicDraft } from '../components/RelicForm';
 import { RelicScoreView } from '../components/RelicScoreView';
 import { Stage } from '../components/media';
+import { PageHero } from '../components/PageHero';
 import { Button, CharIcon, GameImg, Label, Num, Rail, VERDICT_TONE, VerdictTag, cx } from '../components/primitives';
 
 const nameOf = (id: string) => {
@@ -59,9 +60,11 @@ export function DropTesterView({ initialTarget }: { initialTarget?: string }) {
   const others = diagnosis ? diagnosis.keepFor.filter((k) => k.profileId !== target) : [];
 
   return (
-    <div className="px-5 pt-6 pb-10 sm:px-8 tv:grid tv:h-full tv:grid-cols-[minmax(0,1fr)_minmax(22rem,36%)] tv:p-0 2xl:tv:grid-cols-[minmax(16rem,21rem)_minmax(0,1fr)_minmax(24rem,31%)]">
+    <>
+      <PageHero title="Tester une relique" lead="Recopie la pièce que tu viens d’obtenir : l’app te dit si elle vaut la peine d’être gardée, pour ton perso ou pour n’importe quel autre de ta box." art={target ? [target] : []} />
+      <div className="px-5 pt-6 pb-10 sm:px-8 tv:grid tv:items-start tv:grid-cols-[minmax(0,1fr)_minmax(22rem,36%)] tv:p-0 2xl:tv:grid-cols-[minmax(16rem,21rem)_minmax(0,1fr)_minmax(24rem,31%)]">
       {/* Colonne 1 (mode TV) : pour qui ? */}
-      <nav aria-label="Pour qui tester la pièce" className="tv-scroll hidden 2xl:tv:block tv:min-h-0 tv:overflow-y-auto tv:border-r tv:border-line tv:bg-surface-2/60 tv:px-3 tv:py-[4vh]">
+      <nav aria-label="Pour qui tester la pièce" className="tv-scroll hidden 2xl:tv:block tv:sticky tv:top-0 tv:h-[100svh] tv:overflow-y-auto tv:border-r tv:border-line tv:bg-surface-2/60 tv:px-3 tv:py-[4vh]">
         <p className="px-3 pb-3 text-meta font-semibold">Pour qui ?</p>
         <ul role="radiogroup" aria-label="Personnage visé" className="space-y-1">
           {channels.map((id, i) => {
@@ -99,13 +102,10 @@ export function DropTesterView({ initialTarget }: { initialTarget?: string }) {
       </nav>
 
       {/* Colonne 2 : la pièce. */}
-      <section aria-labelledby="drop-title" className="tv-scroll tv:min-h-0 tv:overflow-y-auto tv:px-[3vw] tv:py-[4vh]">
-        <h1 id="drop-title" className="display text-title">
-          Tester une relique
-        </h1>
-        <p className="mt-2 max-w-[44rem] text-meta text-ink-muted">
-          Recopie la pièce que tu viens d’obtenir : l’app te dit si elle vaut la peine d’être gardée, pour ton perso ou pour n’importe quel autre de ta box.
-        </p>
+      <section aria-labelledby="drop-title" className="tv:min-h-[100svh] tv:px-[3vw] tv:py-[4vh]">
+        <h2 id="drop-title" className="text-lead font-semibold">
+          La pièce obtenue
+        </h2>
 
         {/* Téléphone et TV moins large : la cible en liste déroulante (la liste « chaînes » demande 1536 px). */}
         <div className="mt-6 max-w-[40rem] 2xl:tv:hidden">
@@ -150,7 +150,7 @@ export function DropTesterView({ initialTarget }: { initialTarget?: string }) {
       <Stage
         aria-label="Verdict"
         backdropProfileId={target || undefined}
-        className="tv-scroll mt-10 rounded-xl border-0 tv:mt-0 tv:min-h-0 tv:overflow-y-auto tv:rounded-none"
+        className="tv-scroll mt-10 rounded-xl border-0 tv:sticky tv:top-0 tv:mt-0 tv:h-[100svh] tv:overflow-y-auto tv:rounded-none"
       >
         <div className="space-y-8 px-6 py-8 tv:px-[2.2vw] tv:py-[4vh]">
           {!diagnosis ? (
@@ -214,6 +214,7 @@ export function DropTesterView({ initialTarget }: { initialTarget?: string }) {
         </div>
       </Stage>
     </div>
+    </>
   );
 }
 

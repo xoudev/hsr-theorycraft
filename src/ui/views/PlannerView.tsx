@@ -16,6 +16,8 @@ import { setName, useDerived } from '../../store/useDerived';
 import { SLOT_LABEL_FR } from '../../domain/stats';
 import { href } from '../router';
 import { CharArt, Explain, GameImg, Num, Rail, cx } from '../components/primitives';
+import { PageHero } from '../components/PageHero';
+import { Reveal } from '../components/motion';
 
 const nameOf = (id: string) => {
   const p = BOX.find((b) => b.id === id);
@@ -44,6 +46,8 @@ export function PlannerView() {
   const combos = useMemo(() => rankTeamCombos(TEAMS, 3, info), [info]);
   const [selected, setSelected] = useState(0);
   const plan = combos[selected] ?? combos[0];
+  // Bandeau : l'art du premier membre de chaque équipe de la combinaison choisie.
+  const heroArt = useMemo(() => (plan ? plan.assignments.flatMap((a) => a.members.slice(0, 1)) : []), [plan]);
 
   const farm = useMemo(() => {
     const ids = plan?.feasible ? plan.assignments.flatMap((a) => a.members) : TEAMS.flatMap((t) => [...t.core, ...t.sustainCandidates]);
@@ -62,17 +66,11 @@ export function PlannerView() {
   const maxDemand = farm.targets[0]?.demand ?? 1;
 
   return (
-    <div className="space-y-12 px-5 pt-6 pb-10 sm:px-8 tv:grid tv:h-full tv:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)_minmax(18rem,26rem)] tv:space-y-0 tv:p-0">
+    <>
+      <PageHero title="Équipes" lead="Le contenu de fin de jeu demande plusieurs équipes en même temps. Choisis une combinaison de 3 équipes : l’app vérifie qu’aucun perso ni aucun cône n’est utilisé deux fois, puis te dit quels sets farmer en premier." art={heroArt} />
+      <div className="space-y-12 px-5 pt-6 pb-10 sm:px-8 tv:grid tv:items-start tv:grid-cols-[minmax(16rem,22rem)_minmax(0,1fr)_minmax(18rem,26rem)] tv:space-y-0 tv:p-0">
       {/* Colonne 1 (mode TV) : titre et choix de la combinaison. La marge interne garde le contour de focus entier. */}
-      <div className="space-y-10 tv-scroll tv:min-h-0 tv:space-y-6 tv:overflow-y-auto tv:border-r tv:border-line tv:bg-surface-2/60 tv:px-4 tv:py-[4vh]">
-      <header className="max-w-2xl tv:px-2">
-        <h1 className="display text-title">Équipes</h1>
-        <p className="mt-3 text-meta text-ink-muted">
-          Le contenu de fin de jeu demande plusieurs équipes en même temps. Choisis une combinaison de 3 équipes : l’app vérifie qu’aucun perso ni aucun cône n’est utilisé deux
-          fois, puis te dit quels sets farmer en premier.
-        </p>
-      </header>
-
+      <div className="space-y-10 tv-scroll tv:sticky tv:top-0 tv:h-[100svh] tv:space-y-6 tv:overflow-y-auto tv:border-r tv:border-line tv:bg-surface-2/60 tv:px-4 tv:py-[4vh]">
       <section aria-labelledby="combos-title">
         <h2 id="combos-title" className="text-lead font-semibold tv:px-2">
           Combinaisons possibles
@@ -123,7 +121,7 @@ export function PlannerView() {
       {plan && (
         <>
           {/* Colonne 2 (mode TV) : les 3 équipes, chacune en scène avec ses affiches. */}
-          <section aria-labelledby="teams-title" className="space-y-5 tv-scroll tv:min-h-0 tv:space-y-4 tv:overflow-y-auto tv:px-[3vw] tv:py-[4vh]">
+          <section aria-labelledby="teams-title" className="space-y-5 tv:min-h-[100svh] tv:space-y-4 tv:px-[3vw] tv:py-[4vh]">
             <h2 id="teams-title" className="text-[20px] font-semibold tv:sr-only">
               Les 3 équipes
             </h2>
@@ -137,7 +135,7 @@ export function PlannerView() {
             {/* Une scène par équipe, membres en affiches côte à côte (style IPTV) ; l'ambiance vient du premier membre. */}
             <div className="space-y-10 tv:space-y-[4vh]">
               {plan.assignments.map((a, teamIndex) => (
-                <section key={a.team.id} aria-labelledby={`team-${a.team.id}`}>
+                <Reveal key={a.team.id} as="section" labelledBy={`team-${a.team.id}`} delay={teamIndex * 80}>
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                     <h3 id={`team-${a.team.id}`} className="display text-title">
                       {a.team.name}
@@ -170,13 +168,13 @@ export function PlannerView() {
                     })}
                   </ul>
                   {a.team.notes.length > 0 && <p className="mt-3 max-w-[60rem] text-[0.9375rem] text-ink-muted">{a.team.notes.join(' ')}</p>}
-                </section>
+                </Reveal>
               ))}
             </div>
           </section>
 
           {/* Colonne 3 (mode TV) : quoi farmer. */}
-          <section aria-labelledby="farm-title" className="tv-scroll tv:min-h-0 tv:overflow-y-auto tv:border-l tv:border-line tv:px-[2vw] tv:py-[4vh]">
+          <section aria-labelledby="farm-title" className="tv-scroll tv:sticky tv:top-0 tv:h-[100svh] tv:overflow-y-auto tv:border-l tv:border-line tv:px-[2vw] tv:py-[4vh]">
             <h2 id="farm-title" className="text-lead font-semibold">
               Quoi farmer en premier
             </h2>
@@ -227,5 +225,6 @@ export function PlannerView() {
         </>
       )}
     </div>
+    </>
   );
 }

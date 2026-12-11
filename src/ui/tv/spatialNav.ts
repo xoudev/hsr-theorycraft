@@ -110,10 +110,30 @@ export function navigableElements(scope: ParentNode = navScope()): HTMLElement[]
   return [...scope.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(isNavigable);
 }
 
-/** Donne le focus sans saut de page, puis amène l'élément à l'écran dans son conteneur qui défile. */
+let recheckTimer: number | undefined;
+
+/** Vrai si l'élément est entièrement visible dans la fenêtre (1 px de tolérance pour les arrondis). */
+function fullyInView(el: HTMLElement): boolean {
+  const r = el.getBoundingClientRect();
+  return r.top >= -1 && r.bottom <= window.innerHeight + 1;
+}
+
+/**
+ * Donne le focus sans saut de page, puis amène l'élément à l'écran dans son conteneur qui défile.
+ * Un défilement doux peut être interrompu par l'appui suivant, et une section qui se révèle (Reveal)
+ * ou une image qui se charge peut déplacer la cible pendant le trajet : on revérifie donc une fois
+ * le mouvement fini et on recale sans animation si l'élément focalisé déborde encore.
+ */
 export function focusAndReveal(el: HTMLElement, smooth: boolean): void {
   el.focus({ preventScroll: true });
   el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: smooth ? 'smooth' : 'auto' });
+  if (!smooth) return;
+  window.clearTimeout(recheckTimer);
+  recheckTimer = window.setTimeout(() => {
+    if (document.activeElement === el && el.isConnected && !fullyInView(el)) {
+      el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'auto' });
+    }
+  }, 650);
 }
 
 /**

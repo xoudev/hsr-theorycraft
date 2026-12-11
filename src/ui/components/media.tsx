@@ -8,7 +8,7 @@
  * La navigation aux flèches et à la manette est générale (ui/tv/spatialNav). Mouvement : seulement des
  * transitions courtes, coupées si le système le demande.
  */
-import { useCallback, useEffect, useId, useRef, useState, type HTMLAttributes, type KeyboardEvent, type ReactNode } from 'react';
+import { useCallback, useEffect, useId, useRef, useState, type HTMLAttributes, type KeyboardEvent, type MouseEvent as ReactMouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { characterArtUrl, characterPortraitUrl } from '../../data/gameData';
 import type { CharacterStatus } from '../../engine/gapAnalysis';
@@ -170,6 +170,7 @@ export function PosterCard({
   completion,
   autoFocus = false,
   detail,
+  showName = false,
 }: {
   profileId: string;
   name: string;
@@ -178,12 +179,14 @@ export function PosterCard({
   autoFocus?: boolean;
   /** Complément du nom accessible (ex. « Survie dans cette équipe »). */
   detail?: string;
+  /** Nom visible sous l'affiche aussi en mode TV (grilles de l'accueil ; les rangées de télé n'en ont pas besoin). */
+  showName?: boolean;
 }) {
   const pct = status !== 'NO_DATA' && completion !== null ? Math.round(completion * 100) : null;
   const label = [name, STATUS_META[status].label, pct !== null ? `avancement ${pct} %` : null, detail].filter(Boolean).join(', ');
   return (
     // data-spot : l'accueil suit le perso focalisé ou survolé pour mettre à jour son bandeau.
-    <a href={href({ name: 'char', profileId })} data-spot={profileId} data-tv-autofocus={autoFocus || undefined} aria-label={label} className="tv-focus group block rounded-lg">
+    <a href={href({ name: 'char', profileId })} data-spot={profileId} data-tv-autofocus={autoFocus || undefined} aria-label={label} onClick={morphToFiche} className="tv-focus group block rounded-lg">
       <span className="relative block">
         <CharArt profileId={profileId} width={376} height={512} className="aspect-[3/4] rounded-lg transition-[filter] group-hover:brightness-110 group-active:brightness-95" />
         {pct !== null && (
@@ -192,11 +195,28 @@ export function PosterCard({
           </span>
         )}
       </span>
-      <span aria-hidden className="mt-2 block truncate text-[14px] font-medium tv:hidden">
+      <span aria-hidden className={cx('mt-2 block truncate text-[14px] font-medium', showName ? 'tv:text-meta' : 'tv:hidden')}>
         {name}
       </span>
     </a>
   );
+}
+
+/**
+ * Clic sur une affiche : son image prend le nom de transition de l'art de la fiche (`char-art`), le
+ * navigateur anime alors l'affiche jusqu'à sa place dans la vitrine. Un seul élément peut porter ce nom :
+ * on le retire d'abord partout. Clic avec modificateur (nouvel onglet) : rien à animer ici.
+ */
+function morphToFiche(e: ReactMouseEvent<HTMLAnchorElement>) {
+  if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || e.button !== 0) return;
+  for (const el of document.querySelectorAll<HTMLElement>('[data-vt-morph]')) {
+    el.style.removeProperty('view-transition-name');
+    delete el.dataset.vtMorph;
+  }
+  const img = e.currentTarget.querySelector<HTMLElement>('img');
+  if (!img) return;
+  img.dataset.vtMorph = '';
+  img.style.setProperty('view-transition-name', 'char-art');
 }
 
 // ------------------------------------------------------------------ Rangée

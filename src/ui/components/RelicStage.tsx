@@ -1,9 +1,9 @@
 /**
- * Colonne des six reliques de la fiche perso (v4, page de détail de télé) : à droite de l'écran, à côté
- * de l'art en pied. Décision : « quelle pièce de ce perso dois-je changer ? ». Chaque relique porte un
+ * Les six reliques de la fiche perso (v5, vitrine) : en arc de part et d'autre de l'art en pied, comme
+ * sur l'écran d'équipement du jeu. Pièces de caverne à gauche (Tête, Mains, Corps), Pieds et ornements
+ * planaires à droite. Décision : « quelle pièce de ce perso dois-je changer ? ». Chaque relique porte un
  * anneau de qualité (couleur du verdict, longueur = qualité en %) et son verdict en clair ; valider
- * (clic, Entrée, A) ouvre la saisie de la pièce dans un panneau. Navigation : focus spatial général
- * (haut / bas dans la colonne).
+ * (clic, Entrée, A) ouvre la saisie de la pièce dans un panneau. Navigation : focus spatial général.
  *
  * Accessibilité : chaque relique est un vrai <button> avec son texte complet ; l'anneau est décoratif.
  */
@@ -14,10 +14,18 @@ import { setPieceIconUrl } from '../../data/gameData';
 import type { RelicScore } from '../../engine/relicScorer';
 import { setName } from '../../store/useDerived';
 import { shortStat } from '../format';
+import type { CSSProperties } from 'react';
 import { GameImg, Num, StatIcon, VERDICT_META, cx } from './primitives';
 
-/** Ordre du jeu : les quatre pièces de caverne, puis les deux ornements planaires. */
-const ORDER: readonly RelicSlot[] = ['HEAD', 'HAND', 'BODY', 'FOOT', 'NECK', 'OBJECT'];
+/** Ordre du jeu, coupé en deux arcs : trois pièces à gauche de l'art, trois à droite. */
+const LEFT: readonly RelicSlot[] = ['HEAD', 'HAND', 'BODY'];
+const RIGHT: readonly RelicSlot[] = ['FOOT', 'NECK', 'OBJECT'];
+/**
+ * Décalage horizontal de chaque pièce vers l'art (mode TV) : celles du milieu restent au bord, celles du
+ * haut et du bas se rapprochent, ce qui dessine un arc autour du perso (même courbe que l'orbite tracée derrière).
+ */
+const ARC_LEFT = ['tv:translate-x-[3.5vw]', 'tv:translate-x-0', 'tv:translate-x-[3.5vw]'] as const;
+const ARC_RIGHT = ['tv:-translate-x-[3.5vw]', 'tv:translate-x-0', 'tv:-translate-x-[3.5vw]'] as const;
 const PLANAR: ReadonlySet<RelicSlot> = new Set(['NECK', 'OBJECT']);
 
 /** Sets réellement portés, avec le nombre de pièces, cavernes et ornements séparés (aucune déduction). */
@@ -63,12 +71,15 @@ function RelicTile({
   score,
   active,
   onOpen,
+  mirrored,
 }: {
   slot: RelicSlot;
   relic: Relic | undefined;
   score: RelicScore | undefined;
   active: boolean;
   onOpen: (slot: RelicSlot) => void;
+  /** Côté gauche en mode TV : l'anneau passe à droite, face au perso, et le texte s'aligne sur lui. */
+  mirrored: boolean;
 }) {
   const label = SLOT_LABEL_FR[slot];
   const verdict = score ? VERDICT_META[score.verdict] : null;
@@ -84,6 +95,7 @@ function RelicTile({
       // Étiquette sombre opaque à 85 % : le texte passe par-dessus l'art, le contraste ne dépend plus de l'image (mesuré).
       className={cx(
         'tv-card group flex w-full min-w-0 items-center gap-[clamp(0.75rem,1.2vw,1.25rem)] rounded-xl bg-bg/85 p-[clamp(0.5rem,1vh,0.875rem)] text-left transition-colors hover:bg-surface-2 active:bg-surface-3',
+        mirrored && 'tv:flex-row-reverse tv:text-right',
         active && 'ring-2 ring-accent',
       )}
     >
@@ -100,7 +112,7 @@ function RelicTile({
         </span>
       </span>
       <span className="min-w-0 flex-1 leading-snug">
-        <span className="flex items-baseline justify-between gap-2">
+        <span className={cx('flex items-baseline justify-between gap-2', mirrored && 'tv:flex-row-reverse')}>
           <span className="text-[0.9375rem] text-ink-muted tv:text-meta">{label}</span>
           {verdict && pct !== null && score && (
             <span className="text-[0.9375rem] whitespace-nowrap tv:text-meta">
@@ -113,7 +125,7 @@ function RelicTile({
         </span>
         {relic ? (
           <>
-            <span className={cx('flex min-w-0 items-center gap-1.5 text-[1.0625rem] font-semibold tv:text-lead', wrongMain && 'text-fail')}>
+            <span className={cx('flex min-w-0 items-center gap-1.5 text-[1.0625rem] font-semibold tv:text-lead', mirrored && 'tv:justify-end', wrongMain && 'text-fail')}>
               <StatIcon stat={relic.main} size={18} />
               <span className="truncate">{shortStat(relic.main)}</span>
             </span>
@@ -129,29 +141,46 @@ function RelicTile({
   );
 }
 
-export function RelicColumn({
+/**
+ * Les deux arcs de reliques. En mode TV, la section occupe toute la largeur de la vitrine : un arc à
+ * gauche, un à droite, l'art du perso au milieu (placé par la fiche). Sur téléphone, une simple liste.
+ * Les pièces arrivent l'une après l'autre au premier affichage (`.orbit-node`, coupé en mouvement réduit).
+ */
+export function RelicOrbit({
   relics,
   scores,
   activeSlot,
   onOpen,
+  className,
 }: {
   relics: Partial<Record<RelicSlot, Relic>>;
   scores: Partial<Record<RelicSlot, RelicScore>>;
   activeSlot: RelicSlot | null;
   onOpen: (slot: RelicSlot) => void;
+  className?: string;
 }) {
+  const arc = (slots: readonly RelicSlot[], side: 'left' | 'right', offset: number) => (
+    <ul className="grid gap-2 tv:w-[clamp(16rem,20vw,24rem)] tv:gap-[2.4vh]">
+      {slots.map((slot, i) => (
+        <li
+          key={slot}
+          className={cx('orbit-node', (side === 'left' ? ARC_LEFT : ARC_RIGHT)[i])}
+          style={{ '--node-delay': `${260 + (offset + i) * 90}ms` } as CSSProperties}
+        >
+          <RelicTile slot={slot} relic={relics[slot]} score={scores[slot]} active={activeSlot === slot} onOpen={onOpen} mirrored={side === 'left'} />
+        </li>
+      ))}
+    </ul>
+  );
   return (
-    <section aria-labelledby="relics-col-title" className="mt-8 min-w-0 tv:col-start-3 tv:row-span-2 tv:row-start-1 tv:mt-0 tv:flex tv:min-h-0 tv:flex-col tv:justify-center">
-      <h2 id="relics-col-title" className="mb-3 text-meta font-semibold tv:sr-only">
+    <section aria-labelledby="relics-orbit-title" className={cx('min-w-0', className)}>
+      <h2 id="relics-orbit-title" className="mb-3 text-meta font-semibold tv:sr-only">
         Reliques
       </h2>
-      <ul className="grid gap-2 sm:grid-cols-2 tv:grid-cols-1 tv:gap-[1.2vh]">
-        {ORDER.map((slot) => (
-          <li key={slot}>
-            <RelicTile slot={slot} relic={relics[slot]} score={scores[slot]} active={activeSlot === slot} onOpen={onOpen} />
-          </li>
-        ))}
-      </ul>
+      <div className="grid gap-2 sm:grid-cols-2 tv:flex tv:items-center tv:justify-between">
+        {arc(LEFT, 'left', 0)}
+        {arc(RIGHT, 'right', 3)}
+      </div>
     </section>
   );
 }

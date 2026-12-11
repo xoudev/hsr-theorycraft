@@ -1,13 +1,15 @@
 /**
- * Coquille de l'application v4, sur le modèle des interfaces de télé (Google TV, Android TV) :
+ * Coquille de l'application (v4, complétée en v5), sur le modèle des interfaces de télé (Google TV, Android TV) :
  *  - grand écran (mode TV) : pas d'en-tête. Un rail d'icônes à gauche (toujours sombre) se déplie avec ses
- *    libellés quand il a le focus ; tout le reste de l'écran est au contenu. Pas de défilement de page :
- *    tout se pilote aux flèches ou à la manette (voir ui/tv). LB / RB changent de rubrique, Start ou
- *    Retour (sans action propre à la page) ramènent au rail ;
+ *    libellés quand il a le focus ; tout le reste de l'écran est au contenu. Depuis la v5 les pages
+ *    défilent (vitrines façon site de lancement) ; flèches et manette restent la commande principale
+ *    (voir ui/tv). LB / RB changent de rubrique, Start ou Retour (sans action propre à la page) ramènent au rail ;
+ *  - v5 : changement de page animé (View Transitions, voir router.ts et index.css), écran d'ouverture
+ *    une fois par session (components/motion.tsx) ;
  *  - téléphone : la même navigation devient une barre en bas d'écran, la page défile normalement.
  * Le thème ne se règle plus dans la coquille : il est dans Réglages > Apparence.
  */
-import { useCallback, useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { AccountProvider, useAccount } from './store/AccountStore';
 import { UiPrefsProvider } from './store/uiPrefs';
 import { NAV } from './ui/nav';
@@ -26,6 +28,7 @@ import { ToastProvider } from './ui/toast';
 import { useHotkey } from './ui/hooks';
 import { TvInputProvider } from './ui/tv/TvInput';
 import { navigableElements } from './ui/tv/spatialNav';
+import { Intro } from './ui/components/motion';
 
 /** Lien de navigation visible (le rail en mode TV, la barre du bas ailleurs) pour la rubrique courante. */
 function currentNavLink(): HTMLElement | null {
@@ -61,7 +64,7 @@ function Rail({ route, onSearch, lastContentFocus }: { route: Route; onSearch: (
       // Aux flèches, on entre dans le rail par la rubrique courante (pas par l'entrée la plus proche).
       data-tv-entry='a[aria-current="page"]'
       onKeyDown={onKeyDown}
-      className="app-rail stage fixed inset-y-0 left-0 z-40 hidden flex-col overflow-hidden border-r border-line bg-bg py-[4vh] whitespace-nowrap tv:flex"
+      className="app-rail vt-rail stage fixed inset-y-0 left-0 z-40 hidden flex-col overflow-hidden border-r border-line bg-bg py-[4vh] whitespace-nowrap tv:flex"
     >
       <a href={href({ name: 'box' })} className="rail-item mx-3 flex min-h-14 items-center gap-4 rounded-xl px-[0.7rem]" aria-label="HSR Theorycraft, accueil">
         <LogoMark size={36} />
@@ -118,7 +121,7 @@ function Rail({ route, onSearch, lastContentFocus }: { route: Route; onSearch: (
 function BottomBar({ route, onSearch }: { route: Route; onSearch: () => void }) {
   const item = 'flex min-h-16 flex-1 flex-col items-center justify-center gap-1 rounded-lg px-1 text-[12px] transition-colors';
   return (
-    <nav data-main-nav aria-label="Navigation principale" className="stage fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] tv:hidden">
+    <nav data-main-nav aria-label="Navigation principale" className="vt-bottombar stage fixed inset-x-0 bottom-0 z-30 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)] tv:hidden">
       <ul className="mx-auto flex max-w-[640px] items-stretch gap-1 px-2 py-1">
         {NAV.map((it) => {
           const active = it.match.includes(route.name);
@@ -189,8 +192,9 @@ function Shell() {
     return () => main?.removeEventListener('focusin', onFocus);
   }, []);
 
-  // Changement de rubrique : haut de page ; au clavier ou à la manette, le focus va au premier élément utile.
-  useEffect(() => {
+  // Changement de rubrique : haut de page avant l'image « après » de la transition (effet de mise en page) ;
+  // au clavier ou à la manette, le focus va au premier élément utile.
+  useLayoutEffect(() => {
     window.scrollTo(0, 0);
     lastContent.current = null;
     const input = document.documentElement.dataset.input;
@@ -216,7 +220,7 @@ function Shell() {
 
   return (
     <TvInputProvider onSearch={openPalette} onMenuStep={stepMenu} onMenu={focusMenu} onBackFallback={backToMenu}>
-      <div className="app relative min-h-full tv:h-full">
+      <div className="app relative min-h-full">
         {/* Le routeur lit le hash : on ne le change pas (sinon « #contenu » renverrait à l'accueil), on déplace le focus. */}
         <a
           href="#contenu"
@@ -231,7 +235,7 @@ function Shell() {
         {/* Voile sous le rail déplié : le contenu recule, le menu passe devant. Décoratif. */}
         <div aria-hidden className="rail-scrim pointer-events-none fixed inset-0 z-30 hidden bg-black/60 tv:block" />
 
-        <main id="contenu" tabIndex={-1} className="relative min-h-full pb-24 outline-none tv:h-full tv:overflow-hidden tv:pb-0 tv:pl-[var(--rail-w)]">
+        <main id="contenu" tabIndex={-1} className="relative min-h-full pb-24 outline-none tv:pb-0 tv:pl-[var(--rail-w)]">
           {storageWarning && (
             <div role="alert" className="mx-4 mt-4 flex items-center justify-between gap-3 rounded-md border border-warn/40 bg-surface px-4 py-3 text-warn tv:absolute tv:top-4 tv:right-6 tv:z-20 tv:mx-0 tv:mt-0 tv:max-w-lg">
               <span>{storageWarning}</span>
@@ -249,6 +253,7 @@ function Shell() {
 
         <BottomBar route={route} onSearch={openPalette} />
         {paletteOpen && <CommandPalette onClose={() => setPaletteOpen(false)} />}
+        <Intro />
       </div>
     </TvInputProvider>
   );
