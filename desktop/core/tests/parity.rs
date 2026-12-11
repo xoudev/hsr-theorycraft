@@ -255,3 +255,51 @@ fn comparator_detects_differences() {
     assert!(same("len", &a, &serde_json::json!({ "x": 1.0, "s": "VIT", "l": [1] })).is_err());
     assert!(same("key", &a, &serde_json::json!({ "x": 1.0, "s": "VIT", "l": [1, 2], "extra": 0 })).is_err());
 }
+
+#[test]
+fn imports_match() -> TestResult {
+    use hsr_core::account::AccountState;
+    use hsr_core::format::fmt_stat_value;
+    use hsr_core::import::mihomo;
+    use hsr_core::search::normalize;
+    use hsr_core::stats::RelicStatKey;
+
+    let g = g()?;
+    let gold = golden("imports.json")?;
+    let now: String = field(&gold, "now")?;
+    let result = mihomo::parse(&gold["mihomoFixture"], g, &now).map_err(|e| e.to_string())?;
+    same("mihomo", &gold["mihomo"], &to_value(&result)?)?;
+
+    // Fusion : identique à l'appli web, plus `statsAt` (champ du bureau) retiré avant comparaison.
+    let mut merged: AccountState = field(&gold, "before")?;
+    mihomo::merge_showcase(&mut merged, &result, &now);
+    for c in merged.characters.values() {
+        if c.stats_at.as_deref() != Some(now.as_str()) {
+            return Err(format!("statsAt manquant pour {}", c.profile_id));
+        }
+    }
+    merged.characters.values_mut().for_each(|c| c.stats_at = None);
+    same("merged", &gold["merged"], &to_value(&merged)?)?;
+
+    let mut fmt = Vec::new();
+    for s in gold["fmt"].as_array().ok_or("fmt")? {
+        let stat: RelicStatKey = field(s, "stat")?;
+        let value: f64 = field(s, "value")?;
+        fmt.push(serde_json::json!({ "stat": stat, "value": value, "text": fmt_stat_value(stat, value) }));
+    }
+    same("fmt", &gold["fmt"], &Value::Array(fmt))?;
+
+    let search: Vec<Value> = gold["search"]
+        .as_array()
+        .ok_or("search")?
+        .iter()
+        .map(|s| {
+            let input = s["input"].as_str().unwrap_or_default();
+            serde_json::json!({ "input": input, "normalized": normalize(input) })
+        })
+        .collect();
+    same("search", &gold["search"], &Value::Array(search))?;
+
+    let ids: Vec<&str> = g.box_profiles.iter().map(|b| b.id.as_str()).collect();
+    same("box", &gold["box"], &to_value(&ids)?)
+}

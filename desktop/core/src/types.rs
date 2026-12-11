@@ -70,6 +70,19 @@ impl TraceKey {
         TraceKey::MemoTalent,
         TraceKey::ElationSkill,
     ];
+    /// Clé JSON (« basic », « memoSkill »…).
+    pub fn key(self) -> &'static str {
+        match self {
+            TraceKey::Basic => "basic",
+            TraceKey::EnhancedBasic => "enhancedBasic",
+            TraceKey::Skill => "skill",
+            TraceKey::Ultimate => "ultimate",
+            TraceKey::Talent => "talent",
+            TraceKey::MemoSkill => "memoSkill",
+            TraceKey::MemoTalent => "memoTalent",
+            TraceKey::ElationSkill => "elationSkill",
+        }
+    }
     pub fn label_fr(self) -> &'static str {
         match self {
             TraceKey::Basic => "ATQ normale",
