@@ -1,0 +1,679 @@
+// Accueil « Mes personnages » : la gare de l'Express. Une seule question : « sur quel perso travailler
+// maintenant ? ».
+//  - le quai (toujours de nuit) : le prochain départ, c'est-à-dire le perso dont l'action est la plus urgente,
+//    son art en fond, son nom en très grand, où il en est, la prochaine action et deux boutons ;
+//  - à côté, le tableau des départs : les persos sur lesquels travailler ; choisir une ligne met ce perso à quai ;
+//  - en défilant (suit le thème) : « Reprendre » (ouverts récemment), puis la box en billets, par état.
+import { ScrollView } from "std-widgets.slint";
+import { Theme, Tokens, Motion, Ui } from "theme.slint";
+import { Btn, BtnKind, Clickable, Display, Sign, StatusMark, FlapRow, GameImage, Rule } from "widgets.slint";
+import { Route, CharRow, Shelf } from "types.slint";
+import { Nav, HomeVM, SettingsVM } from "state.slint";
+
+// Billet d'un perso : l'art, le trait de rareté (or 5★, violet 4★, la convention du jeu), puis le talon
+// perforé avec le nom, l'état et l'avancement. Survol ou focus : le billet se soulève, comme pris en main.
+export component Ticket {
+    in property <CharRow> ch;
+    in property <Tokens> t: Theme.page;
+    property <length> stub: max(84px, Ui.vh * 9);
+    property <bool> up: c.hovered || (c.has-focus && Ui.keyboard);
+    c := Clickable {
+        a11y: ch.a11y;
+        t: root.t;
+        radius: 8px;
+        y: root.up && !Motion.reduced ? -6px : 0px;
+        animate y { duration: Motion.base; easing: cubic-bezier(0.16, 1, 0.3, 1); }
+        clicked => {
+            Nav.open-char(ch.id);
+        }
+        card := Rectangle {
+            border-radius: 6px;
+            background: t.surface;
+            border-width: 1px;
+            border-color: t.line;
+            clip: true;
+            drop-shadow-blur: root.up ? 22px : 0px;
+            drop-shadow-offset-y: root.up ? 12px : 0px;
+            drop-shadow-color: #00000055;
+            art := Rectangle {
+                y: 0;
+                height: parent.height - root.stub;
+                background: t.surface-2;
+                GameImage {
+                    key: "art:" + ch.id;
+                    fit: ImageFit.cover;
+                    valign: ImageVerticalAlignment.top;
+                    fallback: ch.name;
+                    t: root.t;
+                }
+                Rectangle {
+                    y: 0;
+                    height: 6px;
+                    background: ch.rarity == 5 ? t.r5 : t.r4;
+                }
+            }
+            // Perforation : tirets entre l'art et le talon, deux encoches rondes sur les bords.
+            Path {
+                y: art.height - 1px;
+                height: 2px;
+                commands: "M 0 1 L 100 1";
+                viewbox-width: 100;
+                viewbox-height: 2;
+                stroke: t.line-strong;
+                stroke-width: 2px;
+                stroke-dash-array: [7px, 5px];
+            }
+            VerticalLayout {
+                y: art.height + 1px;
+                height: root.stub - 1px;
+                padding-left: 12px;
+                padding-right: 12px;
+                alignment: center;
+                spacing: 4px;
+                Text {
+                    text: ch.name-upper;
+                    font-family: Theme.display-font;
+                    font-weight: 800;
+                    font-size: clamp(Ui.vh * 2.3, 18px, 26px);
+                    color: t.ink;
+                    overflow: elide;
+                    accessible-role: none;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    StatusMark {
+                        status: ch.status;
+                        label: ch.status-label;
+                        t: root.t;
+                    }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                    }
+                    if ch.pct >= 0: Text {
+                        text: ch.pct-text;
+                        font-size: Ui.small;
+                        font-weight: 700;
+                        color: t.ink;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                }
+            }
+        }
+        for side in [0, 1]: Rectangle {
+            x: side == 0 ? -9px : parent.width - 9px;
+            y: card.height - root.stub - 9px;
+            width: 18px;
+            height: 18px;
+            border-radius: 9px;
+            background: t.bg;
+        }
+    }
+}
+
+// Grille de billets qui passe à la ligne selon la largeur (pas de colonnes fixes).
+export component TicketGrid {
+    in property <[CharRow]> items;
+    in property <Tokens> t: Theme.page;
+    in property <int> max-rows: 0;
+    property <length> gap: clamp(Ui.vh * 1.6, 12px, 28px);
+    property <length> min-w: clamp(Ui.vh * 16, 152px, 220px);
+    property <int> cols: max(1, floor((root.width + gap) / (min-w + gap)));
+    property <length> cw: (root.width - gap * (cols - 1)) / cols;
+    property <length> ch: cw * 1.25 + max(84px, Ui.vh * 9);
+    property <int> shown: max-rows > 0 ? min(items.length, cols * max-rows) : items.length;
+    min-height: ceil(shown / cols) * (ch + gap) - gap + 8px;
+    accessible-role: list;
+    for it[i] in root.items: Ticket {
+        visible: i < root.shown;
+        x: mod(i, root.cols) * (root.cw + root.gap);
+        y: floor(i / root.cols) * (root.ch + root.gap) + 8px;
+        width: root.cw;
+        height: root.ch;
+        ch: it;
+        t: root.t;
+    }
+}
+
+// Texte du quai : identité, nom en très grand, où il en est, la prochaine action, deux boutons.
+// Le nom monte dans son cadre à chaque changement de perso, comme un panneau de quai qui change de train.
+component Hero {
+    in property <CharRow> ch;
+    in property <bool> pinned;
+    in property <Tokens> t: Theme.stage;
+    property <bool> shown: true;
+    changed ch => {
+        self.shown = false;
+    }
+    Timer {
+        interval: 30ms;
+        running: !root.shown;
+        triggered => {
+            root.shown = true;
+        }
+    }
+    VerticalLayout {
+        spacing: 0px;
+        alignment: end;
+        HorizontalLayout {
+            spacing: 22px;
+            alignment: start;
+            Sign {
+                text: root.pinned && (ch.status == 1 || ch.status == 2) ? "PROCHAIN DÉPART" : "À QUAI";
+                t: root.t;
+                font-size: Ui.meta;
+                vertical-alignment: center;
+            }
+            Text {
+                text: ch.rarity + "★";
+                font-size: Ui.meta;
+                font-weight: 700;
+                color: ch.rarity == 5 ? t.r5 : t.r4;
+                vertical-alignment: center;
+                accessible-label: ch.rarity + " étoiles";
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                GameImage {
+                    key: ch.element-key;
+                    width: 22px;
+                    t: root.t;
+                }
+                Text {
+                    text: ch.element;
+                    font-size: Ui.meta;
+                    color: t.muted;
+                    vertical-alignment: center;
+                }
+            }
+            HorizontalLayout {
+                spacing: 8px;
+                GameImage {
+                    key: ch.path-key;
+                    width: 22px;
+                    t: root.t;
+                }
+                Text {
+                    text: ch.path;
+                    font-size: Ui.meta;
+                    color: t.muted;
+                    vertical-alignment: center;
+                }
+            }
+        }
+        Rectangle {
+            height: 10px;
+        }
+        name-box := Rectangle {
+            clip: true;
+            min-height: name.preferred-height;
+            name := Display {
+                y: root.shown ? 0px : parent.height * 0.6;
+                opacity: root.shown ? 1 : 0;
+                width: parent.width;
+                text: ch.name-upper;
+                t: root.t;
+                font-size: clamp(Ui.vh * 12, 52px, 160px);
+                accessible-role: text;
+                accessible-label: ch.name;
+            }
+            states [
+                hidden when !root.shown: {
+                    name.y: name-box.height * 0.6;
+                    name.opacity: 0;
+                    out {
+                        animate name.y { duration: Motion.slow; easing: cubic-bezier(0.16, 1, 0.3, 1); }
+                        animate name.opacity { duration: Motion.base; }
+                    }
+                }
+            ]
+        }
+        Rectangle {
+            height: 18px;
+        }
+        HorizontalLayout {
+            spacing: 26px;
+            alignment: start;
+            StatusMark {
+                status: ch.status;
+                label: ch.status-label;
+                large: true;
+                t: root.t;
+            }
+            if ch.pct >= 0: HorizontalLayout {
+                spacing: 6px;
+                Text {
+                    text: "Avancement";
+                    font-size: Ui.meta;
+                    color: t.muted;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: ch.pct-text;
+                    font-size: Ui.meta;
+                    font-weight: 700;
+                    color: t.ink;
+                    vertical-alignment: center;
+                }
+            }
+            if ch.status != 0 && ch.actions > 0: Text {
+                text: ch.actions + (ch.actions > 1 ? " actions" : " action");
+                font-size: Ui.meta;
+                color: t.muted;
+                vertical-alignment: center;
+            }
+        }
+        Rectangle {
+            height: 12px;
+        }
+        HorizontalLayout {
+            spacing: 10px;
+            alignment: start;
+            if ch.status != 0 && ch.todo-text != "": Text {
+                text: ch.todo-label;
+                font-size: Ui.lead;
+                font-weight: 700;
+                color: ch.todo-priority == 1 ? t.fail : ch.todo-priority == 2 ? t.warn : t.muted;
+            }
+            Text {
+                text: ch.status == 0 ? "Pas encore de données : ouvre sa fiche pour saisir ses reliques, ou importe ta vitrine." : ch.todo-text != "" ? ch.todo-text : "Rien à faire : tous ses critères connus sont remplis.";
+                font-size: Ui.lead;
+                color: ch.status == 0 || ch.todo-text == "" ? t.muted : t.ink;
+                wrap: word-wrap;
+                horizontal-stretch: 1;
+            }
+        }
+        Rectangle {
+            height: 24px;
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            open := Btn {
+                // Arrivée sur l'accueil : le focus va à l'action principale (clavier, manette).
+                init => {
+                    self.focus();
+                }
+                text: "Ouvrir la fiche";
+                a11y: "Ouvrir la fiche de " + ch.name;
+                kind: BtnKind.primary;
+                t: root.t;
+                clicked => {
+                    Nav.open-char(ch.id);
+                }
+            }
+            Btn {
+                text: "Tester une relique";
+                a11y: "Tester une relique pour " + ch.name;
+                t: root.t;
+                clicked => {
+                    Nav.test-for(ch.id);
+                }
+            }
+        }
+    }
+}
+
+// Tableau des départs : une ligne par perso à travailler. Les cases (numéro, avancement) font défiler
+// leurs palettes à l'arrivée. La ligne à quai porte la rame : case du numéro en rouge Express + fond.
+component DepartureBoard inherits Rectangle {
+    in property <[CharRow]> rows;
+    in property <string> spot-id;
+    in property <Tokens> t: Theme.stage;
+    property <bool> wide: Ui.vw > 900px;
+    property <length> tile: clamp(Ui.vh * 2, 16px, 22px);
+    border-radius: 8px;
+    background: t.board;
+    border-width: 1px;
+    border-color: t.line-strong;
+    clip: true;
+    accessible-role: groupbox;
+    accessible-label: "Tableau des départs";
+    VerticalLayout {
+        HorizontalLayout {
+            padding-left: 20px;
+            padding-right: 20px;
+            padding-top: 14px;
+            padding-bottom: 12px;
+            spacing: 16px;
+            Display {
+                text: "TABLEAU DES DÉPARTS";
+                t: root.t;
+                font-size: clamp(Ui.vh * 3.2, 24px, 36px);
+                wrap: no-wrap;
+                vertical-alignment: center;
+            }
+            Text {
+                text: "Choisis le perso à mettre à quai";
+                font-size: Ui.small;
+                color: t.muted;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: t.line-strong;
+        }
+        HorizontalLayout {
+            padding-left: 20px;
+            padding-right: 20px;
+            padding-top: 10px;
+            padding-bottom: 6px;
+            spacing: 14px;
+            accessible-role: none;
+            Sign { text: "N°"; t: root.t; width: 44px; color: t.faint; font-size: Ui.small; }
+            Sign { text: "DESTINATION"; t: root.t; horizontal-stretch: 1; color: t.faint; font-size: Ui.small; }
+            if root.wide: Sign { text: "VOIE"; t: root.t; width: 150px; color: t.faint; font-size: Ui.small; }
+            Sign { text: "AVANC."; t: root.t; width: root.tile * 3.6; color: t.faint; font-size: Ui.small; horizontal-alignment: right; }
+            Sign { text: "ÉTAT"; t: root.t; width: 150px; color: t.faint; font-size: Ui.small; }
+        }
+        for r[i] in root.rows: Clickable {
+            a11y: r.a11y;
+            a11y-desc: r.id == root.spot-id ? "à quai" : "";
+            toggle: true;
+            checked: r.id == root.spot-id;
+            t: root.t;
+            radius: 0px;
+            clicked => {
+                HomeVM.pick(r.id);
+            }
+            Rectangle {
+                background: r.id == root.spot-id ? t.surface-2 : parent.pressed ? t.surface-2 : parent.hovered ? t.surface : transparent;
+            }
+            if i > 0: Rectangle {
+                y: 0;
+                height: 1px;
+                background: t.line;
+            }
+            HorizontalLayout {
+                padding-left: 20px;
+                padding-right: 20px;
+                padding-top: clamp(Ui.vh * 0.6, 5px, 10px);
+                padding-bottom: clamp(Ui.vh * 0.6, 5px, 10px);
+                spacing: 14px;
+                Rectangle {
+                    width: 44px;
+                    FlapRow {
+                        x: 0;
+                        chars: [floor((i + 1) / 10) + "", mod(i + 1, 10) + ""];
+                        size: root.tile;
+                        delay-steps: 2 + i * 2;
+                        lit: r.id == root.spot-id;
+                        t: root.t;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    horizontal-stretch: 1;
+                    GameImage {
+                        key: "icon:" + r.id;
+                        width: clamp(Ui.vh * 4.2, 32px, 44px);
+                        height: self.width;
+                        radius: 3px;
+                        t: root.t;
+                    }
+                    Text {
+                        text: r.name-upper;
+                        font-family: Theme.display-font;
+                        font-weight: 800;
+                        font-size: clamp(Ui.vh * 2.5, 19px, 28px);
+                        color: t.ink;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                    }
+                }
+                if root.wide: HorizontalLayout {
+                    width: 150px;
+                    spacing: 8px;
+                    GameImage {
+                        key: r.path-key;
+                        width: 18px;
+                        t: root.t;
+                    }
+                    Text {
+                        text: r.path;
+                        font-size: Ui.small;
+                        color: t.muted;
+                        vertical-alignment: center;
+                        overflow: elide;
+                    }
+                }
+                HorizontalLayout {
+                    width: root.tile * 3.6;
+                    alignment: end;
+                    FlapRow {
+                        chars: r.pct-chars;
+                        size: root.tile;
+                        delay-steps: 4 + i * 2;
+                        t: root.t;
+                    }
+                }
+                StatusMark {
+                    width: 150px;
+                    status: r.status;
+                    label: r.status-label;
+                    t: root.t;
+                }
+            }
+        }
+        Rectangle {
+            height: 6px;
+        }
+    }
+}
+
+// Titre d'un groupe de billets : grand titre de panneau, carré de la couleur de l'état, nombre de persos.
+component ShelfTitle {
+    in property <Shelf> shelf;
+    in property <Tokens> t: Theme.page;
+    VerticalLayout {
+        spacing: 10px;
+        HorizontalLayout {
+            spacing: 18px;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: clamp(Ui.vh * 2.2, 16px, 24px);
+                    height: self.width;
+                    border-radius: 2px;
+                    background: shelf.status == 1 ? t.fail : shelf.status == 2 ? t.warn : shelf.status == 3 ? t.ok : t.faint;
+                }
+            }
+            Display {
+                text: shelf.title;
+                t: root.t;
+                font-size: clamp(Ui.vh * 7, 40px, 76px);
+                wrap: no-wrap;
+                vertical-alignment: center;
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+            Text {
+                text: shelf.count-text;
+                font-size: Ui.meta;
+                color: t.muted;
+                vertical-alignment: bottom;
+            }
+        }
+        Rule {
+            t: root.t;
+            strong: true;
+        }
+    }
+}
+
+export component HomeView inherits Rectangle {
+    property <Tokens> s: Theme.stage;
+    property <Tokens> p: Theme.page;
+    property <length> pad: clamp(Ui.vh * 4, 24px, 80px);
+    background: p.bg;
+    scroll := ScrollView {
+        content-width: self.visible-width;
+        content-height: col.preferred-height;
+        col := VerticalLayout {
+            width: scroll.visible-width;
+            // ------------------------------------------------------------ Le quai (de nuit)
+            quai := Rectangle {
+                min-height: max(560px, scroll.visible-height);
+                background: s.bg;
+                clip: true;
+                if HomeVM.filled > 0 && HomeVM.has-spot: Rectangle {
+                    x: parent.width * 0.28;
+                    width: parent.width * 0.72;
+                    GameImage {
+                        key: "art:" + HomeVM.spot.id;
+                        fit: ImageFit.cover;
+                        valign: ImageVerticalAlignment.top;
+                        t: s;
+                    }
+                    GameImage {
+                        key: "portrait:" + HomeVM.spot.id;
+                        fit: ImageFit.cover;
+                        valign: ImageVerticalAlignment.top;
+                        t: s;
+                    }
+                }
+                // Voiles : le texte se lit sur un fond uni, quel que soit l'art (contraste mesuré sur le fond).
+                Rectangle {
+                    width: parent.width * 0.62;
+                    background: @linear-gradient(90deg, s.bg 0%, s.bg 48%, s.bg.with-alpha(0.8) 72%, s.bg.with-alpha(0) 100%);
+                }
+                Rectangle {
+                    y: parent.height * 0.5;
+                    height: parent.height * 0.5;
+                    background: @linear-gradient(0deg, s.bg 0%, s.bg 25%, s.bg.with-alpha(0.8) 60%, s.bg.with-alpha(0) 100%);
+                }
+                if HomeVM.filled == 0: VerticalLayout {
+                    padding-left: root.pad;
+                    padding-right: root.pad;
+                    padding-bottom: Ui.vh * 8;
+                    alignment: end;
+                    spacing: 18px;
+                    Sign {
+                        text: "TA BOX : " + HomeVM.box-count + " PERSONNAGES, AUCUN IMPORTÉ";
+                        t: s;
+                        color: s.muted;
+                        font-size: Ui.meta;
+                    }
+                    Display {
+                        text: "POUR COMMENCER";
+                        t: s;
+                        font-size: clamp(Ui.vh * 12, 52px, 160px);
+                    }
+                    Text {
+                        text: "L'appli a besoin de tes reliques pour te conseiller. Le plus rapide : importer ta vitrine de profil (les 8 persos que tu y exposes), ou un export de scanner de reliques pour toute ta box. Tu peux aussi essayer avec deux persos d'exemple.";
+                        font-size: Ui.lead;
+                        color: s.ink;
+                        wrap: word-wrap;
+                        max-width: 760px;
+                    }
+                    HorizontalLayout {
+                        spacing: 12px;
+                        alignment: start;
+                        Btn {
+                            init => {
+                                self.focus();
+                            }
+                            text: "Importer ma vitrine";
+                            kind: BtnKind.primary;
+                            t: s;
+                            clicked => {
+                                SettingsVM.section = 0;
+                                Nav.go(Route.settings);
+                            }
+                        }
+                        Btn {
+                            text: "Ouvrir un fichier…";
+                            a11y: "Ouvrir un fichier : sauvegarde, scanner de reliques ou Fribbels";
+                            t: s;
+                            clicked => {
+                                SettingsVM.pick-file();
+                            }
+                        }
+                        Btn {
+                            text: "Essayer avec la démo";
+                            t: s;
+                            clicked => {
+                                HomeVM.load-demo();
+                            }
+                        }
+                    }
+                    Text {
+                        text: "Astuce : tu peux aussi glisser un fichier sur la fenêtre.";
+                        font-size: Ui.body;
+                        color: s.muted;
+                    }
+                }
+                if HomeVM.filled > 0 && HomeVM.has-spot: HorizontalLayout {
+                    padding-left: root.pad;
+                    padding-right: root.pad;
+                    padding-top: Ui.vh * 4;
+                    padding-bottom: Ui.vh * 5;
+                    spacing: clamp(Ui.vh * 3, 24px, 64px);
+                    alignment: stretch;
+                    Hero {
+                        ch: HomeVM.spot;
+                        pinned: HomeVM.pinned;
+                        t: s;
+                        horizontal-stretch: 46;
+                        min-width: 360px;
+                    }
+                    if HomeVM.board.length > 1: VerticalLayout {
+                        alignment: end;
+                        horizontal-stretch: 54;
+                        DepartureBoard {
+                            rows: HomeVM.board;
+                            spot-id: HomeVM.spot.id;
+                            t: s;
+                        }
+                    }
+                }
+            }
+            // ------------------------------------------------------------ La box en billets (suit le thème)
+            VerticalLayout {
+                padding-left: root.pad;
+                padding-right: root.pad;
+                padding-top: clamp(Ui.vh * 7, 40px, 72px);
+                padding-bottom: clamp(Ui.vh * 10, 56px, 120px);
+                spacing: clamp(Ui.vh * 7, 40px, 96px);
+                if HomeVM.all-good: Text {
+                    text: "Tout est en ordre. Tes persos renseignés remplissent tous leurs critères connus.";
+                    font-size: Ui.lead;
+                    color: p.ink;
+                    wrap: word-wrap;
+                }
+                if HomeVM.recent.length > 0: VerticalLayout {
+                    spacing: 18px;
+                    Display {
+                        text: "REPRENDRE";
+                        t: p;
+                        font-size: clamp(Ui.vh * 5, 32px, 56px);
+                    }
+                    TicketGrid {
+                        items: HomeVM.recent;
+                        max-rows: 1;
+                        t: p;
+                    }
+                }
+                for sh in HomeVM.shelves: VerticalLayout {
+                    spacing: clamp(Ui.vh * 2.6, 18px, 36px);
+                    accessible-role: groupbox;
+                    accessible-label: sh.title;
+                    ShelfTitle {
+                        shelf: sh;
+                        t: p;
+                    }
+                    TicketGrid {
+                        items: sh.items;
+                        t: p;
+                    }
+                }
+            }
+        }
+    }
+}

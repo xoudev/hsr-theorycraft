@@ -439,7 +439,11 @@ impl GameData {
         let community: HashMap<String, GenScoringEntry> = parse("scoring.json", SCORING_JSON)?;
         let weight_ok = |w: f64| (0.0..=1.0).contains(&w);
         for (k, e) in &community {
-            check(is_numeric_id(k, 6) && e.weight.len() == SubstatKey::ALL.len() && e.weight.values().all(|w| weight_ok(*w)) && e.max >= 0.0, "scoring.json", || format!("{k} : poids"))?;
+            check(
+                is_numeric_id(k, 6) && e.weight.len() == SubstatKey::ALL.len() && e.weight.values().all(|w| weight_ok(*w)) && e.max >= 0.0,
+                "scoring.json",
+                || format!("{k} : poids"),
+            )?;
             check(e.main.len() == 6, "scoring.json", || format!("{k} : main incomplet"))?;
             for (slot, m) in &e.main {
                 let slot_ok = ["1", "2", "3", "4", "5", "6"].contains(&slot.as_str());
@@ -464,7 +468,8 @@ impl GameData {
             check(ok, "fribbels-sets.json", || k.clone())?;
         }
         if let Some(src) = &fribbels_sets.source {
-            let ok = src.repository == "https://github.com/fribbels/hsr-optimizer" && src.commit.len() == 40 && src.commit.bytes().all(|b| b.is_ascii_hexdigit());
+            let ok =
+                src.repository == "https://github.com/fribbels/hsr-optimizer" && src.commit.len() == 40 && src.commit.bytes().all(|b| b.is_ascii_hexdigit());
             check(ok, "fribbels-sets.json", || "source".into())?;
         }
         let meta: GenMeta = parse("meta.json", META_JSON)?;

@@ -199,7 +199,8 @@ pub fn parse(v: &Value, g: &GameData) -> Result<InventoryImport, ImportError> {
     ignored.into_warnings(&mut warnings);
 
     // ---- persos de la box : niveau, éidolon, traces, cône et pièces portées
-    let cones: Vec<&Map<String, Value>> = o.get("light_cones").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_object).collect()).unwrap_or_default();
+    let cones: Vec<&Map<String, Value>> =
+        o.get("light_cones").and_then(Value::as_array).map(|a| a.iter().filter_map(Value::as_object).collect()).unwrap_or_default();
     let mut characters = Vec::new();
     let mut outside = 0usize;
     let mut done = HashSet::new();
@@ -233,7 +234,11 @@ pub fn parse(v: &Value, g: &GameData) -> Result<InventoryImport, ImportError> {
         });
     }
     if outside > 0 {
-        warnings.push(format!("{outside} perso{} hors de ta box non importé{} (leurs pièces restent dans la consigne).", if outside > 1 { "s" } else { "" }, if outside > 1 { "s" } else { "" }));
+        warnings.push(format!(
+            "{outside} perso{} hors de ta box non importé{} (leurs pièces restent dans la consigne).",
+            if outside > 1 { "s" } else { "" },
+            if outside > 1 { "s" } else { "" }
+        ));
     }
 
     Ok(InventoryImport { source: source.0.to_owned(), label: source.1.to_owned(), uid, characters, relics, warnings })

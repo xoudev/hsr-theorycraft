@@ -18,14 +18,7 @@ pub enum RelicSlot {
     Object,
 }
 
-pub const RELIC_SLOTS: [RelicSlot; 6] = [
-    RelicSlot::Head,
-    RelicSlot::Hand,
-    RelicSlot::Body,
-    RelicSlot::Foot,
-    RelicSlot::Neck,
-    RelicSlot::Object,
-];
+pub const RELIC_SLOTS: [RelicSlot; 6] = [RelicSlot::Head, RelicSlot::Hand, RelicSlot::Body, RelicSlot::Foot, RelicSlot::Neck, RelicSlot::Object];
 
 impl RelicSlot {
     /// Clé du jeu (« HEAD », « NECK »…).

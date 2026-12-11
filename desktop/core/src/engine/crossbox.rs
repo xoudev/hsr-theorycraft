@@ -58,9 +58,7 @@ pub fn cross_box_scan(relic: &Relic, builds: &[ResolvedBuild], table: &RollTable
     }
     // Set vérifié d'abord, puis meilleure qualité.
     out.sort_by(|a, b| {
-        a.set_unverified
-            .cmp(&b.set_unverified)
-            .then_with(|| b.score.basis_perfection.partial_cmp(&a.score.basis_perfection).unwrap_or(Ordering::Equal))
+        a.set_unverified.cmp(&b.set_unverified).then_with(|| b.score.basis_perfection.partial_cmp(&a.score.basis_perfection).unwrap_or(Ordering::Equal))
     });
     out
 }

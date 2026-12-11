@@ -104,7 +104,8 @@ pub fn detect(v: &Value) -> Option<Kind> {
         return Some(Kind::Scanner);
     }
     let fribbels_relic = first.is_some_and(|r| r.contains_key("part") && r.contains_key("enhance"));
-    let fribbels_chars = o.get("characters").and_then(Value::as_array).is_some_and(|c| c.first().and_then(Value::as_object).is_some_and(|c| c.contains_key("form")));
+    let fribbels_chars =
+        o.get("characters").and_then(Value::as_array).is_some_and(|c| c.first().and_then(Value::as_object).is_some_and(|c| c.contains_key("form")));
     if fribbels_relic || (relics.is_empty() && fribbels_chars) {
         return Some(Kind::Fribbels);
     }

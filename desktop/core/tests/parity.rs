@@ -119,7 +119,9 @@ fn scores_match() -> TestResult {
     let strict_scores: Vec<Value> = relics
         .iter()
         .enumerate()
-        .map(|(ri, r)| Ok(serde_json::json!({ "relic": ri, "score": to_value(&score_relic(r, &target_from_build(b3, &r.set_id, None), &g.roll_table, &strict))? })))
+        .map(|(ri, r)| {
+            Ok(serde_json::json!({ "relic": ri, "score": to_value(&score_relic(r, &target_from_build(b3, &r.set_id, None), &g.roll_table, &strict))? }))
+        })
         .collect::<Result<_, String>>()?;
     same("scoresStrict", &gold["scoresStrict"], &Value::Array(strict_scores))?;
 
@@ -154,15 +156,18 @@ fn reports_match() -> TestResult {
     let t = &g.roll_table;
 
     // La démo embarquée est celle du TypeScript (seule la date diffère).
-    let strip_date = |v: &[CharacterState]| -> Vec<CharacterState> {
-        v.iter().map(|c| CharacterState { updated_at: String::new(), ..c.clone() }).collect()
-    };
+    let strip_date = |v: &[CharacterState]| -> Vec<CharacterState> { v.iter().map(|c| CharacterState { updated_at: String::new(), ..c.clone() }).collect() };
     same("demo", &to_value(&strip_date(&demo))?, &to_value(&strip_date(&g.demo))?)?;
 
     let by_profile: BTreeMap<&str, &CharacterState> = demo.iter().map(|c| (c.profile_id.as_str(), c)).collect();
     let mut cases = Vec::new();
     for b in &base {
-        cases.push(ReportCase { profile_id: b.profile_id.clone(), state: None, custom: false, report: analyze_character(b, None, t, &set_name, &DEFAULT_VERDICT_THRESHOLDS) });
+        cases.push(ReportCase {
+            profile_id: b.profile_id.clone(),
+            state: None,
+            custom: false,
+            report: analyze_character(b, None, t, &set_name, &DEFAULT_VERDICT_THRESHOLDS),
+        });
     }
     for b in &base {
         if let Some(s) = by_profile.get(b.profile_id.as_str()) {
@@ -205,7 +210,8 @@ fn planning_matches() -> TestResult {
 
     // Object.fromEntries : la dernière valeur gagne ; clés numériques parcourues dans l'ordre croissant.
     let states: BTreeMap<String, CharacterState> = demo.iter().chain(&extra).map(|c| (c.profile_id.clone(), c.clone())).collect();
-    let report_of = |id: &str| -> Result<GapReport, String> { Ok(analyze_character(build_of(&base, id)?, states.get(id), t, &set_name, &DEFAULT_VERDICT_THRESHOLDS)) };
+    let report_of =
+        |id: &str| -> Result<GapReport, String> { Ok(analyze_character(build_of(&base, id)?, states.get(id), t, &set_name, &DEFAULT_VERDICT_THRESHOLDS)) };
 
     let owned: Vec<(&ResolvedBuild, &CharacterState, GapReport)> =
         states.iter().map(|(id, s)| Ok((build_of(&base, id)?, s, report_of(id)?))).collect::<Result<_, String>>()?;

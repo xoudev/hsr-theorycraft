@@ -87,7 +87,8 @@ fn read_relic(o: &Map<String, Value>, g: &GameData) -> Result<Relic, bool> {
 
 pub fn parse(v: &Value, g: &GameData) -> Result<InventoryImport, ImportError> {
     let o = v.as_object().ok_or_else(|| ImportError::new("Sauvegarde Fribbels illisible."))?;
-    let relics_raw = o.get("relics").and_then(Value::as_array).ok_or_else(|| ImportError::new("Sauvegarde Fribbels illisible : liste « relics » introuvable."))?;
+    let relics_raw =
+        o.get("relics").and_then(Value::as_array).ok_or_else(|| ImportError::new("Sauvegarde Fribbels illisible : liste « relics » introuvable."))?;
     let mut warnings = Vec::new();
     let mut ignored = Ignored::default();
     let mut relics: Vec<InventoryRelic> = Vec::new();
@@ -159,7 +160,11 @@ pub fn parse(v: &Value, g: &GameData) -> Result<InventoryImport, ImportError> {
         });
     }
     if outside > 0 {
-        warnings.push(format!("{outside} perso{} hors de ta box non importé{} (leurs pièces restent dans la consigne).", if outside > 1 { "s" } else { "" }, if outside > 1 { "s" } else { "" }));
+        warnings.push(format!(
+            "{outside} perso{} hors de ta box non importé{} (leurs pièces restent dans la consigne).",
+            if outside > 1 { "s" } else { "" },
+            if outside > 1 { "s" } else { "" }
+        ));
     }
     Ok(InventoryImport { source: "fribbels".to_owned(), label: "Optimiseur Fribbels".to_owned(), uid: None, characters, relics, warnings })
 }

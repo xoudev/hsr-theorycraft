@@ -1,0 +1,265 @@
+// Données que Rust (src/view.rs) prépare pour l'interface. Tous les textes arrivent déjà en français et
+// formatés ; l'interface ne calcule rien de métier. Les images sont des clés (voir images.slint).
+
+export struct Choice {
+    value: string,
+    label: string,
+    icon: string,
+}
+
+// Aide côté Rust pour ce que le langage Slint ne sait pas faire (recherche dans une liste).
+export global Helpers {
+    // Index du premier choix dont le libellé commence par `prefix` (sans accents ni casse), en partant après `from`.
+    pure callback first-match(model: [Choice], prefix: string, from: int) -> int;
+}
+
+export enum Route { home, fiche, tester, teams, consigne, settings }
+
+// Un perso, tel que l'accueil et le tableau des départs l'affichent.
+export struct CharRow {
+    id: string,
+    name: string,
+    name-upper: string,
+    status: int,
+    status-label: string,
+    pct: int,
+    pct-text: string,
+    pct-chars: [string],
+    rarity: int,
+    element: string,
+    element-key: string,
+    path: string,
+    path-key: string,
+    actions: int,
+    todo-label: string,
+    todo-priority: int,
+    todo-text: string,
+    a11y: string,
+}
+
+export struct Shelf {
+    status: int,
+    title: string,
+    count-text: string,
+    items: [CharRow],
+}
+
+export struct Figure {
+    label: string,
+    value: string,
+    chars: [string],
+}
+
+export struct SubLine {
+    label: string,
+    icon: string,
+    value: string,
+}
+
+// Une station du plan de ligne (une pièce équipée, ou un emplacement vide).
+export struct RelicStation {
+    slot: string,
+    label: string,
+    has: bool,
+    icon: string,
+    main: string,
+    main-icon: string,
+    verdict: int,
+    verdict-label: string,
+    pct: string,
+    perfection: float,
+    projected: bool,
+    set-name: string,
+    level: string,
+    subs: [SubLine],
+    negative: bool,
+    wrong-main: bool,
+    a11y: string,
+}
+
+export struct TodoRow {
+    priority: int,
+    label: string,
+    text: string,
+    slot: string,
+    slot-label: string,
+    icon: string,
+}
+
+export struct ThresholdRow {
+    icon: string,
+    text: string,
+    note: string,
+    tone: int,
+    progress: float,
+}
+
+export struct SetLine {
+    icons: [string],
+    count: string,
+    names: string,
+}
+
+export struct StatChip {
+    icon: string,
+    label: string,
+}
+
+export struct MainStatRow {
+    slot: string,
+    stats: [StatChip],
+    origin: string,
+}
+
+export struct WeightRow {
+    icon: string,
+    label: string,
+    weight: float,
+    value: string,
+}
+
+export struct ConeRow {
+    icon: string,
+    name: string,
+    sup: string,
+    note: string,
+    equipped: bool,
+}
+
+export struct TraceRow {
+    rank: string,
+    label: string,
+    target: string,
+    current: string,
+}
+
+export struct EditRow {
+    key: string,
+    label: string,
+    icon: string,
+    value: string,
+}
+
+// Ligne de calcul du verdict (« Voir le calcul »).
+export struct CalcLine {
+    stat: string,
+    value: string,
+    rolls: string,
+    weight: string,
+    points: string,
+    forbidden: bool,
+}
+
+export struct ScoreView {
+    verdict: int,
+    verdict-label: string,
+    help: string,
+    quality: string,
+    projected: bool,
+    main-text: string,
+    main-bad: bool,
+    set-text: string,
+    set-off: bool,
+    projection: string,
+    negatives: [string],
+    lines: [CalcLine],
+    total: string,
+}
+
+export struct SlotButton {
+    key: string,
+    label: string,
+    icon: string,
+    selected: bool,
+    enabled: bool,
+}
+
+export struct SubRow {
+    stat: string,
+    label: string,
+    icon: string,
+    value: string,
+    options: [Choice],
+    current: int,
+    rolls: string,
+    impossible: bool,
+    roll-low: string,
+    roll-mid: string,
+    roll-high: string,
+}
+
+export struct OtherRow {
+    id: string,
+    name: string,
+    verdict: int,
+    verdict-label: string,
+    pct: string,
+    perfection: float,
+    note: string,
+}
+
+export struct ComboRow {
+    label: string,
+    sub: string,
+    feasible: bool,
+}
+
+export struct MemberCard {
+    id: string,
+    name: string,
+    pct: string,
+    completion: float,
+    has-data: bool,
+    note: string,
+    cone-icon: string,
+    cone-name: string,
+    downgraded: bool,
+}
+
+export struct TeamBlock {
+    name: string,
+    index-label: string,
+    members: [MemberCard],
+    notes: string,
+}
+
+export struct FarmStop {
+    icon: string,
+    name: string,
+    kind: string,
+    demand: string,
+    ratio: float,
+    needs: string,
+}
+
+export struct StoredRelic {
+    uid: string,
+    icon: string,
+    slot-label: string,
+    set-name: string,
+    main: string,
+    main-icon: string,
+    level: string,
+    decision: int,
+    decision-label: string,
+    best-for: string,
+    best-pct: string,
+    equipped-by: string,
+    locked: bool,
+    subs: [SubLine],
+    a11y: string,
+}
+
+export struct PaletteItem {
+    kind: string,
+    id: string,
+    label: string,
+    hint: string,
+    icon: string,
+}
+
+export struct SourceRow {
+    label: string,
+    detail: string,
+    url: string,
+}

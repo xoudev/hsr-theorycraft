@@ -49,10 +49,22 @@ impl Ignored {
             out.push(format!("{} pièce{} sous 5★ ignorée{} (l'appli note les 5★).", self.low_rarity, plural(self.low_rarity), plural(self.low_rarity)));
         }
         if self.unreadable > 0 {
-            out.push(format!("{} pièce{} illisible{} ignorée{} (champ manquant ou inconnu).", self.unreadable, plural(self.unreadable), plural(self.unreadable), plural(self.unreadable)));
+            out.push(format!(
+                "{} pièce{} illisible{} ignorée{} (champ manquant ou inconnu).",
+                self.unreadable,
+                plural(self.unreadable),
+                plural(self.unreadable),
+                plural(self.unreadable)
+            ));
         }
         if self.impossible > 0 {
-            out.push(format!("{} pièce{} impossible{} dans le jeu ignorée{} (stat principale ou sous-stats incohérentes).", self.impossible, plural(self.impossible), plural(self.impossible), plural(self.impossible)));
+            out.push(format!(
+                "{} pièce{} impossible{} dans le jeu ignorée{} (stat principale ou sous-stats incohérentes).",
+                self.impossible,
+                plural(self.impossible),
+                plural(self.impossible),
+                plural(self.impossible)
+            ));
         }
         if self.over_limit > 0 {
             out.push(format!("{} pièce{} au-delà de la limite de l'appli ignorée{}.", self.over_limit, plural(self.over_limit), plural(self.over_limit)));
@@ -95,5 +107,6 @@ pub fn merge_inventory(state: &mut AccountState, imp: &InventoryImport, now: &st
         c.updated_at = now.to_owned();
     }
     state.inventory = Some(Inventory { imported_at: now.to_owned(), source: imp.source.clone(), relics: imp.relics.clone() });
-    state.last_sync = Some(LastSync { at: now.to_owned(), source: imp.source.clone(), profile_ids: imp.characters.iter().map(|c| c.profile_id.clone()).take(60).collect() });
+    state.last_sync =
+        Some(LastSync { at: now.to_owned(), source: imp.source.clone(), profile_ids: imp.characters.iter().map(|c| c.profile_id.clone()).take(60).collect() });
 }

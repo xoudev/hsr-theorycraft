@@ -1,0 +1,10 @@
+// Images du jeu (StarRailRes) : chargées en arrière-plan par Rust (src/images.rs), gardées en cache disque.
+// `get(clé, gen)` rend l'image si elle est prête, sinon une image vide (le composant affiche alors un repli).
+// `gen` augmente quand de nouvelles images arrivent : les liaisons qui la passent en argument sont réévaluées.
+// Clés : « art:<perso> », « portrait:<perso> », « icon:<perso> », « set:<set> », « piece:<set>:<emplacement> »,
+// « cone:<cône> », « cone-art:<cône> », « elem:<élément> », « path:<voie> », « stat:<stat> ».
+
+export global Images {
+    in-out property <int> gen: 0;
+    pure callback get(key: string, gen: int) -> image;
+}

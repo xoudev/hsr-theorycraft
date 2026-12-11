@@ -1,0 +1,656 @@
+// Coquille de l'appli : barre de ligne, messages, palette de recherche, tiroir, dépôt de fichier.
+import { Theme, Tokens, Motion, Ui } from "theme.slint";
+import { Btn, BtnKind, Clickable, Display, Sign, Field, FocusRing, GameImage } from "widgets.slint";
+import { Route, PaletteItem } from "types.slint";
+import { Nav, Shell } from "state.slint";
+
+// Logo « rail en orbite » : hexagone (silhouette d'une relique), rail elliptique incliné qui passe derrière
+// puis devant, trois graduations aux seuils de verdict (40 / 65 / 85 %). Repris du logo web, sans emprunt
+// à la marque du jeu.
+export component LogoMark inherits Rectangle {
+    in property <Tokens> t: Theme.stage;
+    width: 34px;
+    height: 34px;
+    Path {
+        viewbox-width: 64;
+        viewbox-height: 64;
+        width: 100%;
+        height: 100%;
+        commands: "M5.51 43.80A29 10.5 -24 0 1 58.49 20.20";
+        stroke: t.accent.with-alpha(0.45);
+        stroke-width: 2.6px * root.width / 64px;
+        fill: transparent;
+    }
+    Path {
+        viewbox-width: 64;
+        viewbox-height: 64;
+        width: 100%;
+        height: 100%;
+        commands: "M32 15L46.72 23.5V40.5L32 49L17.28 40.5V23.5Z";
+        fill: t.surface-2;
+        stroke: t.ink;
+        stroke-width: 2.8px * root.width / 64px;
+    }
+    Path {
+        viewbox-width: 64;
+        viewbox-height: 64;
+        width: 100%;
+        height: 100%;
+        commands: "M32 22L40.66 27V37L32 42L23.34 37V27Z";
+        fill: transparent;
+        stroke: t.ink.with-alpha(0.35);
+        stroke-width: 1.6px * root.width / 64px;
+    }
+    Path {
+        viewbox-width: 64;
+        viewbox-height: 64;
+        width: 100%;
+        height: 100%;
+        commands: "M58.49 20.20A29 10.5 -24 0 1 5.51 43.80";
+        stroke: t.bg;
+        stroke-width: 7px * root.width / 64px;
+        fill: transparent;
+    }
+    Path {
+        viewbox-width: 64;
+        viewbox-height: 64;
+        width: 100%;
+        height: 100%;
+        commands: "M58.49 20.20A29 10.5 -24 0 1 5.51 43.80";
+        stroke: t.accent;
+        stroke-width: 2.6px * root.width / 64px;
+        stroke-line-cap: round;
+        fill: transparent;
+    }
+    Path {
+        viewbox-width: 64;
+        viewbox-height: 64;
+        width: 100%;
+        height: 100%;
+        commands: "M28.5 46.8L27.25 42.75M49.1 37.05L46.6 33.35M59.5 27L55.6 24.7";
+        stroke: t.accent;
+        stroke-width: 2.2px * root.width / 64px;
+        stroke-line-cap: round;
+        fill: transparent;
+    }
+}
+
+// Une station de la ligne : pastille sur la voie + nom. La station courante porte la rame (dessinée par
+// la barre, voir LineBar) et le nom en gras : forme, couleur et graisse, jamais la couleur seule.
+component Station {
+    in property <string> text;
+    in property <bool> current;
+    in property <Tokens> t: Theme.stage;
+    callback clicked();
+    out property <length> dot-center: 12px + 8px;
+    min-height: 48px;
+    horizontal-stretch: 0;
+    c := Clickable {
+        a11y: root.text;
+        a11y-desc: root.current ? "rubrique actuelle" : "";
+        t: root.t;
+        clicked => {
+            root.clicked();
+        }
+        Rectangle {
+            border-radius: 6px;
+            background: c.pressed ? t.surface-3 : c.hovered && !root.current ? t.surface-2 : transparent;
+        }
+        HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 16px;
+                    height: 16px;
+                    border-radius: 8px;
+                    border-width: 3px;
+                    border-color: root.current ? t.accent : t.faint;
+                    background: t.bg;
+                }
+            }
+            Text {
+                text: root.text;
+                font-size: Ui.meta;
+                font-weight: root.current ? 700 : 400;
+                color: root.current || c.hovered ? t.ink : t.muted;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+        }
+    }
+}
+
+// Voie entre deux stations (décorative).
+component Track inherits Rectangle {
+    in property <Tokens> t: Theme.stage;
+    width: clamp(Ui.vh * 2.2, 16px, 48px);
+    Rectangle {
+        height: 3px;
+        y: (parent.height - self.height) / 2;
+        background: t.line-strong;
+    }
+}
+
+// Barre de ligne, toujours de nuit : le logo, les cinq stations (rubriques), la recherche et le compte.
+// La rame (pastille rouge Express) glisse jusqu'à la station choisie : on voit d'où l'on part et où l'on arrive.
+export component LineBar inherits Rectangle {
+    in property <Tokens> t: Theme.stage;
+    in property <bool> show-consigne: true;
+    callback search();
+    property <Route> here: Nav.route == Route.fiche ? Route.home : Nav.route;
+    height: 72px;
+    background: t.bg;
+    accessible-role: groupbox;
+    accessible-label: "Navigation principale";
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: t.line;
+    }
+    HorizontalLayout {
+        padding-left: clamp(Ui.vh * 3, 16px, 56px);
+        padding-right: clamp(Ui.vh * 3, 16px, 56px);
+        spacing: clamp(Ui.vh * 2.4, 12px, 40px);
+        home := Clickable {
+            a11y: "HSR Theorycraft, accueil";
+            t: root.t;
+            horizontal-stretch: 0;
+            clicked => {
+                Nav.go(Route.home);
+            }
+            HorizontalLayout {
+                spacing: 12px;
+                padding-left: 4px;
+                padding-right: 6px;
+                alignment: start;
+                VerticalLayout {
+                    alignment: center;
+                    LogoMark {
+                        t: root.t;
+                    }
+                }
+                if Ui.vw > 1380px: Text {
+                    text: "HSR THEORYCRAFT";
+                    font-family: Theme.display-font;
+                    font-weight: 800;
+                    font-size: 26px;
+                    color: t.ink;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+            }
+        }
+        line := HorizontalLayout {
+            alignment: start;
+            horizontal-stretch: 0;
+            s0 := Station {
+                text: "Mes personnages";
+                current: root.here == Route.home;
+                t: root.t;
+                clicked => {
+                    Nav.go(Route.home);
+                }
+            }
+            Track {
+                t: root.t;
+            }
+            s1 := Station {
+                text: "Tester une relique";
+                current: root.here == Route.tester;
+                t: root.t;
+                clicked => {
+                    Nav.go(Route.tester);
+                }
+            }
+            Track {
+                t: root.t;
+            }
+            s2 := Station {
+                text: "Équipes";
+                current: root.here == Route.teams;
+                t: root.t;
+                clicked => {
+                    Nav.go(Route.teams);
+                }
+            }
+            Track {
+                t: root.t;
+            }
+            s3 := Station {
+                text: "Consigne";
+                current: root.here == Route.consigne;
+                t: root.t;
+                clicked => {
+                    Nav.go(Route.consigne);
+                }
+            }
+            Track {
+                t: root.t;
+            }
+            s4 := Station {
+                text: "Réglages";
+                current: root.here == Route.settings;
+                t: root.t;
+                clicked => {
+                    Nav.go(Route.settings);
+                }
+            }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+        search := Clickable {
+            a11y: "Rechercher (Ctrl K)";
+            t: root.t;
+            horizontal-stretch: 0;
+            clicked => {
+                root.search();
+            }
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    height: 48px;
+                    border-radius: 6px;
+                    border-width: 1px;
+                    border-color: t.line-strong;
+                    background: search.hovered ? t.surface-2 : transparent;
+                    HorizontalLayout {
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        spacing: 12px;
+                        Path {
+                            width: 20px;
+                            height: 20px;
+                            y: (parent.height - self.height) / 2;
+                            viewbox-width: 24;
+                            viewbox-height: 24;
+                            commands: "M10.5 3.5a7 7 0 1 0 0 14a7 7 0 1 0 0-14M15.6 15.6L21 21";
+                            stroke: t.muted;
+                            stroke-width: 2px;
+                            fill: transparent;
+                        }
+                        if Ui.vw > 1240px: Text {
+                            text: "Rechercher";
+                            font-size: Ui.meta;
+                            color: search.hovered ? t.ink : t.muted;
+                            vertical-alignment: center;
+                            accessible-role: none;
+                        }
+                        if Ui.vw > 1240px: VerticalLayout {
+                            alignment: center;
+                            Rectangle {
+                                border-radius: 4px;
+                                border-width: 1px;
+                                border-color: t.line-strong;
+                                height: 22px;
+                                HorizontalLayout {
+                                    padding-left: 7px;
+                                    padding-right: 7px;
+                                    Text {
+                                        text: "Ctrl K";
+                                        font-size: 12px;
+                                        color: t.muted;
+                                        vertical-alignment: center;
+                                        accessible-role: none;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        // Compte : initiale (pas de photo inventée), pseudo et UID.
+        if Shell.uid != "": HorizontalLayout {
+            spacing: 12px;
+            horizontal-stretch: 0;
+            accessible-role: text;
+            accessible-label: (Shell.account-name != "" ? Shell.account-name + ", " : "") + "UID " + Shell.uid;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 40px;
+                    height: 40px;
+                    border-radius: 20px;
+                    background: t.surface-3;
+                    Text {
+                        text: Shell.initial;
+                        font-family: Theme.display-font;
+                        font-weight: 800;
+                        font-size: 22px;
+                        color: t.ink;
+                        accessible-role: none;
+                    }
+                }
+            }
+            if Ui.vw > 1240px: VerticalLayout {
+                alignment: center;
+                Text {
+                    text: Shell.account-name;
+                    font-size: 15px;
+                    font-weight: 700;
+                    color: t.ink;
+                    accessible-role: none;
+                }
+                Text {
+                    text: "UID " + Shell.uid;
+                    font-size: 13px;
+                    color: t.muted;
+                    accessible-role: none;
+                }
+            }
+        }
+    }
+    // La rame : posée sur la pastille de la station courante, elle glisse quand on change de rubrique.
+    property <length> train-x: line.x + (here == Route.home ? s0.x : here == Route.tester ? s1.x : here == Route.teams ? s2.x : here == Route.consigne ? s3.x : s4.x) + s0.dot-center;
+    Rectangle {
+        x: root.train-x - self.width / 2;
+        y: (root.height - self.height) / 2;
+        width: 34px;
+        height: 22px;
+        border-radius: 11px;
+        background: t.accent;
+        border-width: 3px;
+        border-color: t.bg;
+        animate x { duration: Motion.reduced ? 0ms : 560ms; easing: cubic-bezier(0.65, 0, 0.35, 1); }
+        Rectangle {
+            width: 14px;
+            height: 7px;
+            border-radius: 3.5px;
+            background: t.on-accent;
+        }
+    }
+}
+
+// Message bref (6 s) en bas de l'écran ; « Annuler » rétablit l'état d'avant. Le texte reste lu par les
+// lecteurs d'écran (rôle texte, mis à jour en direct).
+export component Toast inherits Rectangle {
+    in property <Tokens> t: Theme.stage;
+    // Largeur disponible (fenêtre) : fournie par l'appelant.
+    in property <length> room;
+    visible: Shell.toast-visible;
+    height: 60px;
+    width: min(room - 48px, row.preferred-width + 8px);
+    border-radius: 8px;
+    background: t.surface-2;
+    border-width: 1px;
+    border-color: t.line-strong;
+    drop-shadow-blur: 24px;
+    drop-shadow-offset-y: 10px;
+    drop-shadow-color: #00000066;
+    accessible-role: text;
+    accessible-label: Shell.toast-text;
+    row := HorizontalLayout {
+        padding-left: 18px;
+        padding-right: 8px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 10px;
+                height: 10px;
+                border-radius: 1.5px;
+                background: Shell.toast-tone == 1 ? t.ok : Shell.toast-tone == 2 ? t.fail : t.faint;
+            }
+        }
+        Text {
+            text: Shell.toast-text;
+            font-size: Ui.body;
+            color: t.ink;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: none;
+        }
+        if Shell.toast-undo: VerticalLayout {
+            alignment: center;
+            Btn {
+                text: "Annuler";
+                kind: BtnKind.ghost;
+                t: root.t;
+                layer: Ui.layer;
+                font-size: Ui.body;
+                clicked => {
+                    Shell.undo();
+                }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            Btn {
+                text: "×";
+                a11y: "Fermer le message";
+                kind: BtnKind.ghost;
+                t: root.t;
+                layer: Ui.layer;
+                pad-x: 14px;
+                clicked => {
+                    Shell.dismiss-toast();
+                }
+            }
+        }
+    }
+}
+
+// Palette de recherche (Ctrl K ou Y à la manette) : persos, rubriques et actions, au clavier.
+export component PaletteOverlay inherits Rectangle {
+    in property <Tokens> t: Theme.page;
+    property <int> hi: Shell.palette-hi;
+    background: t.scrim;
+    init => {
+        q.focus();
+    }
+    accessible-role: none;
+    TouchArea {
+        clicked => {
+            Shell.palette-open = false;
+        }
+    }
+    panel := Rectangle {
+        x: (parent.width - self.width) / 2;
+        y: min(parent.height * 0.12, 120px);
+        width: min(parent.width - 48px, 720px);
+        height: min(parent.height * 0.76, col.preferred-height);
+        border-radius: 10px;
+        background: t.surface;
+        border-width: 1px;
+        border-color: t.line-strong;
+        drop-shadow-blur: 30px;
+        drop-shadow-offset-y: 14px;
+        drop-shadow-color: #00000059;
+        accessible-role: groupbox;
+        accessible-label: "Recherche";
+        TouchArea { }
+        col := VerticalLayout {
+            padding: 16px;
+            spacing: 12px;
+            q := Field {
+                a11y: "Rechercher un perso, une rubrique ou une action";
+                placeholder: "Un perso, une rubrique, une action…";
+                text: Shell.palette-query;
+                t: root.t;
+                layer: 2;
+                edited(s) => {
+                    Shell.palette-query = s;
+                    Shell.palette-hi = 0;
+                    Shell.palette-search(s);
+                }
+                accepted => {
+                    if (Shell.palette-results.length > 0) {
+                        Shell.palette-run(Shell.palette-results[root.hi]);
+                    }
+                }
+            }
+            if Shell.palette-results.length == 0: Text {
+                text: "Rien ne correspond. Essaie un nom de perso (sans accents si tu veux) ou « importer ».";
+                font-size: Ui.body;
+                color: t.muted;
+                wrap: word-wrap;
+            }
+            Flickable {
+                height: min(Shell.palette-results.length * 52px, 52px * 8);
+                content-height: Shell.palette-results.length * 52px;
+                content-y: -max(0, root.hi - 7) * 52px;
+                for it[i] in Shell.palette-results: Rectangle {
+                    y: i * 52px;
+                    height: 52px;
+                    border-radius: 6px;
+                    background: i == root.hi ? t.surface-3 : ta.has-hover ? t.surface-2 : transparent;
+                    accessible-role: button;
+                    accessible-label: it.label + (it.hint != "" ? ", " + it.hint : "");
+                    accessible-action-default => {
+                        Shell.palette-run(it);
+                    }
+                    Rectangle {
+                        x: 0;
+                        width: 3px;
+                        height: parent.height - 18px;
+                        border-radius: 1.5px;
+                        background: i == root.hi ? t.accent : transparent;
+                    }
+                    HorizontalLayout {
+                        padding-left: 14px;
+                        padding-right: 14px;
+                        spacing: 12px;
+                        Rectangle {
+                            width: 36px;
+                            VerticalLayout {
+                                alignment: center;
+                                if it.icon != "": GameImage {
+                                    key: it.icon;
+                                    height: 36px;
+                                    radius: 4px;
+                                    t: root.t;
+                                }
+                            }
+                        }
+                        Text {
+                            text: it.label;
+                            font-size: Ui.meta;
+                            font-weight: i == root.hi ? 700 : 400;
+                            color: t.ink;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            horizontal-stretch: 1;
+                            accessible-role: none;
+                        }
+                        Text {
+                            text: it.hint;
+                            font-size: Ui.small;
+                            color: t.muted;
+                            vertical-alignment: center;
+                            accessible-role: none;
+                        }
+                    }
+                    ta := TouchArea {
+                        mouse-cursor: MouseCursor.pointer;
+                        clicked => {
+                            Shell.palette-run(it);
+                        }
+                    }
+                }
+            }
+            Text {
+                text: "Haut et Bas pour choisir, Entrée pour ouvrir, Échap pour fermer.";
+                font-size: Ui.small;
+                color: t.muted;
+            }
+        }
+    }
+}
+
+// Tiroir latéral modal (saisie d'une pièce, critères). Se ferme par Échap, B à la manette, le bouton
+// « Fermer » ou un clic sur le voile. Tant qu'il est ouvert, seules ses commandes prennent le focus.
+export component Drawer inherits Rectangle {
+    in property <string> title;
+    in property <Tokens> t: Theme.page;
+    in property <length> panel-width: min(root.width * 0.86, 1180px);
+    callback close();
+    background: t.scrim;
+    TouchArea {
+        clicked => {
+            root.close();
+        }
+    }
+    panel := Rectangle {
+        x: parent.width - self.width;
+        width: root.panel-width;
+        background: t.bg;
+        border-width: 1px;
+        border-color: t.line-strong;
+        accessible-role: groupbox;
+        accessible-label: root.title;
+        TouchArea { }
+        VerticalLayout {
+            HorizontalLayout {
+                padding-left: 32px;
+                padding-right: 20px;
+                padding-top: 18px;
+                padding-bottom: 14px;
+                spacing: 16px;
+                Display {
+                    text: root.title;
+                    t: root.t;
+                    font-size: Ui.h2;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    close-btn := Btn {
+                        text: "Fermer";
+                        t: root.t;
+                        layer: 1;
+                        clicked => {
+                            root.close();
+                        }
+                    }
+                }
+            }
+            Rectangle {
+                height: 1px;
+                background: t.line;
+            }
+            @children
+        }
+    }
+    public function focus-close() {
+        close-btn.focus();
+    }
+}
+
+// Voile affiché pendant qu'un fichier est tenu au-dessus de la fenêtre.
+export component DropOverlay inherits Rectangle {
+    in property <Tokens> t: Theme.stage;
+    background: #100d0ce6;
+    accessible-role: text;
+    accessible-label: "Dépose le fichier pour l'importer";
+    Rectangle {
+        x: 32px;
+        y: 32px;
+        width: parent.width - 64px;
+        height: parent.height - 64px;
+        border-radius: 12px;
+        border-width: 3px;
+        border-color: t.accent;
+        VerticalLayout {
+            alignment: center;
+            spacing: 14px;
+            Display {
+                text: "DÉPOSE LE FICHIER ICI";
+                t: root.t;
+                font-size: 64px;
+                horizontal-alignment: center;
+            }
+            Text {
+                text: "Sauvegarde de l'appli, export d'un scanner de reliques (Reliquary Archiver, HSR-Scanner) ou sauvegarde Fribbels.";
+                font-size: Ui.lead;
+                color: t.muted;
+                horizontal-alignment: center;
+                wrap: word-wrap;
+            }
+        }
+    }
+}

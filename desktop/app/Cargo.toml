@@ -1,0 +1,65 @@
+[package]
+name = "hsr-app"
+description = "HSR Theorycraft pour le bureau : interface Slint (Linux, Windows) au-dessus de hsr-core."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+default-run = "hsr-theorycraft"
+
+[[bin]]
+name = "hsr-theorycraft"
+path = "src/main.rs"
+
+[lib]
+name = "hsr_app"
+path = "src/lib.rs"
+
+[dependencies]
+hsr-core = { path = "../core" }
+serde.workspace = true
+serde_json.workspace = true
+time.workspace = true
+# Interface : moteur winit, rendu OpenGL (femtovg) avec repli logiciel, accessibilité (AccessKit).
+# `unstable-winit-030` donne accès aux évènements winit bruts : c'est par là qu'arrive un fichier déposé
+# sur la fenêtre (glisser-déposer). Version figée : cette API n'est stable qu'à version égale.
+slint = { version = "=1.19.1", default-features = false, features = [
+    "std",
+    "compat-1-2",
+    "backend-winit",
+    "renderer-femtovg",
+    "renderer-software",
+    "accessibility",
+    "unstable-winit-030",
+] }
+# Réseau : vitrine Mihomo et images StarRailRes. TLS rustls, certificats du système (platform-verifier),
+# pas de redirection suivie, tailles et délais bornés (voir src/net.rs).
+ureq = { version = "=3.6.0", default-features = false, features = ["rustls", "platform-verifier", "gzip"] }
+# Décodage des images téléchargées : PNG seulement, avec limites de taille (src/images.rs).
+image = { version = "=0.25.10", default-features = false, features = ["png"] }
+# Boîtes de dialogue natives (ouvrir, enregistrer) : portail XDG sous Linux, API Windows sous Windows.
+rfd = { version = "=0.18.0", default-features = false, features = ["xdg-portal"] }
+# Manettes (XInput sous Windows, evdev sous Linux).
+gilrs = { version = "=0.11.2", default-features = false, features = ["xinput"] }
+# Dossiers de l'utilisateur (données, cache) selon les conventions de chaque système.
+directories = "=6.0.0"
+
+[build-dependencies]
+slint-build = "=1.19.1"
+
+[dev-dependencies]
+i-slint-backend-testing = "=1.19.1"
+png = "=0.18.1"
+
+# Mêmes règles que l'espace de travail, sauf `unsafe_code` : « deny » au lieu de « forbid ». Le code que
+# Slint génère pour l'interface (include_modules!) pose lui-même un `#[allow(unsafe_code)]` sur ses tables
+# de fonctions, ce que « forbid » refuse. Notre propre code reste interdit d'`unsafe` : seul le module
+# généré porte l'exception, et la CI vérifie qu'aucun `unsafe` n'apparaît dans src/ (voir le workflow).
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+unwrap_used = "warn"
+expect_used = "warn"
+panic = "warn"

@@ -11,8 +11,7 @@ use serde::Serialize;
 use crate::data::{GameData, GenFribbelsScoring, GenFribbelsSets, GenScoringEntry};
 use crate::stats::{RelicSlot, RelicStatKey, SubstatKey, VARIABLE_SLOTS};
 use crate::types::{
-    CavernRequirement, Confidence, CustomBuildOverride, DataOrigin, LightConeRec, NegativeRule, SetOption, TeamRole, Threshold,
-    TracePriority, VerifiedBuild,
+    CavernRequirement, Confidence, CustomBuildOverride, DataOrigin, LightConeRec, NegativeRule, SetOption, TeamRole, Threshold, TracePriority, VerifiedBuild,
 };
 
 /// Poids minimal pour qu'une stat principale StarRailScore soit jugée acceptable (poids entre 0 et 1).

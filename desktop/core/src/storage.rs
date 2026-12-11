@@ -103,7 +103,9 @@ impl Store {
         {
             // La copie rechargée redevient le compte courant, pour que le prochain lancement la retrouve.
             let _ = self.write_atomic(ACCOUNT_FILE, t.as_bytes());
-            return LoadOutcome { account: a, notice: Some(format!("Ton compte était illisible ({kept_msg}). La sauvegarde précédente a été rechargée.")) };
+            return LoadOutcome {
+                account: a, notice: Some(format!("Ton compte était illisible ({kept_msg}). La sauvegarde précédente a été rechargée."))
+            };
         }
         LoadOutcome { account: empty(), notice: Some(format!("Ton compte était illisible ({kept_msg}). L'appli repart d'un compte vide.")) }
     }

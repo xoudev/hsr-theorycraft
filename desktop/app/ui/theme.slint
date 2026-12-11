@@ -1,0 +1,125 @@
+// Jetons de l'Express (v8, bureau) : mêmes couleurs que la v7 web (contrastes mesurés, voir DESIGN.md).
+//  - `Theme.page` suit le thème choisi (Jour ou Nuit) ;
+//  - `Theme.stage` est toujours de nuit : le quai de l'accueil, la vitrine de la fiche, la barre de ligne et
+//    le verdict du testeur sont des scènes éclairées de nuit posées dans la page, comme dans la version web.
+// Polices : Big Shoulders Display (signalétique de gare, capitales condensées) pour les titres et les
+// chiffres des tableaux ; Overpass (lisible en petit, dessinée pour la signalisation) pour le texte.
+
+export struct Tokens {
+    bg: color,
+    surface: color,
+    surface-2: color,
+    surface-3: color,
+    line: color,
+    line-strong: color,
+    ink: color,
+    muted: color,
+    faint: color,
+    accent: color,
+    accent-ink: color,
+    on-accent: color,
+    fail: color,
+    warn: color,
+    ok: color,
+    best: color,
+    tile: color,
+    tile-ink: color,
+    board: color,
+    scrim: color,
+    r5: color,
+    r4: color,
+    is-night: bool,
+}
+
+export global Theme {
+    // Choix de l'utilisateur (Réglages) : 0 suit le système, 1 Jour, 2 Nuit.
+    in-out property <int> choice: 0;
+    // Thème du système (lu par la fenêtre, voir main.slint).
+    in-out property <bool> system-dark: false;
+    out property <bool> night: choice == 2 || (choice == 0 && system-dark);
+    out property <Tokens> day: {
+        bg: #f2eadb,
+        surface: #fbf6ec,
+        surface-2: #ebe2d0,
+        surface-3: #dfd3bd,
+        line: #18130f1f,
+        line-strong: #18130f42,
+        ink: #18130f,
+        muted: #4a4036,
+        faint: #5b5044,
+        accent: #b8241c,
+        accent-ink: #9c1e17,
+        on-accent: #fff8ee,
+        fail: #a64600,
+        warn: #7a5d00,
+        ok: #18693c,
+        best: #1d5899,
+        tile: #2f2825,
+        tile-ink: #f6eedd,
+        board: #0d0b0a,
+        scrim: #18130f8c,
+        r5: #8f5c00,
+        r4: #5c43b5,
+        is-night: false,
+    };
+    out property <Tokens> nightly: {
+        bg: #100d0c,
+        surface: #191513,
+        surface-2: #221d1a,
+        surface-3: #2d2622,
+        line: #f4ecdc1a,
+        line-strong: #f4ecdc38,
+        ink: #f4ecdc,
+        muted: #c8bca8,
+        faint: #ab9f8b,
+        accent: #c42b22,
+        accent-ink: #ff8a7c,
+        on-accent: #fff8ee,
+        fail: #ff9a4d,
+        warn: #f2cf5b,
+        ok: #62d394,
+        best: #8fc6ff,
+        tile: #2f2825,
+        tile-ink: #f6eedd,
+        board: #0d0b0a,
+        scrim: #000000a6,
+        r5: #f0bf5c,
+        r4: #b9a0ff,
+        is-night: true,
+    };
+    out property <Tokens> page: night ? nightly : day;
+    out property <Tokens> stage: nightly;
+    out property <string> display-font: "Big Shoulders Display";
+    out property <string> body-font: "Overpass";
+}
+
+// Mouvement : chaque durée tombe à zéro quand l'utilisateur demande moins de mouvement (Réglages, ou le
+// réglage du système lu au démarrage). Raisons écrites dans DESIGN.md (section v8, tableau du mouvement).
+export global Motion {
+    in-out property <bool> reduced: false;
+    out property <duration> fast: reduced ? 0ms : 140ms;
+    out property <duration> base: reduced ? 0ms : 240ms;
+    out property <duration> slow: reduced ? 0ms : 460ms;
+    out property <duration> flap: reduced ? 0ms : 520ms;
+}
+
+// Échelle : le texte grandit un peu sur les grands écrans (télé, 4K) et reste lisible sur un portable.
+// `layer` : couche qui reçoit le clavier (0 la page, 1 un tiroir ouvert, 2 la palette de recherche) ; les
+// commandes des couches du dessous ne prennent plus le focus pendant qu'un panneau est ouvert.
+export global Ui {
+    in-out property <float> k: 1.0;
+    in-out property <length> vh: 9px;
+    // Largeur de la fenêtre : les choix « large ou étroit » s'y réfèrent, jamais à la taille qu'un layout calcule.
+    in-out property <length> vw: 1440px;
+    in-out property <int> layer: 0;
+    // Vrai après une touche (clavier ou manette), faux après un clic : l'anneau de focus ne se montre
+    // qu'à qui navigue au clavier (comme :focus-visible sur le web).
+    in-out property <bool> keyboard: false;
+    out property <length> body: 15px * k;
+    out property <length> small: 13px * k;
+    out property <length> meta: 17px * k;
+    out property <length> lead: 19px * k;
+    out property <length> h3: 26px * k;
+    out property <length> h2: 34px * k;
+    out property <length> pad: 56px * k;
+}

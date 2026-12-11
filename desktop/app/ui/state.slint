@@ -1,0 +1,312 @@
+// État de l'interface, rempli par Rust (src/app.rs) ; les rappels (callbacks) remontent les actions.
+import {
+    Route, CharRow, Shelf, Figure, RelicStation, TodoRow, ThresholdRow, SetLine, MainStatRow, WeightRow,
+    ConeRow, TraceRow, EditRow, ScoreView, SlotButton, SubRow, Choice, OtherRow, ComboRow, TeamBlock,
+    FarmStop, StoredRelic, PaletteItem, SourceRow,
+} from "types.slint";
+
+// Où l'on est, et comment aller ailleurs.
+export global Nav {
+    in-out property <Route> route: Route.home;
+    in-out property <string> profile: "";
+    // Augmente à chaque changement de vue : les vues rejouent leur entrée (une fois).
+    in-out property <int> visit: 0;
+    callback go(Route);
+    callback open-char(string);
+    callback test-for(string);
+    callback back();
+    callback open-url(string);
+    // Manette (LB / RB) : rubrique précédente ou suivante.
+    callback step-station(bool);
+}
+
+// Coquille : compte, messages, palette de recherche, dépôt de fichier.
+export global Shell {
+    in property <string> account-name: "";
+    in property <string> uid: "";
+    in property <string> initial: "";
+    in property <bool> has-inventory: false;
+    // Message bref en bas de l'écran (avec « Annuler » quand l'action peut l'être).
+    in property <bool> toast-visible: false;
+    in property <string> toast-text: "";
+    in property <int> toast-tone: 0;
+    in property <bool> toast-undo: false;
+    in property <int> toast-id: 0;
+    callback undo();
+    callback dismiss-toast();
+    in-out property <bool> palette-open: false;
+    in-out property <string> palette-query: "";
+    in-out property <int> palette-hi: 0;
+    in property <[PaletteItem]> palette-results: [];
+    callback palette-search(string);
+    callback palette-run(PaletteItem);
+    in property <bool> drop-hover: false;
+    in property <string> busy-text: "";
+    // Manette : déplace le focus (Rust envoie Tab ou Maj+Tab à la fenêtre).
+    callback move-focus(bool);
+}
+
+export global HomeVM {
+    in property <int> filled: 0;
+    in property <int> box-count: 0;
+    in property <bool> has-spot: false;
+    in property <CharRow> spot;
+    in property <bool> pinned: true;
+    in property <[CharRow]> board: [];
+    in property <[CharRow]> recent: [];
+    in property <[Shelf]> shelves: [];
+    in property <bool> all-good: false;
+    callback pick(string);
+    callback load-demo();
+}
+
+export global FicheVM {
+    in property <string> id;
+    in property <string> name;
+    in property <string> name-upper;
+    in property <int> rarity;
+    in property <string> element;
+    in property <string> element-key;
+    in property <string> path;
+    in property <string> path-key;
+    in property <string> role;
+    in property <color> line-color: #8a7cf0;
+    in property <int> status;
+    in property <string> status-label;
+    in property <string> sentence;
+    in property <bool> has-data;
+    in property <[Figure]> figures;
+    in property <int> todo-count: -1;
+    in property <string> todo-badge;
+    in property <int> relic-count;
+    in property <string> prev-id;
+    in property <string> prev-name;
+    in property <string> next-id;
+    in property <string> next-name;
+    in property <[string]> coherence;
+    in property <string> cavern-label;
+    in property <string> planar-label;
+    in property <[RelicStation]> stations;
+    in property <[float]> ticks;
+    // À faire
+    in property <[TodoRow]> todos;
+    in property <[ThresholdRow]> thresholds;
+    in property <string> threshold-origin;
+    // Build conseillé
+    in property <string> confidence;
+    in property <int> confidence-tone;
+    in property <string> source-line;
+    in property <bool> demo;
+    in property <string> prydwen-url;
+    in property <string> fribbels-url;
+    in property <string> set-origin;
+    in property <[Choice]> set-options;
+    in property <int> set-option-index;
+    in property <[SetLine]> set-lines;
+    in property <string> set-note;
+    in property <string> set-check;
+    in property <bool> set-check-ok;
+    in property <bool> has-sets;
+    in property <[MainStatRow]> main-rows;
+    in property <[WeightRow]> weights;
+    in property <string> weight-origin;
+    in property <[string]> notes;
+    in property <[ConeRow]> cones;
+    in property <string> top-cone;
+    in property <string> equipped-other;
+    in property <[TraceRow]> traces;
+    // Stats et traces
+    in property <[EditRow]> stat-fields;
+    in property <[EditRow]> trace-fields;
+    in property <string> stats-date;
+    callback set-option(string);
+    callback edit-stat(string, string);
+    callback edit-trace(string, string);
+    callback open-slot(string);
+    callback open-criteria();
+    // Tiroirs
+    in-out property <bool> drawer-relic: false;
+    in-out property <bool> drawer-criteria: false;
+    in property <string> drawer-title;
+    in property <bool> drawer-has-relic;
+    callback save-relic();
+    callback remove-relic();
+    callback close-drawer();
+}
+
+// Saisie d'une relique (fiche et testeur) : Rust garde le brouillon et renvoie tout l'état à chaque modif.
+export global FormVM {
+    in property <bool> lock-slot: false;
+    in property <[SlotButton]> slots;
+    in property <string> slot;
+    in property <bool> cavern: true;
+    in property <[Choice]> sets;
+    in property <int> set-index: -1;
+    in property <string> set-icon;
+    in property <[Choice]> mains;
+    in property <int> main-index: 0;
+    in property <string> level: "15";
+    in property <[Choice]> recent-sets;
+    in property <string> set-id;
+    in property <[SubRow]> subs;
+    in property <[string]> errors;
+    in property <bool> complete: false;
+    in property <bool> has-score: false;
+    in property <ScoreView> score;
+    callback set-slot(string);
+    callback set-set(string);
+    callback set-main(string);
+    callback set-level(string);
+    callback set-sub-stat(int, string);
+    callback set-sub-value(int, string);
+    callback add-roll(int, string);
+    callback clear-sub(int);
+}
+
+export global TesterVM {
+    in property <string> target;
+    in property <string> target-name;
+    in property <[Choice]> targets;
+    in property <int> target-index: 0;
+    in property <[Choice]> recent;
+    in property <bool> has-verdict: false;
+    in property <int> decision: 2;
+    in property <string> title;
+    in property <string> body;
+    in property <string> destination;
+    in property <string> piece-icon;
+    in property <string> piece-label;
+    in property <int> stamp: 0;
+    in property <bool> has-target-score: false;
+    in property <ScoreView> target-score;
+    in property <string> others-title;
+    in property <string> others-hint;
+    in property <[OtherRow]> others;
+    in property <[float]> ticks;
+    in property <string> from-inventory;
+    callback pick-target(string);
+    callback next-piece();
+    callback clear-all();
+}
+
+export global TeamsVM {
+    in property <[ComboRow]> combos;
+    in property <int> selected: 0;
+    in property <[string]> issues;
+    in property <[TeamBlock]> teams;
+    in property <[FarmStop]> farm;
+    in property <string> farm-intro;
+    callback select(int);
+}
+
+export global ConsigneVM {
+    in property <bool> has-inventory: false;
+    in property <bool> busy: false;
+    in property <string> source-line;
+    in property <string> summary;
+    in property <int> filter: 0;
+    in property <[string]> filters;
+    in property <[StoredRelic]> items;
+    in property <string> empty-text;
+    callback set-filter(int);
+    callback test-relic(string);
+}
+
+export global SettingsVM {
+    in-out property <int> section: 0;
+    in-out property <string> uid;
+    in property <bool> busy: false;
+    in property <string> status-text;
+    in property <int> status-tone: 0;
+    in property <string> last-sync;
+    // Fichier lu, en attente de confirmation.
+    in property <bool> has-preview: false;
+    in property <string> preview-title;
+    in property <[string]> preview-lines;
+    in property <[string]> preview-warnings;
+    in property <string> preview-action;
+    callback import-showcase(string);
+    callback pick-file();
+    callback confirm-import();
+    callback cancel-import();
+    callback export-backup();
+    callback clear-all();
+    in-out property <bool> confirm-clear: false;
+    in property <int> theme: 0;
+    in property <int> motion: 0;
+    in property <bool> gamepad: true;
+    // État de la manette (« Aucune manette branchée », « Manette : Xbox Wireless Controller »…).
+    in property <string> gamepad-status;
+    in property <bool> net-images: true;
+    callback set-theme(int);
+    callback set-motion(int);
+    callback set-gamepad(bool);
+    callback set-net-images(bool);
+    in-out property <string> thr-transition;
+    in-out property <string> thr-solid;
+    in-out property <string> thr-god;
+    in property <string> thr-error;
+    callback save-thresholds(string, string, string);
+    callback reset-thresholds();
+    in property <bool> include-unknown: true;
+    // « Aujourd'hui : X, Y. » (persos sans sets connus), sous la case à cocher.
+    in property <string> include-unknown-hint;
+    callback set-include-unknown(bool);
+    in property <[SourceRow]> sources;
+    in property <string> data-dir;
+    in property <string> generated;
+    callback open-data-dir();
+    callback clear-image-cache();
+}
+
+// Critères d'un perso (« Modifier les critères ») : poids, stats principales, sets, seuils.
+export struct WeightEdit {
+    key: string,
+    label: string,
+    icon: string,
+    step: int,
+}
+
+export struct StatToggle {
+    key: string,
+    label: string,
+    on: bool,
+}
+
+export struct MainEdit {
+    slot: string,
+    label: string,
+    options: [StatToggle],
+}
+
+export struct SetToggle {
+    id: string,
+    label: string,
+    icon: string,
+    on: bool,
+}
+
+export struct ThresholdEdit {
+    stat: string,
+    label: string,
+    value: string,
+}
+
+export global CriteriaVM {
+    in property <[WeightEdit]> weights;
+    in property <[MainEdit]> mains;
+    in property <[SetToggle]> cavern;
+    in property <[SetToggle]> planar;
+    in property <[ThresholdEdit]> thresholds;
+    in property <[Choice]> threshold-stats;
+    in property <string> error;
+    in property <bool> has-custom: false;
+    callback set-weight(string, int);
+    callback toggle-main(string, string);
+    callback toggle-set(string);
+    callback set-threshold(int, string);
+    callback remove-threshold(int);
+    callback add-threshold(string);
+    callback save();
+    callback reset();
+}

@@ -1,0 +1,4 @@
+# Lignes longues assumées : le code décrit surtout des données et des textes français complets.
+edition = "2024"
+max_width = 160
+use_small_heuristics = "Max"

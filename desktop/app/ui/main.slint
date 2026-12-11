@@ -1,0 +1,127 @@
+// Fenêtre de l'appli : la barre de ligne en haut, la rubrique courante dessous, puis les couches
+// (tiroir, palette de recherche, message, dépôt de fichier).
+import "../fonts/BigShouldersDisplay.ttf";
+import "../fonts/Overpass.ttf";
+import { Palette } from "std-widgets.slint";
+import { Theme, Tokens, Motion, Ui } from "theme.slint";
+import { Images } from "images.slint";
+import { Route, Helpers, Choice } from "types.slint";
+import { Nav, Shell, HomeVM, FicheVM, FormVM, TesterVM, TeamsVM, ConsigneVM, SettingsVM, CriteriaVM } from "state.slint";
+import { LineBar, Toast, PaletteOverlay, Drawer, DropOverlay } from "shell.slint";
+import { HomeView } from "home.slint";
+
+export { Theme, Motion, Ui, Images, Helpers, Nav, Shell, HomeVM, FicheVM, FormVM, TesterVM, TeamsVM, ConsigneVM, SettingsVM, CriteriaVM }
+
+export component AppWindow inherits Window {
+    title: "HSR Theorycraft";
+    preferred-width: 1440px;
+    preferred-height: 900px;
+    min-width: 1024px;
+    min-height: 680px;
+    default-font-family: "Overpass";
+    background: Theme.page.bg;
+    // Thème du système (clair ou sombre), suivi quand le réglage « Thème » vaut « Système ».
+    property <bool> sys-dark: Palette.color-scheme == ColorScheme.dark;
+    changed sys-dark => {
+        Theme.system-dark = self.sys-dark;
+    }
+    // Échelle du texte et unité « hauteur d'écran » (voir Ui).
+    changed width => {
+        Ui.k = clamp(min(self.width / 1440px, self.height / 900px), 0.92, 1.4);
+        Ui.vw = self.width;
+    }
+    changed height => {
+        Ui.k = clamp(min(self.width / 1440px, self.height / 900px), 0.92, 1.4);
+        Ui.vw = self.width;
+        Ui.vh = self.height / 100;
+    }
+    init => {
+        Theme.system-dark = self.sys-dark;
+        Ui.k = clamp(min(self.width / 1440px, self.height / 900px), 0.92, 1.4);
+        Ui.vw = self.width;
+        Ui.vh = self.height / 100;
+        root-fs.focus();
+    }
+    property <int> layer: Shell.palette-open ? 2 : (FicheVM.drawer-relic || FicheVM.drawer-criteria) ? 1 : 0;
+    changed layer => {
+        Ui.layer = self.layer;
+        if (self.layer == 0) {
+            root-fs.focus();
+        }
+    }
+    root-fs := FocusScope {
+        focus-on-click: false;
+        focus-on-tab-navigation: false;
+        // Raccourcis valables partout (avant que l'élément focalisé ne voie la touche).
+        capture-key-pressed(e) => {
+            Ui.keyboard = true;
+            if (e.modifiers.control && (e.text == "k" || e.text == "K")) {
+                Shell.palette-open = !Shell.palette-open;
+                return accept;
+            }
+            if (Shell.palette-open) {
+                if (e.text == Key.Escape) {
+                    Shell.palette-open = false;
+                    return accept;
+                }
+                if (e.text == Key.UpArrow) {
+                    Shell.palette-hi = max(0, Shell.palette-hi - 1);
+                    return accept;
+                }
+                if (e.text == Key.DownArrow) {
+                    Shell.palette-hi = min(Shell.palette-results.length - 1, Shell.palette-hi + 1);
+                    return accept;
+                }
+            }
+            return reject;
+        }
+        // Touches que personne n'a prises : Échap ferme ou revient en arrière, les flèches déplacent le
+        // focus (clavier et manette), Page préc. / suiv. changent de perso sur la fiche.
+        key-pressed(e) => {
+            if (e.text == Key.Escape) {
+                if (FicheVM.drawer-relic || FicheVM.drawer-criteria) {
+                    FicheVM.close-drawer();
+                } else {
+                    Nav.back();
+                }
+                return accept;
+            }
+            if (e.text == Key.DownArrow || e.text == Key.RightArrow) {
+                Shell.move-focus(true);
+                return accept;
+            }
+            if (e.text == Key.UpArrow || e.text == Key.LeftArrow) {
+                Shell.move-focus(false);
+                return accept;
+            }
+            if (Nav.route == Route.fiche && Ui.layer == 0) {
+                if (e.text == Key.PageUp) {
+                    Nav.open-char(FicheVM.prev-id);
+                    return accept;
+                }
+                if (e.text == Key.PageDown) {
+                    Nav.open-char(FicheVM.next-id);
+                    return accept;
+                }
+            }
+            return reject;
+        }
+        VerticalLayout {
+            LineBar {
+                search => {
+                    Shell.palette-open = true;
+                }
+            }
+            Rectangle {
+                if Nav.route == Route.home: HomeView { }
+            }
+        }
+        if Shell.palette-open: PaletteOverlay { }
+        Toast {
+            room: parent.width;
+            x: (parent.width - self.width) / 2;
+            y: parent.height - self.height - 28px;
+        }
+        if Shell.drop-hover: DropOverlay { }
+    }
+}

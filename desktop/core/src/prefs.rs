@@ -1,5 +1,6 @@
 //! Préférences d'interface, rangées à part du compte (comme `src/store/uiPrefs.tsx`) : persos récents,
-//! derniers sets saisis, cible du testeur, thème, plus deux réglages propres au bureau (mouvement, manette).
+//! derniers sets saisis, cible du testeur, thème, plus trois réglages propres au bureau (mouvement, manette,
+//! téléchargement des images).
 //! Lecture tolérante : une entrée invalide est retirée, jamais l'ensemble perdu.
 
 use serde::{Deserialize, Serialize};
@@ -38,11 +39,22 @@ pub struct UiPrefs {
     pub theme: Theme,
     pub motion: Motion,
     pub gamepad: bool,
+    /// Télécharger les images manquantes (jsDelivr). Faux : seules les images déjà en cache s'affichent.
+    pub net_images: bool,
 }
 
 impl Default for UiPrefs {
     fn default() -> Self {
-        UiPrefs { version: 1, recent_profiles: Vec::new(), recent_sets: Vec::new(), drop_target: String::new(), theme: Theme::System, motion: Motion::System, gamepad: true }
+        UiPrefs {
+            version: 1,
+            recent_profiles: Vec::new(),
+            recent_sets: Vec::new(),
+            drop_target: String::new(),
+            theme: Theme::System,
+            motion: Motion::System,
+            gamepad: true,
+            net_images: true,
+        }
     }
 }
 

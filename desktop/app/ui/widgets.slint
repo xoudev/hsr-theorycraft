@@ -1,0 +1,857 @@
+// Composants de base de l'Express (bureau). Règles communes :
+//  - chaque commande se prend au clavier (Tab, Entrée ou Espace) et à la manette (traduite en touches),
+//    montre un anneau de focus net (2,5 px couleur encre, décalé) et a un nom accessible ;
+//  - survol, appui et désactivé ont chacun leur rendu (pas seulement la couleur : opacité, fond, curseur) ;
+//  - `layer` : une commande ne prend le focus que si sa couche est la couche active (voir Ui.layer).
+import { Theme, Tokens, Motion, Ui } from "theme.slint";
+import { Images } from "images.slint";
+import { Choice, Helpers } from "types.slint";
+
+export { Choice }
+
+export enum BtnKind { primary, secondary, ghost, danger }
+
+// Anneau de focus : dessiné autour de l'élément, jamais à la place de son contour.
+export component FocusRing inherits Rectangle {
+    in property <Tokens> t: Theme.page;
+    in property <length> radius: 6px;
+    // Taille de l'élément entouré (la racine d'un composant ne peut pas lire `parent`).
+    in property <length> w;
+    in property <length> h;
+    x: -5px;
+    y: -5px;
+    width: w + 10px;
+    height: h + 10px;
+    border-radius: radius + 5px;
+    border-width: 2.5px;
+    border-color: t.ink;
+}
+
+// Bouton. Un seul bouton plein (primary, rouge Express) par zone : l'action principale.
+export component Btn {
+    in property <string> text;
+    in property <string> a11y: "";
+    in property <string> a11y-desc: "";
+    in property <BtnKind> kind: BtnKind.secondary;
+    in property <bool> enabled: true;
+    in property <bool> toggle: false;
+    in property <bool> checked: false;
+    in property <Tokens> t: Theme.page;
+    in property <int> layer: 0;
+    in property <length> font-size: Ui.meta;
+    in property <string> badge: "";
+    in property <length> pad-x: 20px;
+    callback clicked();
+    out property <bool> has-focus: fs.has-focus;
+    forward-focus: fs;
+    min-height: 46px;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    accessible-role: button;
+    accessible-label: a11y != "" ? a11y : text;
+    accessible-description: a11y-desc;
+    accessible-enabled: enabled;
+    accessible-checkable: toggle;
+    accessible-checked: checked;
+    accessible-action-default => {
+        if (root.enabled) {
+            root.clicked();
+        }
+    }
+    property <bool> live: enabled && Ui.layer == layer;
+    property <color> fill: kind == BtnKind.primary ? t.accent : (checked ? t.surface-3 : transparent);
+    bg := Rectangle {
+        border-radius: 6px;
+        background: !root.enabled ? root.fill
+            : ta.pressed ? (kind == BtnKind.primary ? root.fill.darker(0.12) : t.surface-3)
+            : ta.has-hover ? (kind == BtnKind.primary ? root.fill.brighter(0.12) : t.surface-2)
+            : root.fill;
+        border-width: kind == BtnKind.secondary || kind == BtnKind.danger ? 2px : (checked ? 2px : 0px);
+        border-color: kind == BtnKind.danger ? t.fail : (checked ? t.accent : t.line-strong);
+        opacity: root.enabled ? 1 : 0.45;
+        animate background { duration: Motion.fast; }
+    }
+    HorizontalLayout {
+        padding-left: root.pad-x;
+        padding-right: root.pad-x;
+        spacing: 10px;
+        alignment: center;
+        opacity: root.enabled ? 1 : 0.55;
+        label := Text {
+            text: root.text;
+            min-width: self.preferred-width;
+            font-size: root.font-size;
+            font-weight: 700;
+            vertical-alignment: center;
+            color: kind == BtnKind.primary ? t.on-accent : kind == BtnKind.danger ? t.fail : t.ink;
+            accessible-role: none;
+        }
+        if root.badge != "": Text {
+            text: root.badge;
+            font-size: root.font-size;
+            font-weight: 800;
+            vertical-alignment: center;
+            color: kind == BtnKind.primary ? t.on-accent : t.muted;
+            accessible-role: none;
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.not-allowed;
+        enabled: root.live;
+        clicked => {
+            Ui.keyboard = false;
+            root.clicked();
+        }
+    }
+    fs := FocusScope {
+        enabled: root.live;
+        focus-on-click: false;
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    if fs.has-focus && Ui.keyboard: FocusRing {
+        t: root.t;
+        w: root.width;
+        h: root.height;
+    }
+}
+
+// Surface cliquable générique (ligne de tableau, billet, station) : la mise en forme vient du contenu.
+export component Clickable {
+    in property <string> a11y;
+    in property <string> a11y-desc: "";
+    in property <bool> enabled: true;
+    in property <bool> toggle: false;
+    in property <bool> checked: false;
+    in property <Tokens> t: Theme.page;
+    in property <int> layer: 0;
+    in property <length> radius: 6px;
+    callback clicked();
+    out property <bool> hovered: ta.has-hover;
+    out property <bool> pressed: ta.pressed;
+    out property <bool> has-focus: fs.has-focus;
+    forward-focus: fs;
+    accessible-role: button;
+    accessible-label: a11y;
+    accessible-description: a11y-desc;
+    accessible-enabled: enabled;
+    accessible-checkable: toggle;
+    accessible-checked: checked;
+    accessible-action-default => {
+        if (root.enabled) {
+            root.clicked();
+        }
+    }
+    property <bool> live: enabled && Ui.layer == layer;
+    @children
+    ta := TouchArea {
+        mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.not-allowed;
+        enabled: root.live;
+        clicked => {
+            Ui.keyboard = false;
+            root.clicked();
+        }
+    }
+    fs := FocusScope {
+        enabled: root.live;
+        focus-on-click: false;
+        key-pressed(e) => {
+            if (e.text == Key.Return || e.text == " ") {
+                root.clicked();
+                return accept;
+            }
+            return reject;
+        }
+    }
+    if fs.has-focus && Ui.keyboard: FocusRing {
+        t: root.t;
+        w: root.width;
+        h: root.height;
+        radius: root.radius;
+    }
+}
+
+// Lien texte souligné (ouvre une vue, ou un site externe : la flèche oblique ne sert qu'à ce cas).
+export component LinkText {
+    in property <string> text;
+    in property <string> a11y: "";
+    in property <Tokens> t: Theme.page;
+    in property <int> layer: 0;
+    in property <length> font-size: Ui.body;
+    in property <bool> external: false;
+    callback clicked();
+    min-height: 32px;
+    horizontal-stretch: 0;
+    c := Clickable {
+        a11y: root.a11y != "" ? root.a11y : root.text + (root.external ? " (ouvre le navigateur)" : "");
+        t: root.t;
+        layer: root.layer;
+        clicked => {
+            root.clicked();
+        }
+        HorizontalLayout {
+            spacing: 4px;
+            Text {
+                text: root.text;
+                font-size: root.font-size;
+                color: c.hovered ? t.ink : t.muted;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+            if root.external: Text {
+                text: "↗";
+                font-size: root.font-size;
+                color: c.hovered ? t.ink : t.muted;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+        }
+        Rectangle {
+            y: parent.height - 7px;
+            height: 1px;
+            background: c.hovered ? t.ink : t.muted;
+        }
+    }
+}
+
+// Titre de panneau : capitales condensées (Big Shoulders), la voix de la signalétique.
+export component Display inherits Text {
+    in property <Tokens> t: Theme.page;
+    font-family: Theme.display-font;
+    font-weight: 800;
+    color: t.ink;
+    wrap: word-wrap;
+}
+
+// Petit libellé de panneau (« PROCHAIN DÉPART », « DESTINATION ») : même famille, plus petit.
+export component Sign inherits Text {
+    in property <Tokens> t: Theme.page;
+    font-family: Theme.display-font;
+    font-weight: 700;
+    font-size: Ui.body * 1.05;
+    letter-spacing: 0.6px;
+    color: t.ink;
+}
+
+export component Body inherits Text {
+    in property <Tokens> t: Theme.page;
+    font-size: Ui.body;
+    color: t.ink;
+    wrap: word-wrap;
+}
+
+export component Muted inherits Text {
+    in property <Tokens> t: Theme.page;
+    font-size: Ui.body;
+    color: t.muted;
+    wrap: word-wrap;
+}
+
+// État d'un perso : un carré de couleur + le mot (le mot porte le sens, jamais la couleur seule).
+// status : 0 pas de données, 1 à corriger, 2 à améliorer, 3 prêt.
+export component StatusMark {
+    in property <int> status;
+    in property <string> label;
+    in property <Tokens> t: Theme.page;
+    in property <bool> large: false;
+    out property <color> tone: status == 1 ? t.fail : status == 2 ? t.warn : status == 3 ? t.ok : t.faint;
+    horizontal-stretch: 0;
+    HorizontalLayout {
+        spacing: large ? 9px : 6px;
+        alignment: start;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: large ? 11px : 9px;
+                height: self.width;
+                border-radius: 1.5px;
+                background: root.tone;
+            }
+        }
+        Text {
+            text: root.label;
+            font-size: large ? Ui.meta : Ui.small;
+            font-weight: 700;
+            color: root.tone;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+    accessible-role: text;
+    accessible-label: label;
+}
+
+// Verdict d'une relique : -1 aucun, 0 à recycler, 1 provisoire, 2 bonne, 3 excellente.
+export component VerdictMark {
+    in property <int> verdict;
+    in property <string> label;
+    in property <Tokens> t: Theme.page;
+    in property <length> font-size: Ui.small;
+    out property <color> tone: verdict == 0 ? t.fail : verdict == 1 ? t.warn : verdict == 2 ? t.ok : verdict == 3 ? t.best : t.faint;
+    horizontal-stretch: 0;
+    HorizontalLayout {
+        spacing: 6px;
+        alignment: start;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 9px;
+                height: 9px;
+                border-radius: 1.5px;
+                background: root.tone;
+            }
+        }
+        Text {
+            text: root.label;
+            font-size: root.font-size;
+            font-weight: 700;
+            color: root.tone;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+    accessible-role: text;
+    accessible-label: label;
+}
+
+// Jauge : avancement ou qualité ; graduations aux seuils Provisoire, Bonne et Excellente.
+export component Rail {
+    in property <float> progress;
+    in property <color> tone;
+    in property <[float]> ticks: [];
+    in property <Tokens> t: Theme.page;
+    in property <string> a11y: "";
+    height: 6px;
+    accessible-role: progress-indicator;
+    accessible-label: a11y;
+    accessible-value: round(clamp(progress, 0, 1) * 100) + " %";
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 100;
+    Rectangle {
+        border-radius: 3px;
+        background: t.surface-3;
+    }
+    Rectangle {
+        x: 0;
+        width: parent.width * clamp(root.progress, 0, 1);
+        border-radius: 3px;
+        background: root.tone;
+        animate width { duration: Motion.slow; easing: ease-out; }
+    }
+    for tk in root.ticks: Rectangle {
+        x: parent.width * tk - 1px;
+        y: -2px;
+        width: 2px;
+        height: parent.height + 4px;
+        background: t.bg;
+    }
+}
+
+// Case de tableau des départs : un caractère sur une palette sombre, avec sa charnière. À l'arrivée (et
+// quand la valeur change), la palette fait défiler quelques signes avant de se poser : le tableau « se met à
+// jour » comme en gare. Coupé en mouvement réduit.
+export component FlapTile inherits Rectangle {
+    in property <string> ch;
+    in property <int> delay-steps: 0;
+    in property <int> spins: 4;
+    in property <length> size: 22px;
+    in property <bool> lit: false;
+    in property <Tokens> t: Theme.page;
+    property <[string]> glyphs: ["7", "A", "3", "K", "9", "E", "2", "M", "5", "R", "0", "H"];
+    property <int> step: Motion.reduced ? 99 : -delay-steps;
+    changed ch => {
+        self.step = Motion.reduced ? 99 : -root.delay-steps;
+    }
+    width: size * 0.82;
+    height: size * 1.22;
+    border-radius: 2px;
+    background: lit ? t.accent : t.tile;
+    timer := Timer {
+        interval: 55ms;
+        running: root.step < root.spins;
+        triggered => {
+            root.step += 1;
+        }
+    }
+    Text {
+        text: root.step >= root.spins ? root.ch : (root.step < 0 ? "" : root.glyphs[mod(root.step * 5 + root.delay-steps, root.glyphs.length)]);
+        font-family: Theme.display-font;
+        font-weight: 800;
+        font-size: root.size;
+        color: root.lit ? t.on-accent : t.tile-ink;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+    Rectangle {
+        y: parent.height / 2;
+        height: 1px;
+        background: #0000009a;
+    }
+}
+
+// Rangée de cases (chiffres d'un tableau) : `chars` vient de Rust, un caractère par case.
+export component FlapRow {
+    in property <[string]> chars;
+    in property <length> size: 22px;
+    in property <int> delay-steps: 0;
+    in property <bool> lit: false;
+    in property <Tokens> t: Theme.page;
+    in property <string> a11y: "";
+    horizontal-stretch: 0;
+    accessible-role: text;
+    accessible-label: a11y;
+    HorizontalLayout {
+        spacing: 2px;
+        alignment: start;
+        for c[i] in root.chars: FlapTile {
+            ch: c;
+            size: root.size;
+            delay-steps: root.delay-steps + i * 2;
+            lit: root.lit;
+            t: root.t;
+        }
+    }
+}
+
+// Image du jeu. Tant qu'elle n'est pas là (ou si elle ne vient jamais : hors ligne, images coupées),
+// un repli texte prend sa place : jamais d'image cassée.
+export component GameImage inherits Rectangle {
+    in property <string> key;
+    in property <ImageFit> fit: ImageFit.contain;
+    in property <string> fallback: "";
+    in property <Tokens> t: Theme.page;
+    in property <length> radius: 0px;
+    in property <ImageVerticalAlignment> valign: ImageVerticalAlignment.center;
+    in property <ImageHorizontalAlignment> halign: ImageHorizontalAlignment.center;
+    property <image> empty-img;
+    property <image> src: root.key == "" ? root.empty-img : Images.get(root.key, Images.gen);
+    out property <bool> ready: src.width > 0;
+    clip: radius > 0;
+    border-radius: radius;
+    if !root.ready && root.fallback != "": Text {
+        text: root.fallback;
+        font-size: Ui.small;
+        color: t.faint;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        wrap: word-wrap;
+        accessible-role: none;
+    }
+    Image {
+        source: root.src;
+        image-fit: root.fit;
+        vertical-alignment: root.valign;
+        horizontal-alignment: root.halign;
+        opacity: root.ready ? 1 : 0;
+        animate opacity { duration: Motion.base; }
+        accessible-role: none;
+    }
+}
+
+// Champ de saisie sur une ligne. Le contour passe à l'encre (2 px) au focus : c'est l'indicateur de focus.
+export component Field {
+    in property <string> a11y;
+    in-out property <string> text <=> ti.text;
+    in property <string> placeholder: "";
+    in property <InputType> input-type: InputType.text;
+    in property <bool> enabled: true;
+    in property <bool> invalid: false;
+    in property <Tokens> t: Theme.page;
+    in property <int> layer: 0;
+    in property <length> font-size: Ui.meta;
+    callback edited(string);
+    callback accepted(string);
+    callback committed(string);
+    out property <bool> has-focus: ti.has-focus;
+    forward-focus: ti;
+    min-height: 46px;
+    min-width: 72px;
+    horizontal-stretch: 1;
+    Rectangle {
+        background: t.surface;
+        border-radius: 6px;
+        border-width: ti.has-focus ? 2px : 1px;
+        border-color: root.invalid ? t.fail : ti.has-focus ? t.ink : t.line-strong;
+        opacity: root.enabled ? 1 : 0.5;
+    }
+    if ti.text == "" && root.placeholder != "": Text {
+        x: 13px;
+        width: parent.width - 26px;
+        text: root.placeholder;
+        color: t.faint;
+        font-size: root.font-size;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-role: none;
+    }
+    ti := TextInput {
+        x: 13px;
+        width: parent.width - 26px;
+        single-line: true;
+        vertical-alignment: center;
+        font-size: root.font-size;
+        color: t.ink;
+        selection-background-color: t.accent;
+        selection-foreground-color: t.on-accent;
+        input-type: root.input-type;
+        enabled: root.enabled && Ui.layer == root.layer;
+        accessible-label: root.a11y;
+        edited => {
+            root.edited(self.text);
+        }
+        accepted => {
+            root.accepted(self.text);
+            root.committed(self.text);
+        }
+        changed has-focus => {
+            if (!self.has-focus) {
+                root.committed(self.text);
+            }
+        }
+    }
+    TouchArea {
+        mouse-cursor: root.enabled ? MouseCursor.text : MouseCursor.not-allowed;
+        enabled: false;
+    }
+}
+
+// Liste déroulante. Fermée : Haut / Bas changent la valeur (comme une liste native), Entrée ou Espace
+// l'ouvrent ; ouverte : Haut / Bas, Entrée pour choisir, Échap pour fermer ; une lettre saute au premier
+// choix qui commence par elle.
+export component Select {
+    in property <[Choice]> model;
+    in property <int> current-index: -1;
+    in property <string> a11y;
+    in property <string> placeholder: "Choisir";
+    in property <bool> enabled: true;
+    in property <Tokens> t: Theme.page;
+    in property <int> layer: 0;
+    in property <int> visible-items: 9;
+    in property <length> font-size: Ui.meta;
+    callback selected(value: string, index: int);
+    out property <bool> has-focus: fs.has-focus || popup-focus;
+    property <bool> popup-focus: false;
+    property <int> hi: max(0, current-index);
+    property <length> row-h: 40px;
+    property <bool> live: enabled && Ui.layer == layer;
+    forward-focus: fs;
+    min-height: 46px;
+    min-width: 120px;
+    horizontal-stretch: 1;
+    accessible-role: combobox;
+    accessible-label: a11y;
+    accessible-value: current-index >= 0 && current-index < model.length ? model[current-index].label : "";
+    accessible-enabled: enabled;
+    accessible-expanded: popup-focus;
+    accessible-action-expand => {
+        root.open();
+    }
+    function pick(i: int) {
+        if (i >= 0 && i < root.model.length) {
+            root.selected(root.model[i].value, i);
+        }
+    }
+    public function open() {
+        if (root.live && root.model.length > 0) {
+            root.hi = max(0, root.current-index);
+            popup.show();
+        }
+    }
+    function jump(letter: string) -> bool {
+        let found = Helpers.first-match(root.model, letter, root.hi);
+        if (found >= 0) {
+            root.hi = found;
+            return true;
+        }
+        return false;
+    }
+    Rectangle {
+        background: ta.has-hover && root.enabled ? t.surface-2 : t.surface;
+        border-radius: 6px;
+        border-width: root.has-focus ? 2px : 1px;
+        border-color: root.has-focus ? t.ink : t.line-strong;
+        opacity: root.enabled ? 1 : 0.5;
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 10px;
+        if root.current-index >= 0 && root.current-index < root.model.length && root.model[root.current-index].icon != "": GameImage {
+            key: root.model[root.current-index].icon;
+            width: 26px;
+            t: root.t;
+        }
+        Text {
+            text: root.current-index >= 0 && root.current-index < root.model.length ? root.model[root.current-index].label : root.placeholder;
+            color: root.current-index >= 0 ? t.ink : t.muted;
+            font-size: root.font-size;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+            accessible-role: none;
+        }
+        Text {
+            text: "▾";
+            color: t.muted;
+            font-size: root.font-size;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+    ta := TouchArea {
+        mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.not-allowed;
+        enabled: root.live;
+        clicked => {
+            root.open();
+        }
+    }
+    fs := FocusScope {
+        enabled: root.live;
+        key-pressed(e) => {
+            if (e.text == Key.UpArrow && root.current-index > 0) {
+                root.pick(root.current-index - 1);
+                return accept;
+            } else if (e.text == Key.DownArrow && root.current-index < root.model.length - 1) {
+                root.pick(root.current-index + 1);
+                return accept;
+            } else if (e.text == Key.Return || e.text == " ") {
+                root.open();
+                return accept;
+            } else if (e.text.character-count == 1 && !e.modifiers.control && !e.modifiers.alt) {
+                if (root.jump(e.text)) {
+                    root.pick(root.hi);
+                    return accept;
+                }
+            }
+            return reject;
+        }
+    }
+    if fs.has-focus && Ui.keyboard: FocusRing {
+        t: root.t;
+        w: root.width;
+        h: root.height;
+    }
+    popup := PopupWindow {
+        x: 0;
+        y: root.height + 4px;
+        width: max(root.width, 260px);
+        height: min(root.visible-items, root.model.length) * root.row-h + 12px;
+        close-policy: close-on-click-outside;
+        forward-focus: pfs;
+        pfs := FocusScope {
+            focus-changed-event => {
+                root.popup-focus = self.has-focus;
+            }
+            key-pressed(e) => {
+                if (e.text == Key.UpArrow) {
+                    root.hi = max(0, root.hi - 1);
+                    return accept;
+                } else if (e.text == Key.DownArrow) {
+                    root.hi = min(root.model.length - 1, root.hi + 1);
+                    return accept;
+                } else if (e.text == Key.Return || e.text == " ") {
+                    root.pick(root.hi);
+                    popup.close();
+                    return accept;
+                } else if (e.text == Key.Escape || e.text == Key.Tab) {
+                    popup.close();
+                    return accept;
+                } else if (e.text.character-count == 1) {
+                    if (root.jump(e.text)) {
+                        return accept;
+                    }
+                }
+                return reject;
+            }
+            Rectangle {
+                background: t.surface;
+                border-radius: 6px;
+                border-width: 1px;
+                border-color: t.line-strong;
+                drop-shadow-blur: 18px;
+                drop-shadow-offset-y: 8px;
+                drop-shadow-color: #00000040;
+                flick := Flickable {
+                    x: 6px;
+                    y: 6px;
+                    width: parent.width - 12px;
+                    height: parent.height - 12px;
+                    content-height: root.model.length * root.row-h;
+                    content-y: -max(0, min(root.hi - root.visible-items + 1, root.model.length - root.visible-items)) * root.row-h;
+                    for c[i] in root.model: Rectangle {
+                        y: i * root.row-h;
+                        height: root.row-h;
+                        border-radius: 4px;
+                        background: i == root.hi ? t.surface-3 : row-ta.has-hover ? t.surface-2 : transparent;
+                        Rectangle {
+                            x: 0;
+                            width: 3px;
+                            height: parent.height - 14px;
+                            border-radius: 1.5px;
+                            background: i == root.current-index ? t.accent : transparent;
+                        }
+                        HorizontalLayout {
+                            padding-left: 12px;
+                            padding-right: 10px;
+                            spacing: 10px;
+                            if c.icon != "": GameImage {
+                                key: c.icon;
+                                width: 26px;
+                                t: root.t;
+                            }
+                            Text {
+                                text: c.label;
+                                color: t.ink;
+                                font-size: root.font-size * 0.94;
+                                font-weight: i == root.current-index ? 700 : 400;
+                                vertical-alignment: center;
+                                overflow: elide;
+                                accessible-role: none;
+                            }
+                        }
+                        row-ta := TouchArea {
+                            mouse-cursor: MouseCursor.pointer;
+                            clicked => {
+                                root.pick(i);
+                                popup.close();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Interrupteur (oui / non) : un rail et un plot, plus le mot « Activé » / « Désactivé » à côté.
+export component Toggle {
+    in property <string> text;
+    in property <bool> on;
+    in property <Tokens> t: Theme.page;
+    in property <int> layer: 0;
+    callback toggled(bool);
+    min-height: 46px;
+    c := Clickable {
+        a11y: root.text;
+        toggle: true;
+        checked: root.on;
+        accessible-role: switch;
+        t: root.t;
+        layer: root.layer;
+        clicked => {
+            root.toggled(!root.on);
+        }
+        HorizontalLayout {
+            spacing: 14px;
+            alignment: start;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 44px;
+                    height: 24px;
+                    border-radius: 12px;
+                    background: root.on ? t.accent : (c.hovered ? t.surface-3 : t.surface-2);
+                    border-width: root.on ? 0px : 2px;
+                    border-color: t.line-strong;
+                    Rectangle {
+                        x: root.on ? parent.width - self.width - 4px : 4px;
+                        y: 4px;
+                        width: 16px;
+                        height: 16px;
+                        border-radius: 8px;
+                        background: root.on ? t.on-accent : t.muted;
+                        animate x { duration: Motion.fast; }
+                    }
+                }
+            }
+            Text {
+                text: root.text;
+                font-size: Ui.meta;
+                color: t.ink;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+            Text {
+                text: root.on ? "Activé" : "Désactivé";
+                font-size: Ui.body;
+                color: t.muted;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+        }
+    }
+}
+
+// Choix exclusif en ligne (thème, mouvement) : le choix courant a le fond, le trait rouge et le gras.
+export component Segmented {
+    in property <[string]> options;
+    in property <int> current;
+    in property <string> a11y;
+    in property <Tokens> t: Theme.page;
+    in property <int> layer: 0;
+    callback chosen(int);
+    accessible-role: groupbox;
+    accessible-label: a11y;
+    HorizontalLayout {
+        spacing: 8px;
+        alignment: start;
+        for o[i] in root.options: Btn {
+            text: o;
+            a11y: root.a11y + " : " + o;
+            toggle: true;
+            checked: i == root.current;
+            t: root.t;
+            layer: root.layer;
+            font-size: Ui.body;
+            clicked => {
+                root.chosen(i);
+            }
+        }
+    }
+}
+
+// Libellé de champ (au-dessus du champ) avec une précision facultative.
+export component FieldLabel {
+    in property <string> text;
+    in property <string> hint: "";
+    in property <Tokens> t: Theme.page;
+    HorizontalLayout {
+        spacing: 6px;
+        alignment: start;
+        Text {
+            text: root.text;
+            font-size: Ui.small;
+            font-weight: 700;
+            color: t.ink;
+            accessible-role: none;
+        }
+        if root.hint != "": Text {
+            text: root.hint;
+            font-size: Ui.small;
+            color: t.muted;
+            accessible-role: none;
+        }
+    }
+}
+
+// Origine d'une donnée (« Source : build vérifié 4.7 ») : petite, discrète, toujours présente.
+export component OriginTag inherits Text {
+    in property <Tokens> t: Theme.page;
+    font-size: Ui.small * 0.95;
+    color: t.muted;
+    horizontal-alignment: right;
+}
+
+// Ligne de séparation.
+export component Rule inherits Rectangle {
+    in property <Tokens> t: Theme.page;
+    in property <bool> strong: false;
+    height: strong ? 2px : 1px;
+    background: strong ? t.line-strong : t.line;
+}

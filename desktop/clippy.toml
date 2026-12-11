@@ -1,0 +1,5 @@
+# Les lints `unwrap_used`, `expect_used` et `panic` (voir Cargo.toml) visent le code livré.
+# Dans les tests, un échec franc est le comportement voulu.
+allow-unwrap-in-tests = true
+allow-expect-in-tests = true
+allow-panic-in-tests = true
