@@ -48,6 +48,8 @@ Chaque push qui touche `desktop/` lance la CI « Bureau » (`.github/workflows/d
 
 Le binaire Windows n'est pas signé : SmartScreen affichera « Windows a protégé votre ordinateur » au premier lancement (« Informations complémentaires », puis « Exécuter quand même »). Les noms de fichiers ci-dessus suivent le format de cargo-packager ; le nom exact est celui de l'artefact.
 
+GitHub ne donne les artefacts qu'aux comptes connectés : un artefact arrive en `.zip`, à extraire avant usage. Pour vérifier un fichier, compare son empreinte à celle du résumé du run (section « Empreintes SHA-256 ») : `sha256sum <fichier>` sous Linux, `Get-FileHash .\<fichier> -Algorithm SHA256` dans PowerShell sous Windows.
+
 ### Compiler soi-même
 
 ```bash
