@@ -10,6 +10,10 @@ import { Nav, Shell, HomeVM, FicheVM, FormVM, TesterVM, TeamsVM, ConsigneVM, Set
 import { LineBar, Toast, PaletteOverlay, Drawer, DropOverlay } from "shell.slint";
 import { HomeView } from "home.slint";
 import { FicheView, RelicDrawer, CriteriaDrawer } from "fiche.slint";
+import { TesterView } from "tester.slint";
+import { TeamsView } from "teams.slint";
+import { ConsigneView } from "consigne.slint";
+import { SettingsView } from "settings.slint";
 
 export { Theme, Motion, Ui, Images, Helpers, Nav, Shell, HomeVM, FicheVM, FormVM, TesterVM, TeamsVM, ConsigneVM, SettingsVM, CriteriaVM }
 
@@ -116,6 +120,10 @@ export component AppWindow inherits Window {
             Rectangle {
                 if Nav.route == Route.home: HomeView { }
                 if Nav.route == Route.fiche: FicheView { }
+                if Nav.route == Route.tester: TesterView { }
+                if Nav.route == Route.teams: TeamsView { }
+                if Nav.route == Route.consigne: ConsigneView { }
+                if Nav.route == Route.settings: SettingsView { }
             }
         }
         // Tiroirs de la fiche : au-dessus de tout (barre de ligne comprise), la page derrière reste visible.

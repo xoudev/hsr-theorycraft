@@ -31,7 +31,7 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString};
 use crate::view::criteria::CriteriaDraft;
 use crate::view::relic::{Draft, Roll, form, score_view};
 use crate::view::tester::Stored;
-use crate::view::{self, Derived, model, strings};
+use crate::view::{self, Derived, strings_vec, sync_model};
 use crate::{
     AppWindow, Choice, ConsigneVM, CriteriaVM, FicheVM, FormVM, Helpers, HomeVM, Motion, Nav, PaletteItem, Route, SettingsVM, Shell, TeamsVM, TesterVM, Theme,
 };
@@ -371,9 +371,9 @@ fn refresh_home(app: &AppWindow, ctx: &Shared) {
         vm.set_spot(s);
     }
     vm.set_pinned(m.pinned);
-    vm.set_board(model(m.board));
-    vm.set_recent(model(m.recent));
-    vm.set_shelves(model(m.shelves));
+    sync_model(&vm.get_board(), m.board, |m| vm.set_board(m));
+    sync_model(&vm.get_recent(), m.recent, |m| vm.set_recent(m));
+    sync_model(&vm.get_shelves(), m.shelves, |m| vm.set_shelves(m));
     vm.set_all_good(m.all_good);
 }
 
@@ -409,16 +409,16 @@ fn refresh_form(app: &AppWindow, ctx: &Shared) {
     vm.set_set_id(d.set_id.as_str().into());
     vm.set_set_icon(if d.set_id.is_empty() { String::new() } else { format!("set:{}", d.set_id) }.into());
     vm.set_level(d.level.to_string().into());
-    vm.set_slots(model(m.slots));
-    vm.set_sets(model(m.sets));
+    sync_model(&vm.get_slots(), m.slots, |m| vm.set_slots(m));
+    sync_model(&vm.get_sets(), m.sets, |m| vm.set_sets(m));
     vm.set_set_index(m.set_index);
-    vm.set_mains(model(m.mains));
+    sync_model(&vm.get_mains(), m.mains, |m| vm.set_mains(m));
     vm.set_main_index(m.main_index);
-    vm.set_recent_sets(model(m.recent_sets));
-    vm.set_subs(model(m.subs));
+    sync_model(&vm.get_recent_sets(), m.recent_sets, |m| vm.set_recent_sets(m));
+    sync_model(&vm.get_subs(), m.subs, |m| vm.set_subs(m));
     // Pas d'erreur affichée tant que rien n'est saisi (formulaire neuf).
     let touched = !d.set_id.is_empty() || d.subs.iter().any(|(s, v)| s.is_some() || !v.is_empty());
-    vm.set_errors(strings(if touched { m.errors.clone() } else { Vec::new() }));
+    sync_model(&vm.get_errors(), strings_vec(if touched { m.errors.clone() } else { Vec::new() }), |m| vm.set_errors(m));
     let complete = m.relic.as_ref().is_some_and(|r| !r.subs.is_empty());
     vm.set_complete(complete);
     // Score pour le perso de la fiche (le testeur a son propre verdict, voir refresh_tester).
@@ -453,17 +453,19 @@ fn refresh_tester(app: &AppWindow, ctx: &Shared) {
         let vm = app.global::<TesterVM>();
         let targets = view::tester::targets(c.g, &c.derived.builds);
         let idx = targets.iter().position(|t| t.value.as_str() == c.tester_target).unwrap_or(0);
-        vm.set_targets(model(targets));
+        sync_model(&vm.get_targets(), targets, |m| vm.set_targets(m));
         vm.set_target_index(idx as i32);
         vm.set_target(c.tester_target.as_str().into());
-        vm.set_recent(model(
+        sync_model(
+            &vm.get_recent(),
             c.prefs
                 .recent_profiles
                 .iter()
                 .filter(|id| c.g.is_box_profile(id))
                 .map(|id| Choice { value: id.as_str().into(), label: c.g.profile_display_name(id).into(), icon: format!("icon:{id}").into() })
                 .collect(),
-        ));
+            |m| vm.set_recent(m),
+        );
         vm.set_from_inventory(if c.tester_uid.is_some() { "Pièce de la consigne (scan importé)." } else { "" }.into());
     }
     refresh_form(app, ctx);
@@ -482,12 +484,13 @@ fn refresh_teams(app: &AppWindow, ctx: &Shared) {
 fn refresh_consigne(app: &AppWindow, ctx: &Shared) {
     let vm = app.global::<ConsigneVM>();
     let c = ctx.borrow();
-    vm.set_filters(view::tester::filters());
+    // Mise à jour sur place : le bouton de filtre qui vient d'être choisi garde le focus.
+    sync_model(&vm.get_filters(), view::tester::filters(), |m| vm.set_filters(m));
     vm.set_filter(c.filter);
     let Some(inv) = c.account.inventory.as_ref().filter(|i| !i.relics.is_empty()) else {
         vm.set_has_inventory(false);
         vm.set_busy(false);
-        vm.set_items(model(Vec::new()));
+        sync_model(&vm.get_items(), Vec::new(), |m| vm.set_items(m));
         vm.set_summary("".into());
         vm.set_source_line("".into());
         vm.set_empty_text(
@@ -510,12 +513,12 @@ fn refresh_consigne(app: &AppWindow, ctx: &Shared) {
                 }
                 .into(),
             );
-            vm.set_items(model(rows));
+            sync_model(&vm.get_items(), rows, |m| vm.set_items(m));
         }
         None => {
             // Diagnostic de chaque pièce sur un fil à part (quelques secondes pour des milliers de pièces).
             vm.set_busy(true);
-            vm.set_items(model(Vec::new()));
+            sync_model(&vm.get_items(), Vec::new(), |m| vm.set_items(m));
             vm.set_summary(format!("Analyse de {} en cours…", plural(inv.relics.len(), "pièce", "pièces")).into());
             let g = c.g;
             let relics = inv.relics.clone();
@@ -560,6 +563,14 @@ fn refresh_settings(app: &AppWindow, ctx: &Shared) {
             .map(|s| format!("Dernier import le {} ({}).", view::fr_date(&s.at), plural(s.profile_ids.len(), "perso", "persos")))
             .unwrap_or_default()
             .into(),
+    );
+    vm.set_backup_summary(
+        format!(
+            "{} avec des données, {} avec des critères modifiés.",
+            plural(c.account.characters.len(), "personnage", "personnages"),
+            c.account.custom_builds.len()
+        )
+        .into(),
     );
     vm.set_theme(theme_code(c.prefs.theme));
     vm.set_motion(motion_code(c.prefs.motion));
@@ -750,7 +761,7 @@ fn wire_shell(app: &AppWindow, ctx: &Shared) {
     shell.on_palette_search(cb!(app, ctx, |a, c, q: SharedString| {
         let items = palette_results(&c.borrow(), &q);
         let s = a.global::<Shell>();
-        s.set_palette_results(model(items));
+        sync_model(&s.get_palette_results(), items, |m| s.set_palette_results(m));
         s.set_palette_hi(0);
     }));
     shell.on_palette_run(cb!(app, ctx, |a, c, item: PaletteItem| {
@@ -1280,6 +1291,17 @@ fn wire_settings(app: &AppWindow, ctx: &Shared) {
     let vm = app.global::<SettingsVM>();
     vm.on_import_showcase(cb!(app, ctx, |a, c, uid: SharedString| {
         import_showcase(&a, c, &uid);
+    }));
+    vm.on_open_mihomo(cb!(app, ctx, |a, _c, uid: SharedString| {
+        // Même contrôle que l'import : seule l'adresse construite à partir d'un UID valide est ouverte.
+        match mihomo::showcase_url(uid.trim()) {
+            Some(url) => {
+                if let Err(e) = crate::platform::open_link(&url) {
+                    set_status(&a, &e, TONE_ERR);
+                }
+            }
+            None => set_status(&a, "UID invalide (9 ou 10 chiffres).", TONE_ERR),
+        }
     }));
     vm.on_pick_file(cb!(app, ctx, |a, c| {
         pick_file(&a, c);

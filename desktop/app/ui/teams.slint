@@ -1,0 +1,475 @@
+// « Équipes » : le contenu de fin de jeu demande trois équipes jouées en même temps. On choisit une
+// combinaison (liste de gauche) ; chaque équipe s'affiche comme une rame dont les persos sont les voitures,
+// attelées ; la colonne de nuit à droite est la ligne des sets à farmer, dans l'ordre (le premier arrêt porte
+// l'anneau rouge Express). Port de PlannerView.tsx (web v7).
+// Trois colonnes à partir de 1280 px ; en dessous, la ligne à farmer passe sous les équipes.
+import { ScrollView } from "std-widgets.slint";
+import { Theme, Tokens, Ui } from "theme.slint";
+import { Clickable, Display, Sign, Rail, GameImage, Explain, LinkText } from "widgets.slint";
+import { Route } from "types.slint";
+import { Nav, TeamsVM, SettingsVM } from "state.slint";
+import { PageHero, PickRow } from "pages.slint";
+
+// Une voiture de la rame : l'art du perso, son nom, son avancement et le cône qui lui revient.
+component MemberCar {
+    in property <string> id;
+    in property <string> name;
+    in property <string> pct;
+    in property <float> completion;
+    in property <bool> has-data;
+    in property <string> note;
+    in property <string> cone-icon;
+    in property <string> cone-name;
+    in property <bool> downgraded;
+    in property <length> w;
+    in property <Tokens> t: Theme.page;
+    property <color> tone: !root.has-data ? root.t.faint : root.completion >= 0.85 ? root.t.ok : root.t.warn;
+    width: root.w;
+    VerticalLayout {
+        c := Clickable {
+            a11y: root.name + (root.pct != "" ? ", avancement " + root.pct : ", pas de données") + (root.note != "" && root.has-data ? ", " + root.note : "");
+            a11y-desc: "Ouvre sa fiche";
+            t: root.t;
+            radius: 8px;
+            clicked => {
+                Nav.open-char(root.id);
+            }
+            VerticalLayout {
+                spacing: 6px;
+                padding-bottom: 6px;
+                Rectangle {
+                    height: root.w * 4 / 3;
+                    border-radius: 6px;
+                    background: root.t.surface-3;
+                    clip: true;
+                    GameImage {
+                        width: parent.width;
+                        height: parent.height;
+                        key: "art:" + root.id;
+                        fit: ImageFit.cover;
+                        t: root.t;
+                    }
+                    // Survol : la voiture s'éclaire, sans bouger.
+                    Rectangle {
+                        background: c.hovered ? #ffffff1f : transparent;
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Display {
+                        text: root.name.to-uppercase();
+                        t: root.t;
+                        font-size: clamp(root.w * 0.11, 17px, 24px);
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                        accessible-role: none;
+                    }
+                    Text {
+                        text: root.pct;
+                        font-size: Ui.small;
+                        color: root.t.muted;
+                        vertical-alignment: center;
+                        horizontal-stretch: 0;
+                        accessible-role: none;
+                    }
+                }
+                Text {
+                    // Une ligne réservée même vide : les rails des voitures restent alignés.
+                    text: root.note != "" ? root.note : " ";
+                    font-size: Ui.small;
+                    color: root.t.muted;
+                    accessible-role: none;
+                }
+                Rail {
+                    progress: root.completion;
+                    tone: root.tone;
+                    t: root.t;
+                }
+                HorizontalLayout {
+                    spacing: 6px;
+                    if root.cone-icon != "": GameImage {
+                        width: 22px;
+                        height: 22px;
+                        key: root.cone-icon;
+                        t: root.t;
+                    }
+                    Text {
+                        text: root.cone-name;
+                        font-size: Ui.small;
+                        color: root.t.muted;
+                        overflow: elide;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                        accessible-role: none;
+                    }
+                }
+                if root.downgraded: Text {
+                    text: "Son meilleur cône est déjà pris par une autre équipe.";
+                    font-size: Ui.small;
+                    color: root.t.warn;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+}
+
+// Un arrêt de la ligne à farmer. Le trait de la ligne passe derrière l'anneau : il part du centre du premier
+// arrêt et s'arrête au centre du dernier.
+component FarmLine {
+    in property <int> index;
+    in property <int> count;
+    in property <string> icon;
+    in property <string> name;
+    in property <string> kind;
+    in property <string> demand;
+    in property <float> ratio;
+    in property <string> needs;
+    in property <Tokens> t: Theme.stage;
+    property <length> ring: 48px;
+    property <length> top: 14px;
+    property <length> mid: root.top + root.ring / 2;
+    accessible-role: list-item;
+    accessible-label: (root.index + 1) + ". " + root.name + ", " + root.kind + ", " + root.demand + ". " + root.needs;
+    if root.count > 1: Rectangle {
+        x: root.ring / 2 - 1.5px;
+        y: root.index == 0 ? root.mid : 0px;
+        width: 3px;
+        height: root.index == 0 ? root.height - root.mid : root.index == root.count - 1 ? root.mid : root.height;
+        background: root.t.line-strong;
+    }
+    HorizontalLayout {
+        padding-top: root.top;
+        padding-bottom: root.top;
+        spacing: 16px;
+        VerticalLayout {
+            alignment: start;
+            Rectangle {
+                width: root.ring;
+                height: root.ring;
+                border-radius: root.ring / 2;
+                border-width: 3px;
+                border-color: root.index == 0 ? root.t.accent : root.t.faint;
+                background: root.t.bg;
+                GameImage {
+                    width: 34px;
+                    height: 34px;
+                    key: root.icon;
+                    t: root.t;
+                }
+            }
+        }
+        VerticalLayout {
+            spacing: 6px;
+            horizontal-stretch: 1;
+            HorizontalLayout {
+                spacing: 10px;
+                Text {
+                    text: (root.index + 1) + ". " + root.name;
+                    font-size: Ui.meta;
+                    font-weight: root.index == 0 ? 700 : 400;
+                    color: root.t.ink;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                    accessible-role: none;
+                }
+                Sign {
+                    text: root.kind.to-uppercase();
+                    t: root.t;
+                    color: root.t.muted;
+                    font-size: Ui.small;
+                    vertical-alignment: center;
+                    horizontal-stretch: 0;
+                    accessible-role: none;
+                }
+            }
+            Text {
+                text: root.demand;
+                font-size: Ui.small;
+                color: root.t.muted;
+                accessible-role: none;
+            }
+            Rail {
+                progress: root.ratio;
+                tone: root.t.muted;
+                t: root.t;
+            }
+            Text {
+                text: root.needs;
+                font-size: Ui.small;
+                color: root.t.muted;
+                wrap: word-wrap;
+                accessible-role: none;
+            }
+        }
+    }
+}
+
+// La ligne des sets à farmer, avec son explication et son état vide.
+component FarmPanel {
+    in property <Tokens> s: Theme.stage;
+    in property <length> pad: 22px;
+    // Posé sous les équipes (écran étroit) : une carte de nuit aux coins arrondis.
+    in property <bool> card: false;
+    accessible-role: groupbox;
+    accessible-label: "Quoi farmer en premier";
+    if root.card: Rectangle {
+        background: root.s.bg;
+        border-radius: 8px;
+    }
+    VerticalLayout {
+        padding: root.pad;
+        spacing: 10px;
+        alignment: start;
+        Display {
+            text: "QUOI FARMER EN PREMIER";
+            t: root.s;
+            font-size: clamp(Ui.vh * 3.6, 26px, 40px);
+            wrap: word-wrap;
+        }
+        Text {
+            text: TeamsVM.farm-intro;
+            font-size: Ui.body;
+            color: root.s.muted;
+            wrap: word-wrap;
+        }
+        Explain {
+            summary: "Comment le classement est fait";
+            paragraphs: [
+                "Chaque pièce absente, hors des sets conseillés ou avec la mauvaise stat principale compte pour 1 ; une pièce faible compte pour une fraction.",
+                "Les données libres utilisées ne disent pas quel second set partage chaque donjon (Caverne) : vérifie-le en jeu avant de dépenser ton énergie.",
+            ];
+            t: root.s;
+        }
+        if TeamsVM.farm.length == 0: VerticalLayout {
+            spacing: 6px;
+            Text {
+                text: "Rien à classer pour l'instant : il faut connaître les reliques des membres.";
+                font-size: Ui.meta;
+                color: root.s.muted;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                alignment: start;
+                LinkText {
+                    text: "Importer ma vitrine";
+                    t: root.s;
+                    font-size: Ui.meta;
+                    clicked => {
+                        SettingsVM.section = 0;
+                        Nav.go(Route.settings);
+                    }
+                }
+            }
+        }
+        if TeamsVM.farm.length > 0: VerticalLayout {
+            accessible-role: list;
+            accessible-label: "Sets à farmer, du plus demandé au moins demandé";
+            for f[i] in TeamsVM.farm: FarmLine {
+                index: i;
+                count: TeamsVM.farm.length;
+                icon: f.icon;
+                name: f.name;
+                kind: f.kind;
+                demand: f.demand;
+                ratio: f.ratio;
+                needs: f.needs;
+                t: root.s;
+            }
+        }
+    }
+}
+
+export component TeamsView inherits Rectangle {
+    property <Tokens> p: Theme.page;
+    property <Tokens> s: Theme.stage;
+    property <length> pad: clamp(Ui.vh * 4, 24px, 64px);
+    // Largeurs tirées de la fenêtre (Ui.vw), jamais d'une mesure de la mise en page (boucle).
+    property <bool> wide: Ui.vw >= 1280px;
+    property <length> list-w: clamp(Ui.vw * 0.2, 260px, 360px);
+    property <length> farm-w: root.wide ? clamp(Ui.vw * 0.28, 360px, 520px) : 0px;
+    property <length> couple: 16px;
+    property <length> stage-w: Ui.vw - root.list-w - root.farm-w - 2 * root.pad - 14px;
+    property <length> car-w: min(230px, (root.stage-w - 3 * root.couple) / 4);
+    background: p.bg;
+    VerticalLayout {
+        PageHero {
+            title: "ÉQUIPES";
+            lead: "Le contenu de fin de jeu demande plusieurs équipes en même temps. Choisis une combinaison de 3 équipes : l'appli vérifie qu'aucun perso ni aucun cône n'est utilisé deux fois, puis te dit quels sets farmer en premier.";
+            pad: root.pad;
+        }
+        HorizontalLayout {
+            vertical-stretch: 1;
+            // ---- Les combinaisons
+            Rectangle {
+                width: root.list-w;
+                background: root.p.surface;
+                accessible-role: groupbox;
+                accessible-label: "Combinaisons possibles";
+                csv := ScrollView {
+                    content-width: self.visible-width;
+                    content-height: cl.preferred-height;
+                    cl := VerticalLayout {
+                        width: csv.visible-width;
+                        padding: 16px;
+                        padding-top: 22px;
+                        spacing: 4px;
+                        Display {
+                            text: "COMBINAISONS POSSIBLES";
+                            t: root.p;
+                            font-size: clamp(Ui.vh * 3.2, 24px, 34px);
+                            wrap: word-wrap;
+                        }
+                        Text {
+                            text: "Classées de la mieux préparée à la moins préparée.";
+                            font-size: Ui.body;
+                            color: root.p.muted;
+                            wrap: word-wrap;
+                        }
+                        Rectangle {
+                            height: 8px;
+                        }
+                        for c[i] in TeamsVM.combos: PickRow {
+                            text: c.label;
+                            sub: c.sub;
+                            sub-bad: !c.feasible;
+                            checked: TeamsVM.selected == i;
+                            t: root.p;
+                            clicked => {
+                                TeamsVM.select(i);
+                            }
+                        }
+                    }
+                }
+            }
+            // ---- Les 3 équipes (et, sur écran étroit, la ligne à farmer dessous)
+            Rectangle {
+                horizontal-stretch: 1;
+                tsv := ScrollView {
+                    content-width: self.visible-width;
+                    content-height: tl.preferred-height;
+                    tl := VerticalLayout {
+                        width: tsv.visible-width;
+                        padding: root.pad;
+                        padding-top: clamp(Ui.vh * 3, 20px, 40px);
+                        spacing: clamp(Ui.vh * 4, 28px, 48px);
+                        alignment: start;
+                        if TeamsVM.issues.length > 0: Rectangle {
+                            border-width: 2px;
+                            border-color: root.p.fail;
+                            border-radius: 6px;
+                            accessible-role: groupbox;
+                            accessible-label: "Combinaison impossible";
+                            VerticalLayout {
+                                padding: 14px;
+                                spacing: 4px;
+                                for msg in TeamsVM.issues: Text {
+                                    text: msg;
+                                    font-size: Ui.meta;
+                                    color: root.p.fail;
+                                    wrap: word-wrap;
+                                }
+                            }
+                        }
+                        if TeamsVM.teams.length == 0: Text {
+                            text: "Aucune combinaison de 3 équipes n'est connue pour l'instant.";
+                            font-size: Ui.meta;
+                            color: root.p.muted;
+                            wrap: word-wrap;
+                        }
+                        for tm in TeamsVM.teams: VerticalLayout {
+                            spacing: 14px;
+                            accessible-role: groupbox;
+                            accessible-label: tm.name + ", " + tm.index-label;
+                            HorizontalLayout {
+                                spacing: 16px;
+                                Display {
+                                    text: tm.name.to-uppercase();
+                                    t: root.p;
+                                    font-size: clamp(Ui.vh * 3.6, 26px, 40px);
+                                    wrap: word-wrap;
+                                    horizontal-stretch: 1;
+                                    accessible-role: none;
+                                }
+                                Text {
+                                    text: tm.index-label;
+                                    font-size: Ui.body;
+                                    color: root.p.muted;
+                                    vertical-alignment: bottom;
+                                    horizontal-stretch: 0;
+                                    accessible-role: none;
+                                }
+                            }
+                            // La rame : chaque voiture est attelée à la précédente par un attelage (trait épais).
+                            HorizontalLayout {
+                                alignment: start;
+                                spacing: 0px;
+                                for m[k] in tm.members: HorizontalLayout {
+                                    spacing: 0px;
+                                    if k > 0: Rectangle {
+                                        width: root.couple;
+                                        VerticalLayout {
+                                            Rectangle {
+                                                height: root.car-w * 4 / 3 * 0.32;
+                                            }
+                                            Rectangle {
+                                                height: 6px;
+                                                background: root.p.line-strong;
+                                            }
+                                            Rectangle { }
+                                        }
+                                    }
+                                    MemberCar {
+                                        id: m.id;
+                                        name: m.name;
+                                        pct: m.pct;
+                                        completion: m.completion;
+                                        has-data: m.has-data;
+                                        note: m.note;
+                                        cone-icon: m.cone-icon;
+                                        cone-name: m.cone-name;
+                                        downgraded: m.downgraded;
+                                        w: root.car-w;
+                                        t: root.p;
+                                    }
+                                }
+                            }
+                            if tm.notes != "": HorizontalLayout {
+                                Text {
+                                    text: tm.notes;
+                                    font-size: Ui.body;
+                                    color: root.p.muted;
+                                    wrap: word-wrap;
+                                    max-width: 900px;
+                                    horizontal-stretch: 1;
+                                }
+                                Rectangle {
+                                    horizontal-stretch: 0;
+                                }
+                            }
+                        }
+                        if !root.wide: FarmPanel {
+                            s: root.s;
+                            pad: 22px;
+                            card: true;
+                        }
+                    }
+                }
+            }
+            // ---- La ligne à farmer (toujours de nuit)
+            if root.wide: Rectangle {
+                width: root.farm-w;
+                background: root.s.bg;
+                fsv := ScrollView {
+                    content-width: self.visible-width;
+                    content-height: fp.preferred-height;
+                    fp := FarmPanel {
+                        width: fsv.visible-width;
+                        s: root.s;
+                        pad: clamp(Ui.vh * 3, 22px, 44px);
+                    }
+                }
+            }
+        }
+    }
+}

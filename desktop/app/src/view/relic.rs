@@ -10,7 +10,7 @@ use hsr_core::jsnum::{js_round, js_to_fixed};
 use hsr_core::stats::{RELIC_MAX_LEVEL, RELIC_SLOTS, RelicSlot, RelicStatKey, SubstatKey};
 use hsr_core::types::{Relic, SubstatLine};
 
-use super::{model, name_cmp, stat_icon_key, strings};
+use super::{SEP, model, name_cmp, stat_icon_key, strings};
 use crate::{CalcLine, Choice, RelicStation, ScoreView, SlotButton, SubLine, SubRow};
 
 pub const SUB_ROWS: usize = 4;
@@ -434,7 +434,7 @@ pub fn worn_text(g: &GameData, relics: &BTreeMap<RelicSlot, Relic>, cavern: bool
     if counts.is_empty() {
         return "aucun set porté".to_owned();
     }
-    counts.iter().map(|(id, n)| format!("{} ({n})", g.set_name(id))).collect::<Vec<_>>().join(" · ")
+    counts.iter().map(|(id, n)| format!("{} ({n})", g.set_name(id))).collect::<Vec<_>>().join(SEP)
 }
 
 #[cfg(test)]

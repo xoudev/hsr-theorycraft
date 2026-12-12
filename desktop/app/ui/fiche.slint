@@ -174,7 +174,7 @@ component Station {
                     }
                 }
                 if st.has: Text {
-                    text: (st.wrong-main ? "Stat principale à changer" : st.set-name) + " · " + st.level;
+                    text: (st.wrong-main ? "Stat principale à changer" : st.set-name) + " \u{2219} " + st.level;
                     font-size: Ui.small;
                     color: st.wrong-main ? t.fail : t.muted;
                     horizontal-alignment: center;

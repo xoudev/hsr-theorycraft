@@ -19,16 +19,59 @@ use hsr_core::engine::resolver::{ResolvedBuild, resolve_all};
 use hsr_core::jsnum::js_round;
 use hsr_core::search::normalize;
 use hsr_core::stats::{CharStatKey, RelicStatKey};
-use slint::{ModelRc, SharedString, VecModel};
+use slint::{Model, ModelRc, SharedString, VecModel};
 
 use crate::CharRow;
+
+/// Séparateur des listes en ligne : U+2219, le dessin du point médian avec une vraie chasse. Overpass dessine
+/// le point médian U+00B7 avec une chasse nulle (« Tête ·Perdition », constaté en v7 et à nouveau ici).
+pub const SEP: &str = " \u{2219} ";
 
 pub fn model<T: Clone + 'static>(v: Vec<T>) -> ModelRc<T> {
     ModelRc::new(VecModel::from(v))
 }
 
 pub fn strings<I: IntoIterator<Item = S>, S: Into<SharedString>>(it: I) -> ModelRc<SharedString> {
-    model(it.into_iter().map(Into::into).collect())
+    model(strings_vec(it))
+}
+
+pub fn strings_vec<I: IntoIterator<Item = S>, S: Into<SharedString>>(it: I) -> Vec<SharedString> {
+    it.into_iter().map(Into::into).collect()
+}
+
+/// Met à jour un modèle déjà affiché ligne par ligne au lieu de le remplacer : les lignes identiques ne
+/// bougent pas, les autres changent sur place, et seules les lignes en trop ou en moins sont retirées ou
+/// ajoutées. Slint garde alors les éléments répétés existants, donc le champ en cours de saisie et le focus
+/// (remplacer le modèle recrée toutes les lignes : une valeur ne pouvait pas dépasser un caractère).
+/// `set` n'est appelé qu'au premier affichage, quand le modèle courant n'est pas encore un `VecModel`.
+pub fn sync_model<T: Clone + PartialEq + 'static>(current: &ModelRc<T>, rows: Vec<T>, set: impl FnOnce(ModelRc<T>)) {
+    let Some(vm) = current.as_any().downcast_ref::<VecModel<T>>() else {
+        set(model(rows));
+        return;
+    };
+    let old = vm.row_count();
+    for (i, r) in rows.iter().enumerate() {
+        if i >= old {
+            vm.push(r.clone());
+        } else if vm.row_data(i).as_ref() != Some(r) {
+            vm.set_row_data(i, r.clone());
+        }
+    }
+    while vm.row_count() > rows.len() {
+        vm.remove(vm.row_count() - 1);
+    }
+}
+
+/// Sous-liste d'une ligne (les modèles se comparent par adresse) : réutilise le modèle déjà affiché, mis à
+/// jour sur place, pour que la ligne reste égale et que Slint garde les éléments imbriqués et leur focus.
+pub fn sync_nested<T: Clone + PartialEq + 'static>(shown: Option<ModelRc<T>>, rows: Vec<T>) -> ModelRc<T> {
+    match shown {
+        Some(m) if m.as_any().downcast_ref::<VecModel<T>>().is_some() => {
+            sync_model(&m, rows, |_| {});
+            m
+        }
+        _ => model(rows),
+    }
 }
 
 /// Builds et rapports de toute la box, recalculés après chaque modification (quelques millisecondes).

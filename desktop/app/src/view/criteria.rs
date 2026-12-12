@@ -10,9 +10,10 @@ use hsr_core::engine::resolver::ResolvedBuild;
 use hsr_core::jsnum::js_num;
 use hsr_core::stats::{CharStatKey, RelicSlot, RelicStatKey, SubstatKey, VARIABLE_SLOTS};
 use hsr_core::types::{CustomBuildOverride, Threshold, ThresholdContext};
+use slint::Model;
 
 use super::relic::parse_decimal;
-use super::{model, name_cmp, stat_icon_key};
+use super::{model, name_cmp, stat_icon_key, sync_model, sync_nested};
 use crate::{Choice, CriteriaVM, MainEdit, SetToggle, StatToggle, ThresholdEdit, WeightEdit};
 
 /// Paliers d'importance (identiques à la version web).
@@ -147,7 +148,8 @@ fn threshold_label(t: &Threshold) -> String {
 }
 
 pub fn fill(vm: &CriteriaVM<'_>, g: &GameData, d: &CriteriaDraft, has_custom: bool) {
-    vm.set_weights(model(
+    sync_model(
+        &vm.get_weights(),
         editable()
             .map(|k| WeightEdit {
                 key: k.key().into(),
@@ -156,25 +158,29 @@ pub fn fill(vm: &CriteriaVM<'_>, g: &GameData, d: &CriteriaDraft, has_custom: bo
                 step: snap(d.weights.get(&k).copied().unwrap_or(0.0)) as i32,
             })
             .collect(),
-    ));
-    vm.set_mains(model(
+        |m| vm.set_weights(m),
+    );
+    // Les boutons de stats principales sont dans une sous-liste : on la met à jour dans le modèle déjà
+    // affiché (`sync_nested`), sinon chaque clic recréerait les boutons et le focus clavier serait perdu.
+    let shown = vm.get_mains();
+    sync_model(
+        &shown,
         VARIABLE_SLOTS
             .iter()
-            .map(|slot| {
+            .enumerate()
+            .map(|(i, slot)| {
                 let on = d.mains.get(slot).cloned().unwrap_or_default();
+                let options: Vec<StatToggle> =
+                    g.main_stat_pool(*slot).into_iter().map(|m| StatToggle { key: m.key().into(), label: m.short_fr().into(), on: on.contains(&m) }).collect();
                 MainEdit {
                     slot: slot.key().into(),
                     label: slot.label_fr().into(),
-                    options: model(
-                        g.main_stat_pool(*slot)
-                            .into_iter()
-                            .map(|m| StatToggle { key: m.key().into(), label: m.short_fr().into(), on: on.contains(&m) })
-                            .collect(),
-                    ),
+                    options: sync_nested(shown.row_data(i).filter(|old| old.slot.as_str() == slot.key()).map(|old| old.options), options),
                 }
             })
             .collect(),
-    ));
+        |m| vm.set_mains(m),
+    );
     let sets = |kind: SetKind, on: &[String]| {
         let mut v: Vec<SetToggle> = g
             .relic_sets
@@ -187,10 +193,16 @@ pub fn fill(vm: &CriteriaVM<'_>, g: &GameData, d: &CriteriaDraft, has_custom: bo
     };
     vm.set_cavern(sets(SetKind::Cavern, &d.cavern));
     vm.set_planar(sets(SetKind::Planar, &d.planar));
-    vm.set_thresholds(model(
+    sync_model(
+        &vm.get_thresholds(),
         d.thresholds.iter().map(|(t, raw)| ThresholdEdit { stat: t.stat.key().into(), label: threshold_label(t).into(), value: raw.as_str().into() }).collect(),
-    ));
-    vm.set_threshold_stats(model(CharStatKey::ALL.iter().map(|k| Choice { value: k.key().into(), label: k.label_fr().into(), icon: "".into() }).collect()));
+        |m| vm.set_thresholds(m),
+    );
+    sync_model(
+        &vm.get_threshold_stats(),
+        CharStatKey::ALL.iter().map(|k| Choice { value: k.key().into(), label: k.label_fr().into(), icon: "".into() }).collect(),
+        |m| vm.set_threshold_stats(m),
+    );
     vm.set_error(d.error.as_str().into());
     vm.set_has_custom(has_custom);
 }

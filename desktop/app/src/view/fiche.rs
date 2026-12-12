@@ -12,7 +12,8 @@ use hsr_core::types::{CharacterSource, CharacterState, Confidence, DataOrigin, T
 
 use super::relic::{stations, worn_text};
 use super::{
-    char_stat_icon, chars, element_key, fr_date, line_color, model, name_cmp, path_key, priority_label, stat_icon_key, status_code, status_label, strings,
+    SEP, char_stat_icon, chars, element_key, fr_date, line_color, model, name_cmp, path_key, priority_label, stat_icon_key, status_code, status_label, strings,
+    strings_vec, sync_model,
 };
 use crate::{Choice, ConeRow, EditRow, FicheVM, Figure, MainStatRow, SetLine, StatChip, ThresholdRow, TodoRow, TraceRow, WeightRow};
 
@@ -106,11 +107,15 @@ pub fn fill(vm: &FicheVM<'_>, g: &GameData, a: &AccountState, build: &ResolvedBu
     let todo_count = (status != CharacterStatus::NoData).then_some(report.todo.len());
     let pct = report.completion.overall.map(|p| js_round(p * 100.0) as i64);
     let fig = |label: &str, value: String| Figure { label: label.into(), chars: chars(&value), value: value.into() };
-    vm.set_figures(model(vec![
-        fig("AVANCEMENT", pct.map_or_else(|| "?".to_owned(), |p| format!("{p}%"))),
-        fig("ACTIONS", todo_count.map_or_else(|| "?".to_owned(), |n| n.to_string())),
-        fig("RELIQUES", format!("{relic_count}/6")),
-    ]));
+    sync_model(
+        &vm.get_figures(),
+        vec![
+            fig("AVANCEMENT", pct.map_or_else(|| "?".to_owned(), |p| format!("{p}%"))),
+            fig("ACTIONS", todo_count.map_or_else(|| "?".to_owned(), |n| n.to_string())),
+            fig("RELIQUES", format!("{relic_count}/6")),
+        ],
+        |m| vm.set_figures(m),
+    );
     vm.set_todo_count(todo_count.map_or(-1, |n| n as i32));
     vm.set_todo_badge(todo_count.map(|n| n.to_string()).unwrap_or_default().into());
     vm.set_relic_count(relic_count as i32);
@@ -121,14 +126,16 @@ pub fn fill(vm: &FicheVM<'_>, g: &GameData, a: &AccountState, build: &ResolvedBu
     vm.set_prev_id(prev.into());
     vm.set_next_id(next.into());
 
-    vm.set_coherence(strings(weight_coherence_warnings(build).into_iter().map(|w| super::relic::readable_error(&w))));
+    sync_model(&vm.get_coherence(), strings_vec(weight_coherence_warnings(build).into_iter().map(|w| super::relic::readable_error(&w))), |m| {
+        vm.set_coherence(m)
+    });
     let empty = std::collections::BTreeMap::new();
     let relics = ch.map_or(&empty, |c| &c.relics);
     vm.set_cavern_label(worn_text(g, relics, true).into());
     vm.set_planar_label(worn_text(g, relics, false).into());
-    vm.set_stations(model(stations(g, relics, &report.relic_scores)));
+    sync_model(&vm.get_stations(), stations(g, relics, &report.relic_scores), |m| vm.set_stations(m));
     let t = a.settings.verdict_thresholds;
-    vm.set_ticks(model(vec![(t.transition / 100.0) as f32, (t.solid / 100.0) as f32, (t.god_roll / 100.0) as f32]));
+    sync_model(&vm.get_ticks(), vec![(t.transition / 100.0) as f32, (t.solid / 100.0) as f32, (t.god_roll / 100.0) as f32], |m| vm.set_ticks(m));
 
     // ---- À faire
     let todos = if status == CharacterStatus::NoData {
@@ -150,8 +157,9 @@ pub fn fill(vm: &FicheVM<'_>, g: &GameData, a: &AccountState, build: &ResolvedBu
             })
             .collect()
     };
-    vm.set_todos(model(todos));
-    vm.set_thresholds(model(
+    sync_model(&vm.get_todos(), todos, |m| vm.set_todos(m));
+    sync_model(
+        &vm.get_thresholds(),
         report
             .thresholds
             .iter()
@@ -176,7 +184,8 @@ pub fn fill(vm: &FicheVM<'_>, g: &GameData, a: &AccountState, build: &ResolvedBu
                 }
             })
             .collect(),
-    ));
+        |m| vm.set_thresholds(m),
+    );
     vm.set_threshold_origin(origin_label(build.threshold_origin).into());
 
     // ---- Build conseillé
@@ -187,16 +196,18 @@ pub fn fill(vm: &FicheVM<'_>, g: &GameData, a: &AccountState, build: &ResolvedBu
     };
     vm.set_confidence(conf.into());
     vm.set_confidence_tone(tone);
-    vm.set_source_line(ch.map(|c| format!("{} · mis à jour le {}", source_label(c.source), fr_date(&c.updated_at))).unwrap_or_default().into());
+    vm.set_source_line(ch.map(|c| format!("{}{SEP}mis à jour le {}", source_label(c.source), fr_date(&c.updated_at))).unwrap_or_default().into());
     vm.set_demo(ch.is_some_and(|c| c.source == CharacterSource::Demo));
     vm.set_prydwen_url(format!("{PRYDWEN_BASE}{}", url_component(&build.prydwen_slug)).into());
     vm.set_fribbels_url(FRIBBELS_URL.into());
     vm.set_set_origin(origin_label(build.set_origin).into());
     let active = ch.and_then(|c| c.active_set_option.as_deref()).and_then(|a| build.set_options.iter().find(|o| o.id == a)).or(build.set_options.first());
     vm.set_has_sets(!build.set_options.is_empty());
-    vm.set_set_options(model(
+    sync_model(
+        &vm.get_set_options(),
         build.set_options.iter().map(|o| Choice { value: o.id.as_str().into(), label: o.label.as_str().into(), icon: "".into() }).collect(),
-    ));
+        |m| vm.set_set_options(m),
+    );
     vm.set_set_option_index(active.and_then(|a| build.set_options.iter().position(|o| o.id == a.id)).map_or(0, |i| i as i32));
     let mut lines: Vec<SetLine> = Vec::new();
     if let Some(o) = active {
@@ -215,7 +226,7 @@ pub fn fill(vm: &FicheVM<'_>, g: &GameData, a: &AccountState, build: &ResolvedBu
             });
         }
     }
-    vm.set_set_lines(model(lines));
+    sync_model(&vm.get_set_lines(), lines, |m| vm.set_set_lines(m));
     vm.set_set_note(active.and_then(|o| o.note.clone()).unwrap_or_default().into());
     match &report.set_check {
         Some(sc) if known => {
@@ -244,7 +255,8 @@ pub fn fill(vm: &FicheVM<'_>, g: &GameData, a: &AccountState, build: &ResolvedBu
             vm.set_set_check_ok(false);
         }
     }
-    vm.set_main_rows(model(
+    sync_model(
+        &vm.get_main_rows(),
         VARIABLE_SLOTS
             .iter()
             .map(|s| {
@@ -260,14 +272,16 @@ pub fn fill(vm: &FicheVM<'_>, g: &GameData, a: &AccountState, build: &ResolvedBu
                 }
             })
             .collect(),
-    ));
+        |m| vm.set_main_rows(m),
+    );
     let mut rules = build.negative_rules.clone();
     if let Some(r) = active.and_then(|o| o.negative_rules.as_ref()) {
         rules.extend(r.iter().cloned());
     }
     let mut weights: Vec<_> = effective_weights(&build.weights, &rules).into_iter().filter(|(_, w)| *w > 0.0).collect();
     weights.sort_by(|a, b| b.1.total_cmp(&a.1));
-    vm.set_weights(model(
+    sync_model(
+        &vm.get_weights(),
         weights
             .iter()
             .map(|(k, w)| WeightRow {
@@ -277,11 +291,13 @@ pub fn fill(vm: &FicheVM<'_>, g: &GameData, a: &AccountState, build: &ResolvedBu
                 value: js_num(js_round(w * 100.0) / 100.0).into(),
             })
             .collect(),
-    ));
+        |m| vm.set_weights(m),
+    );
     vm.set_weight_origin(origin_label(build.weight_origin).into());
-    vm.set_notes(strings(build.notes.iter().cloned()));
+    sync_model(&vm.get_notes(), strings_vec(build.notes.iter().cloned()), |m| vm.set_notes(m));
     let equipped = ch.and_then(|c| c.light_cone.as_ref());
-    vm.set_cones(model(
+    sync_model(
+        &vm.get_cones(),
         build
             .light_cones
             .iter()
@@ -293,7 +309,8 @@ pub fn fill(vm: &FicheVM<'_>, g: &GameData, a: &AccountState, build: &ResolvedBu
                 equipped: equipped.is_some_and(|e| e.id == l.id),
             })
             .collect(),
-    ));
+        |m| vm.set_cones(m),
+    );
     vm.set_top_cone(build.light_cones.first().map(|l| l.id.clone()).unwrap_or_default().into());
     vm.set_equipped_other(
         equipped
@@ -302,7 +319,8 @@ pub fn fill(vm: &FicheVM<'_>, g: &GameData, a: &AccountState, build: &ResolvedBu
             .unwrap_or_default()
             .into(),
     );
-    vm.set_traces(model(
+    sync_model(
+        &vm.get_traces(),
         build
             .traces
             .iter()
@@ -318,10 +336,12 @@ pub fn fill(vm: &FicheVM<'_>, g: &GameData, a: &AccountState, build: &ResolvedBu
                 current: ch.and_then(|c| c.traces.get(&t.trace)).map(|v| format!("actuel : {v}")).unwrap_or_default().into(),
             })
             .collect(),
-    ));
+        |m| vm.set_traces(m),
+    );
 
     // ---- Stats et traces (saisie)
-    vm.set_stat_fields(model(
+    sync_model(
+        &vm.get_stat_fields(),
         CharStatKey::ALL
             .iter()
             .map(|k| {
@@ -334,8 +354,10 @@ pub fn fill(vm: &FicheVM<'_>, g: &GameData, a: &AccountState, build: &ResolvedBu
                 }
             })
             .collect(),
-    ));
-    vm.set_trace_fields(model(
+        |m| vm.set_stat_fields(m),
+    );
+    sync_model(
+        &vm.get_trace_fields(),
         TraceKey::ALL
             .iter()
             .map(|k| EditRow {
@@ -345,7 +367,8 @@ pub fn fill(vm: &FicheVM<'_>, g: &GameData, a: &AccountState, build: &ResolvedBu
                 value: ch.and_then(|c| c.traces.get(k)).map(|v| v.to_string()).unwrap_or_default().into(),
             })
             .collect(),
-    ));
+        |m| vm.set_trace_fields(m),
+    );
     vm.set_stats_date(ch.and_then(|c| c.stats_at.as_deref()).map(|d| format!("Stats lues sur la vitrine le {}.", fr_date(d))).unwrap_or_default().into());
 }
 

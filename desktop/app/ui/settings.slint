@@ -1,0 +1,696 @@
+// « Réglages » : imports (vitrine par UID, fichiers), sauvegarde, apparence, seuils de qualité, provenance
+// des données. Une catégorie à la fois (liste de gauche, comme la version web). Un fichier ouvert ou déposé
+// sur la fenêtre arrive ici, catégorie « Importer » : son aperçu passe en tête, rien n'est modifié avant
+// la confirmation.
+import { ScrollView } from "std-widgets.slint";
+import { Theme, Tokens, Ui } from "theme.slint";
+import { Btn, BtnKind, Display, Sign, Field, FieldLabel, Segmented, Toggle, CheckRow, Explain, LinkText, Rule } from "widgets.slint";
+import { Nav, SettingsVM, HomeVM } from "state.slint";
+import { PageHero, PickRow, ListLabel } from "pages.slint";
+
+// Titre et phrase d'un panneau ; le contenu vient en dessous.
+component PanelHead {
+    in property <string> title;
+    in property <string> lead;
+    in property <Tokens> t: Theme.page;
+    VerticalLayout {
+        spacing: 6px;
+        Display {
+            text: root.title;
+            t: root.t;
+            font-size: clamp(Ui.vh * 3.8, 28px, 44px);
+            wrap: word-wrap;
+        }
+        if root.lead != "": Text {
+            text: root.lead;
+            font-size: Ui.meta;
+            color: root.t.muted;
+            wrap: word-wrap;
+        }
+    }
+}
+
+// Texte d'aide sous un réglage.
+component Help inherits Text {
+    in property <Tokens> t: Theme.page;
+    font-size: Ui.body;
+    color: t.muted;
+    wrap: word-wrap;
+}
+
+// L'aperçu d'un fichier lu : ce qu'il contient, ce qui va changer, puis « confirmer » ou « annuler ».
+component PreviewCard {
+    in property <Tokens> t: Theme.page;
+    accessible-role: groupbox;
+    accessible-label: "Aperçu avant import : " + SettingsVM.preview-title;
+    Rectangle {
+        background: root.t.surface;
+        border-radius: 8px;
+        border-width: 2px;
+        border-color: root.t.ink;
+    }
+    VerticalLayout {
+        padding: 20px;
+        spacing: 10px;
+        Sign {
+            text: "APERÇU, RIEN N'EST ENCORE MODIFIÉ";
+            t: root.t;
+            color: root.t.muted;
+            font-size: Ui.small;
+        }
+        Text {
+            text: SettingsVM.preview-title;
+            font-size: Ui.meta;
+            font-weight: 700;
+            color: root.t.ink;
+            wrap: word-wrap;
+        }
+        for l in SettingsVM.preview-lines: Text {
+            text: l;
+            font-size: Ui.body;
+            color: root.t.ink;
+            wrap: word-wrap;
+        }
+        if SettingsVM.preview-warnings.length > 0: VerticalLayout {
+            spacing: 4px;
+            padding-top: 4px;
+            ListLabel {
+                text: "À savoir avant d'importer :";
+                t: root.t;
+            }
+            for w in SettingsVM.preview-warnings: Text {
+                text: w;
+                font-size: Ui.body;
+                color: root.t.warn;
+                wrap: word-wrap;
+            }
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            padding-top: 6px;
+            Btn {
+                text: SettingsVM.preview-action;
+                kind: BtnKind.primary;
+                t: root.t;
+                clicked => {
+                    SettingsVM.confirm-import();
+                }
+            }
+            Btn {
+                text: "Annuler";
+                kind: BtnKind.ghost;
+                t: root.t;
+                clicked => {
+                    SettingsVM.cancel-import();
+                }
+            }
+        }
+    }
+}
+
+component ImportPanel {
+    in property <Tokens> t: Theme.page;
+    VerticalLayout {
+        spacing: 22px;
+        if SettingsVM.has-preview: PreviewCard {
+            t: root.t;
+        }
+        PanelHead {
+            title: "IMPORTER MA VITRINE";
+            lead: "Récupère les 8 personnages que tu exposes sur ton profil en jeu. Seuls ces 8 sont mis à jour, les autres ne bougent pas.";
+            t: root.t;
+        }
+        VerticalLayout {
+            spacing: 8px;
+            FieldLabel {
+                text: "Ton UID";
+                hint: "9 ou 10 chiffres";
+                t: root.t;
+            }
+            HorizontalLayout {
+                spacing: 12px;
+                alignment: start;
+                uid := Field {
+                    width: 240px;
+                    text <=> SettingsVM.uid;
+                    a11y: "Ton UID, 9 ou 10 chiffres";
+                    input-type: InputType.number;
+                    enabled: !SettingsVM.busy;
+                    t: root.t;
+                    accepted(s) => {
+                        SettingsVM.import-showcase(s);
+                    }
+                }
+                Btn {
+                    text: SettingsVM.busy ? "Import en cours…" : "Importer";
+                    kind: BtnKind.primary;
+                    enabled: !SettingsVM.busy;
+                    t: root.t;
+                    clicked => {
+                        SettingsVM.import-showcase(SettingsVM.uid);
+                    }
+                }
+            }
+            if SettingsVM.last-sync != "": Help {
+                text: SettingsVM.last-sync;
+                t: root.t;
+            }
+        }
+        VerticalLayout {
+            spacing: 4px;
+            ex := Explain {
+                summary: "Ça ne marche pas ? Solution de secours";
+                paragraphs: [
+                    "Ouvre l'adresse api.mihomo.me/sr_info_parsed/TON_UID?lang=fr dans ton navigateur et enregistre la page au format .json (Ctrl+S).",
+                    "Ouvre ensuite ce fichier avec « Ouvrir un fichier… » ci-dessous : l'appli le reconnaît et te montre l'aperçu.",
+                ];
+                t: root.t;
+            }
+            if ex.open: HorizontalLayout {
+                alignment: start;
+                padding-left: 22px;
+                LinkText {
+                    text: "Ouvrir l'adresse de mon UID dans le navigateur";
+                    external: true;
+                    t: root.t;
+                    clicked => {
+                        SettingsVM.open-mihomo(SettingsVM.uid);
+                    }
+                }
+            }
+        }
+        Rule {
+            t: root.t;
+        }
+        PanelHead {
+            title: "IMPORTER UN FICHIER";
+            lead: "Scan de reliques (Reliquary Archiver, HSR-Scanner), sauvegarde de l'optimiseur Fribbels, vitrine Mihomo enregistrée ou sauvegarde de l'appli : le format est reconnu tout seul, et un aperçu s'affiche avant toute modification.";
+            t: root.t;
+        }
+        HorizontalLayout {
+            spacing: 16px;
+            alignment: start;
+            Btn {
+                text: "Ouvrir un fichier…";
+                kind: BtnKind.secondary;
+                enabled: !SettingsVM.busy;
+                t: root.t;
+                clicked => {
+                    SettingsVM.pick-file();
+                }
+            }
+            Help {
+                text: "Tu peux aussi déposer le fichier sur la fenêtre.";
+                t: root.t;
+                vertical-alignment: center;
+            }
+        }
+    }
+}
+
+component BackupPanel {
+    in property <Tokens> t: Theme.page;
+    VerticalLayout {
+        spacing: 22px;
+        PanelHead {
+            title: "SAUVEGARDE";
+            lead: SettingsVM.backup-summary;
+            t: root.t;
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            Btn {
+                text: "Exporter une sauvegarde…";
+                kind: BtnKind.secondary;
+                t: root.t;
+                clicked => {
+                    SettingsVM.export-backup();
+                }
+            }
+            Btn {
+                text: "Restaurer une sauvegarde…";
+                a11y-desc: "Choisis le fichier ; un aperçu s'affiche avant de remplacer quoi que ce soit";
+                kind: BtnKind.secondary;
+                t: root.t;
+                clicked => {
+                    SettingsVM.pick-file();
+                }
+            }
+            Btn {
+                text: "Ajouter la démo";
+                a11y-desc: "Ajoute Castorice et La Grande Herta, sans toucher à tes persos";
+                kind: BtnKind.ghost;
+                t: root.t;
+                clicked => {
+                    HomeVM.load-demo();
+                }
+            }
+        }
+        VerticalLayout {
+            spacing: 6px;
+            Sign {
+                text: "DOSSIER DES DONNÉES";
+                t: root.t;
+                color: root.t.muted;
+                font-size: Ui.small;
+            }
+            Text {
+                text: SettingsVM.data-dir;
+                font-size: Ui.body;
+                color: root.t.ink;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                alignment: start;
+                LinkText {
+                    text: "Ouvrir le dossier";
+                    t: root.t;
+                    clicked => {
+                        SettingsVM.open-data-dir();
+                    }
+                }
+            }
+        }
+        Rule {
+            t: root.t;
+        }
+        VerticalLayout {
+            spacing: 12px;
+            accessible-role: groupbox;
+            accessible-label: "Tout effacer";
+            Help {
+                text: "Efface tous les personnages, critères et la consigne enregistrés sur cet ordinateur. Tu pourras annuler juste après.";
+                t: root.t;
+            }
+            if !SettingsVM.confirm-clear: HorizontalLayout {
+                alignment: start;
+                Btn {
+                    text: "Tout effacer…";
+                    kind: BtnKind.danger;
+                    t: root.t;
+                    clicked => {
+                        SettingsVM.confirm-clear = true;
+                    }
+                }
+            }
+            if SettingsVM.confirm-clear: VerticalLayout {
+                spacing: 10px;
+                Text {
+                    text: "Effacer toutes les données de cet ordinateur ? Exporte une sauvegarde avant si besoin.";
+                    font-size: Ui.meta;
+                    font-weight: 700;
+                    color: root.t.fail;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    alignment: start;
+                    keep := Btn {
+                        text: "Garder mes données";
+                        kind: BtnKind.secondary;
+                        t: root.t;
+                        clicked => {
+                            SettingsVM.confirm-clear = false;
+                        }
+                    }
+                    Btn {
+                        text: "Oui, tout effacer";
+                        kind: BtnKind.danger;
+                        t: root.t;
+                        clicked => {
+                            SettingsVM.clear-all();
+                        }
+                    }
+                }
+                // Le focus va sur le choix sans risque.
+                init => {
+                    keep.focus();
+                }
+            }
+        }
+    }
+}
+
+component AppearancePanel {
+    in property <Tokens> t: Theme.page;
+    VerticalLayout {
+        spacing: 24px;
+        PanelHead {
+            title: "APPARENCE";
+            lead: "Le haut des pages, la vitrine de la fiche perso, le verdict et la barre de ligne restent de nuit dans les deux thèmes ; le reste suit ce réglage.";
+            t: root.t;
+        }
+        VerticalLayout {
+            spacing: 8px;
+            FieldLabel {
+                text: "Thème";
+                t: root.t;
+            }
+            Segmented {
+                options: ["Système", "Jour", "Nuit"];
+                current: SettingsVM.theme;
+                a11y: "Thème";
+                t: root.t;
+                chosen(i) => {
+                    SettingsVM.set-theme(i);
+                }
+            }
+            Help {
+                text: "« Système » suit le réglage clair ou sombre de ton ordinateur.";
+                t: root.t;
+            }
+        }
+        VerticalLayout {
+            spacing: 8px;
+            FieldLabel {
+                text: "Animations";
+                t: root.t;
+            }
+            Segmented {
+                options: ["Système", "Réduites", "Complètes"];
+                current: SettingsVM.motion;
+                a11y: "Animations";
+                t: root.t;
+                chosen(i) => {
+                    SettingsVM.set-motion(i);
+                }
+            }
+            Help {
+                text: "« Réduites » coupe les mouvements décoratifs (tableau des départs, tampon du verdict, entrées de page). « Système » suit le réglage d'animations du bureau quand l'appli sait le lire (GNOME) ; sinon les animations restent complètes.";
+                t: root.t;
+            }
+        }
+        VerticalLayout {
+            spacing: 6px;
+            Toggle {
+                text: "Manette";
+                on: SettingsVM.gamepad;
+                t: root.t;
+                toggled(v) => {
+                    SettingsVM.set-gamepad(v);
+                }
+            }
+            Help {
+                text: SettingsVM.gamepad-status;
+                t: root.t;
+            }
+        }
+        VerticalLayout {
+            spacing: 6px;
+            Toggle {
+                text: "Télécharger les images du jeu";
+                on: SettingsVM.net-images;
+                t: root.t;
+                toggled(v) => {
+                    SettingsVM.set-net-images(v);
+                }
+            }
+            Help {
+                text: "Les images (persos, cônes, sets) viennent de StarRailRes par cdn.jsdelivr.net, une seule fois : elles sont ensuite gardées sur cet ordinateur. Désactivé, l'appli ne télécharge plus rien et affiche celles déjà gardées.";
+                t: root.t;
+            }
+            HorizontalLayout {
+                alignment: start;
+                LinkText {
+                    text: "Vider le cache des images";
+                    t: root.t;
+                    clicked => {
+                        SettingsVM.clear-image-cache();
+                    }
+                }
+            }
+        }
+    }
+}
+
+component ThresholdsPanel {
+    in property <Tokens> t: Theme.page;
+    VerticalLayout {
+        spacing: 22px;
+        PanelHead {
+            title: "SEUILS DE QUALITÉ";
+            lead: "À partir de quelle qualité une relique est jugée Provisoire, Bonne ou Excellente.";
+            t: root.t;
+        }
+        HorizontalLayout {
+            spacing: 16px;
+            alignment: start;
+            VerticalLayout {
+                spacing: 8px;
+                FieldLabel {
+                    text: "Provisoire dès (%)";
+                    t: root.t;
+                }
+                Field {
+                    width: 150px;
+                    text <=> SettingsVM.thr-transition;
+                    a11y: "Provisoire dès, en pourcentage";
+                    input-type: InputType.decimal;
+                    invalid: SettingsVM.thr-error != "";
+                    t: root.t;
+                }
+            }
+            VerticalLayout {
+                spacing: 8px;
+                FieldLabel {
+                    text: "Bonne dès (%)";
+                    t: root.t;
+                }
+                Field {
+                    width: 150px;
+                    text <=> SettingsVM.thr-solid;
+                    a11y: "Bonne dès, en pourcentage";
+                    input-type: InputType.decimal;
+                    invalid: SettingsVM.thr-error != "";
+                    t: root.t;
+                }
+            }
+            VerticalLayout {
+                spacing: 8px;
+                FieldLabel {
+                    text: "Excellente dès (%)";
+                    t: root.t;
+                }
+                Field {
+                    width: 150px;
+                    text <=> SettingsVM.thr-god;
+                    a11y: "Excellente dès, en pourcentage";
+                    input-type: InputType.decimal;
+                    invalid: SettingsVM.thr-error != "";
+                    t: root.t;
+                    accepted(s) => {
+                        SettingsVM.save-thresholds(SettingsVM.thr-transition, SettingsVM.thr-solid, SettingsVM.thr-god);
+                    }
+                }
+            }
+        }
+        if SettingsVM.thr-error != "": Text {
+            text: SettingsVM.thr-error;
+            font-size: Ui.body;
+            color: root.t.fail;
+            wrap: word-wrap;
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            alignment: start;
+            Btn {
+                text: "Enregistrer les seuils";
+                kind: BtnKind.primary;
+                t: root.t;
+                clicked => {
+                    SettingsVM.save-thresholds(SettingsVM.thr-transition, SettingsVM.thr-solid, SettingsVM.thr-god);
+                }
+            }
+            Btn {
+                text: "Revenir aux valeurs par défaut";
+                kind: BtnKind.ghost;
+                t: root.t;
+                clicked => {
+                    SettingsVM.reset-thresholds();
+                }
+            }
+        }
+        Help {
+            text: "Le seuil « Bonne » (65 % par défaut, valeur de la spec vérifiée) sert aussi à décider si une relique est utile à un autre perso. Les deux autres sont des valeurs par défaut, libres de modifier.";
+            t: root.t;
+        }
+        Rule {
+            t: root.t;
+        }
+        VerticalLayout {
+            spacing: 6px;
+            CheckRow {
+                text: "Quand je teste une relique, compter aussi les persos dont on ne connaît pas les sets conseillés.";
+                checked: SettingsVM.include-unknown;
+                t: root.t;
+                toggled => {
+                    SettingsVM.set-include-unknown(!SettingsVM.include-unknown);
+                }
+            }
+            Help {
+                text: SettingsVM.include-unknown-hint;
+                t: root.t;
+            }
+        }
+    }
+}
+
+component SourcesPanel {
+    in property <Tokens> t: Theme.page;
+    VerticalLayout {
+        spacing: 18px;
+        PanelHead {
+            title: "PROVENANCE DES DONNÉES";
+            lead: "D'où viennent les stats, sets, cônes et images affichés.";
+            t: root.t;
+        }
+        for src in SettingsVM.sources: VerticalLayout {
+            spacing: 4px;
+            Text {
+                text: src.label;
+                font-size: Ui.body;
+                font-weight: 700;
+                color: root.t.ink;
+                wrap: word-wrap;
+            }
+            Help {
+                text: src.detail;
+                t: root.t;
+            }
+            if src.url != "": HorizontalLayout {
+                alignment: start;
+                LinkText {
+                    text: "Voir la version utilisée";
+                    a11y: "Voir la version utilisée de " + src.label + " (ouvre le navigateur)";
+                    external: true;
+                    t: root.t;
+                    clicked => {
+                        Nav.open-url(src.url);
+                    }
+                }
+            }
+        }
+        if SettingsVM.source-files.length > 0: VerticalLayout {
+            spacing: 6px;
+            fx := Explain {
+                summary: "Voir les fichiers sources et leurs empreintes";
+                paragraphs: [];
+                t: root.t;
+            }
+            if fx.open: VerticalLayout {
+                padding-left: 22px;
+                spacing: 4px;
+                for f in SettingsVM.source-files: Help {
+                    text: f;
+                    t: root.t;
+                }
+            }
+        }
+    }
+}
+
+export component SettingsView inherits Rectangle {
+    property <Tokens> p: Theme.page;
+    property <length> pad: clamp(Ui.vh * 4, 24px, 64px);
+    property <length> list-w: clamp(Ui.vw * 0.2, 240px, 320px);
+    property <[string]> sections: ["Importer", "Sauvegarde", "Apparence", "Seuils de qualité", "Provenance des données"];
+    background: p.bg;
+    VerticalLayout {
+        PageHero {
+            title: "RÉGLAGES";
+            lead: "Tes données restent sur cet ordinateur, dans le dossier de l'appli. Pense à faire une sauvegarde avant de changer d'ordinateur.";
+            pad: root.pad;
+        }
+        HorizontalLayout {
+            vertical-stretch: 1;
+            Rectangle {
+                width: root.list-w;
+                background: root.p.surface;
+                accessible-role: groupbox;
+                accessible-label: "Catégories des réglages";
+                VerticalLayout {
+                    padding: 16px;
+                    padding-top: 22px;
+                    spacing: 4px;
+                    alignment: start;
+                    for label[i] in root.sections: PickRow {
+                        text: label;
+                        checked: SettingsVM.section == i;
+                        t: root.p;
+                        clicked => {
+                            SettingsVM.section = i;
+                        }
+                    }
+                }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+                sv := ScrollView {
+                    content-width: self.visible-width;
+                    content-height: body.preferred-height;
+                    body := VerticalLayout {
+                        width: sv.visible-width;
+                        padding: root.pad;
+                        padding-top: clamp(Ui.vh * 3, 20px, 40px);
+                        spacing: 22px;
+                        alignment: start;
+                        // Résultat de la dernière action (import, export, erreur) : la forme dit le ton, pas la couleur seule.
+                        if SettingsVM.status-text != "": Rectangle {
+                            border-radius: 6px;
+                            border-width: 2px;
+                            border-color: SettingsVM.status-tone == 2 ? root.p.fail : SettingsVM.status-tone == 1 ? root.p.ok : root.p.line-strong;
+                            accessible-role: text;
+                            accessible-label: (SettingsVM.status-tone == 2 ? "Erreur : " : "") + SettingsVM.status-text;
+                            HorizontalLayout {
+                                padding: 14px;
+                                spacing: 10px;
+                                Text {
+                                    text: SettingsVM.status-tone == 2 ? "Erreur" : SettingsVM.status-tone == 1 ? "C'est fait" : "Info";
+                                    font-size: Ui.body;
+                                    font-weight: 800;
+                                    color: SettingsVM.status-tone == 2 ? root.p.fail : SettingsVM.status-tone == 1 ? root.p.ok : root.p.muted;
+                                    horizontal-stretch: 0;
+                                    accessible-role: none;
+                                }
+                                Text {
+                                    text: SettingsVM.status-text;
+                                    font-size: Ui.body;
+                                    color: root.p.ink;
+                                    wrap: word-wrap;
+                                    horizontal-stretch: 1;
+                                    accessible-role: none;
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            VerticalLayout {
+                                max-width: 880px;
+                                horizontal-stretch: 1;
+                                if SettingsVM.section == 0: ImportPanel {
+                                    t: root.p;
+                                }
+                                if SettingsVM.section == 1: BackupPanel {
+                                    t: root.p;
+                                }
+                                if SettingsVM.section == 2: AppearancePanel {
+                                    t: root.p;
+                                }
+                                if SettingsVM.section == 3: ThresholdsPanel {
+                                    t: root.p;
+                                }
+                                if SettingsVM.section == 4: SourcesPanel {
+                                    t: root.p;
+                                }
+                            }
+                            Rectangle {
+                                horizontal-stretch: 0;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

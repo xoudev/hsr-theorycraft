@@ -10,11 +10,8 @@ use hsr_core::engine::team::{PlanResult, PlannerMemberInfo, rank_team_combos};
 use hsr_core::jsnum::{js_round, js_to_fixed};
 use hsr_core::stats::RelicSlot;
 
-use super::{Derived, model, strings};
+use super::{Derived, SEP, model, strings_vec, sync_model};
 use crate::{ComboRow, FarmStop, MemberCard, TeamBlock, TeamsVM};
-
-/// Séparateur des fragments d'une même ligne (identique à la version web).
-const SEP: &str = " · ";
 
 /// Nom court d'une équipe : « Acheron (Nihilité) » devient « Acheron ».
 fn short_team(name: &str) -> &str {
@@ -32,6 +29,11 @@ pub fn combos(g: &GameData, a: &AccountState, d: &Derived) -> Vec<PlanResult> {
     rank_team_combos(&g.teams, 3, &info)
 }
 
+/// « 1 perso sur 12 avec des données » : en français, 0 et 1 restent au singulier.
+fn coverage_line(with_data: usize, total: usize) -> String {
+    format!("{with_data} perso{} sur {total} avec des données", if with_data > 1 { "s" } else { "" })
+}
+
 pub fn combo_rows(plans: &[PlanResult]) -> Vec<ComboRow> {
     plans
         .iter()
@@ -42,7 +44,7 @@ pub fn combo_rows(plans: &[PlanResult]) -> Vec<ComboRow> {
                     Some(r) => format!("Prête à {} %", js_round(r * 100.0)),
                     None => "Préparation inconnue".to_owned(),
                 };
-                format!("{ready}{SEP}{} persos sur {} avec des données", c.coverage.with_data, c.coverage.total)
+                format!("{ready}{SEP}{}", coverage_line(c.coverage.with_data, c.coverage.total))
             } else {
                 "Impossible : un perso ou un cône est en double".to_owned()
             }
@@ -98,11 +100,11 @@ fn farm_intro(feasible: bool, excluded: usize) -> String {
 
 /// Remplit l'écran pour la combinaison `selected` (bornée à la liste).
 pub fn fill(vm: &TeamsVM<'_>, g: &GameData, a: &AccountState, d: &Derived, plans: &[PlanResult], selected: usize) {
-    vm.set_combos(model(combo_rows(plans)));
+    sync_model(&vm.get_combos(), combo_rows(plans), |m| vm.set_combos(m));
     let selected = selected.min(plans.len().saturating_sub(1));
     vm.set_selected(selected as i32);
     let plan = plans.get(selected);
-    vm.set_issues(strings(plan.filter(|p| !p.feasible).map(|p| p.issues.clone()).unwrap_or_default()));
+    sync_model(&vm.get_issues(), strings_vec(plan.filter(|p| !p.feasible).map(|p| p.issues.clone()).unwrap_or_default()), |m| vm.set_issues(m));
     let teams = plan
         .map(|p| {
             p.assignments
@@ -147,12 +149,13 @@ pub fn fill(vm: &TeamsVM<'_>, g: &GameData, a: &AccountState, d: &Derived, plans
                 .collect()
         })
         .unwrap_or_default();
-    vm.set_teams(model(teams));
+    sync_model(&vm.get_teams(), teams, |m| vm.set_teams(m));
 
     let (targets, excluded) = farm(g, a, d, plan);
     vm.set_farm_intro(farm_intro(plan.is_some_and(|p| p.feasible), excluded).into());
     let max = targets.first().map_or(1.0, |t| t.demand).max(f64::EPSILON);
-    vm.set_farm(model(
+    sync_model(
+        &vm.get_farm(),
         targets
             .iter()
             .map(|f| FarmStop {
@@ -172,7 +175,8 @@ pub fn fill(vm: &TeamsVM<'_>, g: &GameData, a: &AccountState, d: &Derived, plans
                 .into(),
             })
             .collect(),
-    ));
+        |m| vm.set_farm(m),
+    );
 }
 
 #[cfg(test)]
@@ -183,6 +187,13 @@ mod tests {
     fn short_team_drops_parenthesis() {
         assert_eq!(short_team("Acheron (Nihilité)"), "Acheron");
         assert_eq!(short_team("Feu"), "Feu");
+    }
+
+    #[test]
+    fn coverage_line_agrees_in_number() {
+        assert_eq!(coverage_line(0, 12), "0 perso sur 12 avec des données");
+        assert_eq!(coverage_line(1, 12), "1 perso sur 12 avec des données");
+        assert_eq!(coverage_line(2, 12), "2 persos sur 12 avec des données");
     }
 
     #[test]

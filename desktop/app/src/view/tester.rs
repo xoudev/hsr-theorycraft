@@ -12,7 +12,7 @@ use hsr_core::jsnum::{js_num, js_round, js_to_fixed};
 use hsr_core::types::{Confidence, Relic};
 
 use super::relic::{score_view, verdict_code};
-use super::{fiche::nav_order, model, stat_icon_key, strings};
+use super::{SEP, fiche::nav_order, model, stat_icon_key, sync_model};
 use crate::{Choice, OtherRow, StoredRelic, SubLine, TesterVM};
 
 pub fn options(a: &AccountState) -> CrossBoxOptions {
@@ -81,12 +81,12 @@ pub fn decision_texts(d: DropDecision, target_name: Option<&str>, others: usize,
 /// Remplit le verdict du testeur. `diag` vaut `None` tant que la pièce n'est pas complète.
 pub fn fill_verdict(vm: &TesterVM<'_>, g: &GameData, a: &AccountState, relic: Option<&Relic>, target: &str, diag: Option<&DropDiagnosis>) {
     let t = a.settings.verdict_thresholds;
-    vm.set_ticks(model(vec![(t.transition / 100.0) as f32, (t.solid / 100.0) as f32, (t.god_roll / 100.0) as f32]));
+    sync_model(&vm.get_ticks(), vec![(t.transition / 100.0) as f32, (t.solid / 100.0) as f32, (t.god_roll / 100.0) as f32], |m| vm.set_ticks(m));
     let target_name = (!target.is_empty()).then(|| g.profile_display_name(target));
     vm.set_target_name(target_name.clone().unwrap_or_default().into());
     let (Some(diag), Some(relic)) = (diag, relic) else {
         vm.set_has_verdict(false);
-        vm.set_others(model(Vec::new()));
+        sync_model(&vm.get_others(), Vec::new(), |m| vm.set_others(m));
         vm.set_has_target_score(false);
         return;
     };
@@ -99,7 +99,7 @@ pub fn fill_verdict(vm: &TesterVM<'_>, g: &GameData, a: &AccountState, relic: Op
     vm.set_body(body.into());
     vm.set_destination(destination.into());
     vm.set_piece_icon(format!("piece:{}:{}", relic.set_id, relic.slot.key()).into());
-    vm.set_piece_label(format!("{} · {}", relic.slot.label_fr(), g.set_name(&relic.set_id)).into());
+    vm.set_piece_label(format!("{}{SEP}{}", relic.slot.label_fr(), g.set_name(&relic.set_id)).into());
     if changed {
         // Le tampon retombe à chaque nouveau verdict (une fois), pas à chaque frappe.
         vm.set_stamp(vm.get_stamp().wrapping_add(1));
@@ -113,7 +113,8 @@ pub fn fill_verdict(vm: &TesterVM<'_>, g: &GameData, a: &AccountState, relic: Op
     }
     vm.set_others_title(if target.is_empty() { "Persos qui en voudraient" } else { "Autres persos qui en voudraient" }.into());
     vm.set_others_hint(format!("Qualité d'au moins « Bonne » ({} %), set et stat principale compris.", js_num(t.solid)).into());
-    vm.set_others(model(
+    sync_model(
+        &vm.get_others(),
         others
             .iter()
             .map(|k| OtherRow {
@@ -126,7 +127,8 @@ pub fn fill_verdict(vm: &TesterVM<'_>, g: &GameData, a: &AccountState, relic: Op
                 note: if k.set_unverified { "set non vérifié : aucune source de build pour ce perso" } else { "" }.into(),
             })
             .collect(),
-    ));
+        |m| vm.set_others(m),
+    );
 }
 
 // ------------------------------------------------------------------------------------------------ consigne
@@ -188,7 +190,15 @@ pub fn stored_rows(g: &GameData, inv: &[InventoryRelic], diag: &[Stored], filter
                 DropDecision::Recycle => "À recycler",
                 _ => "À garder",
             };
-            let mut a11y = format!("{} {}, {}, {}, niveau {}, {label}", relic.slot.label_fr(), set_name, relic.main.short_fr(), relic.subs.len(), relic.level);
+            let n = relic.subs.len();
+            let mut a11y = format!(
+                "{} {}, {}, {n} sous-stat{}, niveau {}, {label}",
+                relic.slot.label_fr(),
+                set_name,
+                relic.main.short_fr(),
+                if n > 1 { "s" } else { "" },
+                relic.level
+            );
             if !best_for.is_empty() {
                 a11y.push_str(&format!(", meilleure pour {best_for} ({best_pct})"));
             }
@@ -232,8 +242,8 @@ pub fn summary(diag: &[Stored]) -> String {
     format!("{} pièce{} 5★ : {keep} à garder, {recycle} à recycler.", diag.len(), if diag.len() > 1 { "s" } else { "" })
 }
 
-pub fn filters() -> slint::ModelRc<slint::SharedString> {
-    strings(FILTERS)
+pub fn filters() -> Vec<slint::SharedString> {
+    super::strings_vec(FILTERS)
 }
 
 #[cfg(test)]

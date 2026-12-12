@@ -1,0 +1,534 @@
+// « Tester une relique » : on recopie la pièce qu'on vient d'obtenir, l'appli dit si elle vaut la peine
+// d'être gardée, pour un perso précis ou pour n'importe qui de la box.
+// Trois colonnes à partir de 1500 px (Pour qui ? / la pièce / le verdict), deux en dessous (la cible passe
+// dans une liste déroulante au-dessus du formulaire). Chaque colonne défile seule : le verdict reste sous
+// les yeux pendant la saisie, comme la colonne collée de la version web.
+import { ScrollView } from "std-widgets.slint";
+import { Theme, Tokens, Motion, Ui } from "theme.slint";
+import { Btn, BtnKind, Clickable, Display, Sign, VerdictMark, Rail, GameImage, Select, FieldLabel } from "widgets.slint";
+import { Nav, TesterVM } from "state.slint";
+import { RelicForm, ScorePanel } from "relic.slint";
+import { PageHero, PickRow, ListLabel } from "pages.slint";
+
+// Le billet de la pièce testée, tamponné du verdict (« À garder » vert, « À recycler » orange) ; le talon dit
+// la destination. À chaque nouveau verdict (TesterVM.stamp), le tampon tombe : il part grossi et transparent,
+// puis se pose en 520 ms. Posé d'emblée en mouvement réduit.
+component StampTicket {
+    property <Tokens> s: Theme.stage;
+    property <bool> keep: TesterVM.decision != 2;
+    property <color> tone: root.keep ? s.ok : s.fail;
+    property <length> stub: 58px;
+    property <int> st: TesterVM.stamp;
+    property <bool> landed: true;
+    function drop() {
+        if !Motion.reduced {
+            root.landed = false;
+            tm.running = true;
+        }
+    }
+    changed st => {
+        root.drop();
+    }
+    init => {
+        root.drop();
+    }
+    tm := Timer {
+        interval: 32ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            root.landed = true;
+        }
+    }
+    accessible-role: groupbox;
+    accessible-label: "Verdict : " + TesterVM.title + ". " + TesterVM.piece-label + ". Destination : " + TesterVM.destination;
+    min-height: lay.preferred-height;
+    card := Rectangle {
+        background: s.surface;
+        border-radius: 8px;
+        border-width: 1px;
+        border-color: s.line;
+        clip: true;
+        lay := VerticalLayout {
+            HorizontalLayout {
+                padding: 18px;
+                spacing: 16px;
+                Rectangle {
+                    width: clamp(Ui.vh * 8, 56px, 84px);
+                    height: self.width;
+                    border-radius: 6px;
+                    background: s.surface-2;
+                    GameImage {
+                        x: parent.width * 0.1;
+                        y: parent.height * 0.1;
+                        width: parent.width * 0.8;
+                        height: parent.height * 0.8;
+                        key: TesterVM.piece-icon;
+                        t: root.s;
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 4px;
+                    Sign {
+                        text: "PIÈCE TESTÉE";
+                        t: root.s;
+                        color: root.s.muted;
+                        font-size: Ui.small;
+                        accessible-role: none;
+                    }
+                    Text {
+                        text: TesterVM.piece-label;
+                        font-size: Ui.meta;
+                        font-weight: 700;
+                        color: root.s.ink;
+                        wrap: word-wrap;
+                        accessible-role: none;
+                    }
+                }
+            }
+            // Zone du tampon : double filet, légèrement incliné, à la couleur du verdict.
+            Rectangle {
+                height: clamp(Ui.vh * 15, 112px, 176px);
+                stamp := Rectangle {
+                    width: min(parent.width - 32px, word.preferred-width + 48px);
+                    height: word.preferred-height + 24px;
+                    x: (parent.width - self.width) / 2;
+                    y: (parent.height - self.height) / 2;
+                    border-width: 4px;
+                    border-radius: 10px;
+                    border-color: root.tone;
+                    transform-rotation: -5deg;
+                    transform-origin: { x: self.width / 2, y: self.height / 2 };
+                    Rectangle {
+                        x: 7px;
+                        y: 7px;
+                        width: parent.width - 14px;
+                        height: parent.height - 14px;
+                        border-width: 2px;
+                        border-radius: 6px;
+                        border-color: root.tone;
+                    }
+                    word := Text {
+                        text: TesterVM.title.to-uppercase();
+                        font-family: Theme.display-font;
+                        font-weight: 800;
+                        font-size: clamp(Ui.vh * 6.2, 40px, 76px);
+                        color: root.tone;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                }
+                states [
+                    lifted when !root.landed: {
+                        stamp.transform-scale-x: 160%;
+                        stamp.transform-scale-y: 160%;
+                        stamp.opacity: 0;
+                        out {
+                            animate stamp.transform-scale-x, stamp.transform-scale-y {
+                                duration: Motion.flap;
+                                easing: cubic-bezier(0.55, 0, 0.9, 0.6);
+                            }
+                            animate stamp.opacity { duration: Motion.fast; }
+                        }
+                    }
+                ]
+            }
+            // Talon perforé : la destination de la pièce.
+            Path {
+                height: 2px;
+                commands: "M 0 1 L 100 1";
+                viewbox-width: 100;
+                viewbox-height: 2;
+                stroke: root.s.line-strong;
+                stroke-width: 2px;
+                stroke-dash-array: [7px, 5px];
+            }
+            HorizontalLayout {
+                height: root.stub;
+                padding-left: 18px;
+                padding-right: 18px;
+                spacing: 12px;
+                Sign {
+                    text: "DESTINATION";
+                    t: root.s;
+                    color: root.s.muted;
+                    font-size: Ui.small;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+                Text {
+                    text: TesterVM.destination;
+                    font-size: Ui.meta;
+                    font-weight: 700;
+                    color: root.s.ink;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                    accessible-role: none;
+                }
+            }
+        }
+    }
+    // Encoches rondes de part et d'autre de la perforation (couleur du fond de la colonne).
+    for side in [0, 1]: Rectangle {
+        x: side == 0 ? -10px : root.width - 10px;
+        y: root.height - root.stub - 11px;
+        width: 20px;
+        height: 20px;
+        border-radius: 10px;
+        background: root.s.bg;
+    }
+}
+
+// Un perso de la box qui voudrait la pièce : ouvre sa fiche.
+component OtherLine {
+    in property <string> id;
+    in property <string> name;
+    in property <int> verdict;
+    in property <string> verdict-label;
+    in property <string> pct;
+    in property <float> perfection;
+    in property <string> note;
+    property <Tokens> s: Theme.stage;
+    min-height: 68px;
+    c := Clickable {
+        width: parent.width;
+        height: parent.height;
+        a11y: root.name + ", " + root.verdict-label + ", qualité " + root.pct + (root.note != "" ? ", " + root.note : "");
+        a11y-desc: "Ouvrir sa fiche";
+        t: root.s;
+        clicked => {
+            Nav.open-char(root.id);
+        }
+        Rectangle {
+            border-radius: 6px;
+            background: parent.pressed ? root.s.surface-3 : parent.hovered ? root.s.surface-2 : transparent;
+        }
+        HorizontalLayout {
+            padding: 8px;
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 44px;
+                    height: 44px;
+                    border-radius: 6px;
+                    background: root.s.surface-2;
+                    clip: true;
+                    GameImage {
+                        width: parent.width;
+                        height: parent.height;
+                        key: "icon:" + root.id;
+                        fit: ImageFit.cover;
+                        t: root.s;
+                    }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 6px;
+                horizontal-stretch: 1;
+                HorizontalLayout {
+                    spacing: 10px;
+                    Text {
+                        text: root.name;
+                        font-size: Ui.meta;
+                        font-weight: 700;
+                        color: root.s.ink;
+                        overflow: elide;
+                        horizontal-stretch: 1;
+                        accessible-role: none;
+                    }
+                    vm := VerdictMark {
+                        verdict: root.verdict;
+                        label: root.verdict-label;
+                        t: root.s;
+                    }
+                    Text {
+                        text: root.pct;
+                        font-size: Ui.small;
+                        color: root.s.muted;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                }
+                Rail {
+                    progress: root.perfection;
+                    tone: vm.tone;
+                    ticks: TesterVM.ticks;
+                    t: root.s;
+                    accessible-role: none;
+                }
+                if root.note != "": Text {
+                    text: root.note;
+                    font-size: Ui.small;
+                    color: root.s.muted;
+                    wrap: word-wrap;
+                    accessible-role: none;
+                }
+            }
+        }
+    }
+}
+
+export component TesterView inherits Rectangle {
+    property <Tokens> p: Theme.page;
+    property <Tokens> s: Theme.stage;
+    property <length> pad: clamp(Ui.vh * 4, 24px, 64px);
+    // Largeurs tirées de la fenêtre (Ui.vw) : une mesure prise sur la mise en page créerait une boucle.
+    property <bool> wide: Ui.vw >= 1500px;
+    property <length> list-w: clamp(Ui.vw * 0.18, 280px, 360px);
+    property <length> verdict-w: clamp(Ui.vw * 0.33, 380px, 640px);
+    property <length> form-room: min(860px, Ui.vw - (root.wide ? root.list-w : 0px) - root.verdict-w - 2 * root.pad - 16px);
+    property <string> heading-target: TesterVM.target-name != "" ? " POUR " + TesterVM.target-name.to-uppercase() : "";
+    background: p.bg;
+    init => {
+        form.focus-set();
+    }
+    VerticalLayout {
+        PageHero {
+            title: "TESTER UNE RELIQUE";
+            lead: "Recopie la pièce que tu viens d'obtenir : l'appli te dit si elle vaut la peine d'être gardée, pour ton perso ou pour n'importe quel autre de ta box.";
+            pad: root.pad;
+        }
+        HorizontalLayout {
+            vertical-stretch: 1;
+            // ---- Pour qui ? (large écran)
+            if root.wide: Rectangle {
+                width: root.list-w;
+                background: root.p.surface;
+                accessible-role: groupbox;
+                accessible-label: "Pour qui tester la pièce";
+                tsv := ScrollView {
+                    content-width: self.visible-width;
+                    content-height: tl.preferred-height;
+                    tl := VerticalLayout {
+                        width: tsv.visible-width;
+                        padding: 16px;
+                        padding-top: 22px;
+                        spacing: 4px;
+                        Display {
+                            text: "POUR QUI ?";
+                            t: root.p;
+                            font-size: clamp(Ui.vh * 3.4, 24px, 36px);
+                        }
+                        for r[i] in TesterVM.targets: VerticalLayout {
+                            spacing: 4px;
+                            if i == 1 && TesterVM.recent.length > 0: ListLabel {
+                                text: "Récents";
+                                t: root.p;
+                            }
+                            if i == 1: VerticalLayout {
+                                spacing: 4px;
+                                for rc in TesterVM.recent: PickRow {
+                                    text: rc.label;
+                                    icon: rc.icon;
+                                    checked: TesterVM.target == rc.value;
+                                    t: root.p;
+                                    clicked => {
+                                        TesterVM.pick-target(rc.value);
+                                    }
+                                }
+                            }
+                            if i == 1: ListLabel {
+                                text: "Toute la box (A à Z)";
+                                t: root.p;
+                            }
+                            PickRow {
+                                text: i == 0 ? "Personne en particulier" : r.label;
+                                a11y: r.label;
+                                icon: r.icon;
+                                tile: i == 0 ? "Box" : "";
+                                checked: TesterVM.target == r.value;
+                                t: root.p;
+                                clicked => {
+                                    TesterVM.pick-target(r.value);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            // ---- La pièce
+            Rectangle {
+                horizontal-stretch: 1;
+                fsv := ScrollView {
+                    content-width: self.visible-width;
+                    content-height: fl.preferred-height;
+                    fl := VerticalLayout {
+                        width: fsv.visible-width;
+                        padding: root.pad;
+                        padding-top: clamp(Ui.vh * 3, 20px, 40px);
+                        spacing: 18px;
+                        alignment: start;
+                        Display {
+                            text: "LA PIÈCE OBTENUE";
+                            t: root.p;
+                            font-size: clamp(Ui.vh * 3.6, 26px, 40px);
+                        }
+                        if !root.wide: VerticalLayout {
+                            spacing: 8px;
+                            FieldLabel {
+                                text: "Pour qui ?";
+                                hint: "facultatif";
+                                t: root.p;
+                            }
+                            HorizontalLayout {
+                                alignment: start;
+                                Select {
+                                    width: min(root.form-room, 560px);
+                                    model: TesterVM.targets;
+                                    current-index: TesterVM.target-index;
+                                    a11y: "Pour qui tester la pièce";
+                                    t: root.p;
+                                    font-size: Ui.body;
+                                    selected(v, idx) => {
+                                        TesterVM.pick-target(v);
+                                    }
+                                }
+                            }
+                        }
+                        HorizontalLayout {
+                            spacing: 8px;
+                            Sign {
+                                text: "SA FICHE";
+                                t: root.p;
+                                font-size: Ui.meta;
+                                vertical-alignment: center;
+                                horizontal-stretch: 1;
+                            }
+                            Btn {
+                                text: "Pièce suivante";
+                                a11y-desc: "Garde l'emplacement, le set et la stat principale ; vide les sous-stats";
+                                kind: BtnKind.ghost;
+                                t: root.p;
+                                clicked => {
+                                    TesterVM.next-piece();
+                                }
+                            }
+                            Btn {
+                                text: "Tout effacer";
+                                kind: BtnKind.ghost;
+                                t: root.p;
+                                clicked => {
+                                    TesterVM.clear-all();
+                                }
+                            }
+                        }
+                        if TesterVM.from-inventory != "": Text {
+                            text: TesterVM.from-inventory;
+                            font-size: Ui.small;
+                            color: root.p.muted;
+                        }
+                        form := RelicForm {
+                            t: root.p;
+                            layer: 0;
+                            room: root.form-room;
+                        }
+                    }
+                }
+            }
+            // ---- Le verdict (toujours de nuit)
+            Rectangle {
+                width: root.verdict-w;
+                background: root.s.bg;
+                accessible-role: groupbox;
+                accessible-label: "Verdict";
+                vsv := ScrollView {
+                    content-width: self.visible-width;
+                    content-height: vl.preferred-height;
+                    vl := VerticalLayout {
+                        width: vsv.visible-width;
+                        padding: clamp(Ui.vh * 3, 22px, 44px);
+                        spacing: 26px;
+                        alignment: start;
+                        if !TesterVM.has-verdict: VerticalLayout {
+                            spacing: 10px;
+                            accessible-role: groupbox;
+                            accessible-label: "Verdict en attente";
+                            Sign {
+                                text: "VERDICT" + root.heading-target;
+                                t: root.s;
+                                color: root.s.muted;
+                                font-size: Ui.meta;
+                            }
+                            Display {
+                                text: "EN ATTENTE DE LA PIÈCE";
+                                t: root.s;
+                                font-size: clamp(Ui.vh * 5.2, 34px, 64px);
+                                wrap: word-wrap;
+                            }
+                            Text {
+                                text: "Il s'affiche ici dès que tu as choisi un set, la stat principale et au moins une sous-stat.";
+                                font-size: Ui.meta;
+                                color: root.s.muted;
+                                wrap: word-wrap;
+                            }
+                        }
+                        if TesterVM.has-verdict: VerticalLayout {
+                            spacing: 14px;
+                            Sign {
+                                text: "VERDICT" + root.heading-target;
+                                t: root.s;
+                                color: root.s.muted;
+                                font-size: Ui.meta;
+                                accessible-role: none;
+                            }
+                            StampTicket { }
+                            Text {
+                                text: TesterVM.body;
+                                font-size: Ui.meta;
+                                color: root.s.ink;
+                                wrap: word-wrap;
+                            }
+                        }
+                        if TesterVM.has-verdict && TesterVM.has-target-score: VerticalLayout {
+                            spacing: 12px;
+                            Display {
+                                text: "POUR " + TesterVM.target-name.to-uppercase();
+                                t: root.s;
+                                font-size: clamp(Ui.vh * 3.2, 24px, 34px);
+                            }
+                            ScorePanel {
+                                s: TesterVM.target-score;
+                                t: root.s;
+                            }
+                        }
+                        if TesterVM.has-verdict: VerticalLayout {
+                            spacing: 8px;
+                            Display {
+                                text: TesterVM.others-title.to-uppercase();
+                                t: root.s;
+                                font-size: clamp(Ui.vh * 3.2, 24px, 34px);
+                                wrap: word-wrap;
+                            }
+                            Text {
+                                text: TesterVM.others-hint;
+                                font-size: Ui.body;
+                                color: root.s.muted;
+                                wrap: word-wrap;
+                            }
+                            if TesterVM.others.length == 0: Text {
+                                text: "Aucun.";
+                                font-size: Ui.meta;
+                                color: root.s.muted;
+                            }
+                            for o in TesterVM.others: OtherLine {
+                                id: o.id;
+                                name: o.name;
+                                verdict: o.verdict;
+                                verdict-label: o.verdict-label;
+                                pct: o.pct;
+                                perfection: o.perfection;
+                                note: o.note;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

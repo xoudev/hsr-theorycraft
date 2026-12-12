@@ -1,0 +1,175 @@
+// Pièces communes aux rubriques Tester, Équipes, Consigne et Réglages.
+//  - PageHero : l'en-tête de rubrique de la v7, sur la nuit : le titre en capitales condensées posé sur un
+//    quai (pastille de la station courante, trait de la ligne), puis la phrase qui dit à quoi sert la page.
+//    Compact sur le bureau : le travail commence dessous, sans défiler.
+//  - PickRow : un choix dans une liste (perso visé, combinaison, catégorie de réglage). Le choix courant
+//    porte le trait rouge « vous êtes ici » de la barre de ligne, un fond et du gras : jamais la couleur seule.
+//  - ListLabel, ColHead : petits intitulés de liste et de colonne.
+import { Theme, Tokens, Ui } from "theme.slint";
+import { Clickable, Display, Sign, GameImage } from "widgets.slint";
+
+export component PageHero inherits Rectangle {
+    in property <string> title;
+    in property <string> lead;
+    in property <length> pad: clamp(Ui.vh * 4, 24px, 80px);
+    property <Tokens> s: Theme.stage;
+    background: s.bg;
+    vertical-stretch: 0;
+    accessible-role: groupbox;
+    accessible-label: root.title;
+    VerticalLayout {
+        padding-left: root.pad;
+        padding-right: root.pad;
+        padding-top: clamp(Ui.vh * 2.6, 16px, 40px);
+        padding-bottom: clamp(Ui.vh * 2.4, 14px, 36px);
+        spacing: clamp(Ui.vh * 1.1, 8px, 16px);
+        Display {
+            text: root.title;
+            t: root.s;
+            font-size: clamp(Ui.vh * 7, 42px, 104px);
+            wrap: no-wrap;
+            accessible-role: none;
+        }
+        // Le quai : la pastille de la station courante (rouge, « vous êtes ici ») et le trait de la ligne.
+        HorizontalLayout {
+            height: 14px;
+            spacing: 0px;
+            Rectangle {
+                width: 14px;
+                border-radius: 7px;
+                border-width: 3px;
+                border-color: root.s.accent;
+                background: root.s.bg;
+            }
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    height: 3px;
+                    background: root.s.line-strong;
+                }
+            }
+        }
+        HorizontalLayout {
+            Text {
+                text: root.lead;
+                font-size: Ui.lead;
+                color: root.s.muted;
+                wrap: word-wrap;
+                max-width: 980px;
+                horizontal-stretch: 1;
+            }
+            Rectangle {
+                horizontal-stretch: 0;
+            }
+        }
+    }
+}
+
+export component ListLabel inherits Text {
+    in property <Tokens> t: Theme.page;
+    font-size: Ui.small;
+    color: t.muted;
+    accessible-role: none;
+}
+
+// Intitulé de colonne de tableau (signalétique, petites capitales condensées).
+export component ColHead inherits Sign {
+    font-size: Ui.small;
+    color: self.t.muted;
+    overflow: elide;
+    vertical-alignment: center;
+}
+
+export component PickRow {
+    in property <string> text;
+    in property <string> sub: "";
+    in property <bool> sub-bad: false;
+    // Image (clé de Images) ou, à défaut, vignette de texte (« Box »).
+    in property <string> icon: "";
+    in property <string> tile: "";
+    in property <bool> checked;
+    in property <string> a11y: "";
+    in property <Tokens> t: Theme.page;
+    in property <int> layer: 0;
+    callback clicked();
+    forward-focus: c;
+    min-height: root.sub != "" ? 66px : 56px;
+    c := Clickable {
+        width: parent.width;
+        height: parent.height;
+        a11y: root.a11y != "" ? root.a11y : root.sub != "" ? root.text + ", " + root.sub : root.text;
+        toggle: true;
+        checked: root.checked;
+        t: root.t;
+        layer: root.layer;
+        clicked => {
+            root.clicked();
+        }
+        Rectangle {
+            border-radius: 6px;
+            background: root.checked ? root.t.surface-3 : parent.pressed ? root.t.surface-3 : parent.hovered ? root.t.surface-2 : transparent;
+        }
+        if root.checked: Rectangle {
+            x: 0;
+            y: 12px;
+            width: 3px;
+            height: parent.height - 24px;
+            border-radius: 2px;
+            background: root.t.accent;
+        }
+        HorizontalLayout {
+            padding-left: 12px;
+            padding-right: 12px;
+            padding-top: 6px;
+            padding-bottom: 6px;
+            spacing: 12px;
+            if root.icon != "" || root.tile != "": VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 40px;
+                    height: 40px;
+                    border-radius: 8px;
+                    background: root.t.surface-3;
+                    clip: true;
+                    if root.icon != "": GameImage {
+                        width: parent.width;
+                        height: parent.height;
+                        key: root.icon;
+                        fit: ImageFit.cover;
+                        t: root.t;
+                    }
+                    if root.icon == "": Text {
+                        text: root.tile;
+                        font-size: Ui.small;
+                        font-weight: 700;
+                        color: root.t.ink;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                spacing: 3px;
+                horizontal-stretch: 1;
+                Text {
+                    text: root.text;
+                    font-size: Ui.meta;
+                    font-weight: root.checked ? 700 : 400;
+                    color: root.checked ? root.t.ink : root.t.muted;
+                    // À la ligne plutôt que coupé : des combinaisons ne diffèrent que par leur dernière équipe.
+                    wrap: word-wrap;
+                    accessible-role: none;
+                }
+                if root.sub != "": Text {
+                    text: root.sub;
+                    font-size: Ui.small;
+                    color: root.sub-bad ? root.t.fail : root.t.muted;
+                    wrap: word-wrap;
+                    accessible-role: none;
+                }
+            }
+        }
+    }
+}

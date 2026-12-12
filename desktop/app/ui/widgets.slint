@@ -676,11 +676,16 @@ export component Select {
         mouse-cursor: root.enabled ? MouseCursor.pointer : MouseCursor.not-allowed;
         enabled: root.live;
         clicked => {
+            // Un seul clic ouvre la liste ; le focus suit pour que le clavier reprenne au même endroit.
+            Ui.keyboard = false;
+            fs.focus();
             root.open();
         }
     }
     fs := FocusScope {
         enabled: root.live;
+        // Sinon le FocusScope, posé au-dessus, garde l'appui pour lui et le premier clic n'ouvre rien.
+        focus-on-click: false;
         key-pressed(e) => {
             if (e.text == Key.UpArrow && root.current-index > 0) {
                 root.pick(root.current-index - 1);
@@ -806,6 +811,8 @@ export component Toggle {
     callback toggled(bool);
     min-height: 46px;
     c := Clickable {
+        // Calé à gauche (sans x, un enfant plus étroit que son parent est centré).
+        x: 0;
         a11y: root.text;
         toggle: true;
         checked: root.on;

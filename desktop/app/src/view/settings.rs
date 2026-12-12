@@ -8,7 +8,7 @@ use hsr_core::engine::scorer::VerdictThresholds;
 use hsr_core::import::Parsed;
 use hsr_core::jsnum::js_num;
 
-use super::{fr_date, model, strings};
+use super::{SEP, fr_date, strings_vec, sync_model};
 use crate::{SettingsVM, SourceRow};
 
 /// Texte de l'aperçu (titre, lignes, avertissements, libellé du bouton de confirmation).
@@ -93,14 +93,14 @@ pub fn show_preview(vm: &SettingsVM<'_>, p: Option<&Preview>) {
         Some(p) => {
             vm.set_has_preview(true);
             vm.set_preview_title(p.title.as_str().into());
-            vm.set_preview_lines(strings(p.lines.iter().map(String::as_str)));
-            vm.set_preview_warnings(strings(p.warnings.iter().map(String::as_str)));
+            sync_model(&vm.get_preview_lines(), strings_vec(p.lines.iter().map(String::as_str)), |m| vm.set_preview_lines(m));
+            sync_model(&vm.get_preview_warnings(), strings_vec(p.warnings.iter().map(String::as_str)), |m| vm.set_preview_warnings(m));
             vm.set_preview_action(p.action.as_str().into());
         }
         None => {
             vm.set_has_preview(false);
-            vm.set_preview_lines(strings(Vec::<&str>::new()));
-            vm.set_preview_warnings(strings(Vec::<&str>::new()));
+            sync_model(&vm.get_preview_lines(), strings_vec(Vec::<&str>::new()), |m| vm.set_preview_lines(m));
+            sync_model(&vm.get_preview_warnings(), strings_vec(Vec::<&str>::new()), |m| vm.set_preview_warnings(m));
         }
     }
 }
@@ -163,12 +163,16 @@ pub fn sources(g: &GameData) -> Vec<SourceRow> {
         },
     };
     out.push(fribbels);
-    out.extend(g.meta.sources.iter().map(|s| SourceRow {
-        label: s.url.replace("https://raw.githubusercontent.com/", "").into(),
-        detail: format!("sha256 {}…", s.sha256.chars().take(12).collect::<String>()).into(),
-        url: "".into(),
-    }));
     out
+}
+
+/// Fichiers téléchargés pour générer les données, avec le début de leur empreinte (repliés dans l'écran).
+pub fn source_files(g: &GameData) -> Vec<String> {
+    g.meta
+        .sources
+        .iter()
+        .map(|s| format!("{}{SEP}sha256 {}…", s.url.replace("https://raw.githubusercontent.com/", ""), s.sha256.chars().take(12).collect::<String>()))
+        .collect()
 }
 
 pub fn thresholds_text(t: &VerdictThresholds) -> (String, String, String) {
@@ -176,7 +180,8 @@ pub fn thresholds_text(t: &VerdictThresholds) -> (String, String, String) {
 }
 
 pub fn fill_static(vm: &SettingsVM<'_>, g: &GameData, data_dir: &str) {
-    vm.set_sources(model(sources(g)));
+    sync_model(&vm.get_sources(), sources(g), |m| vm.set_sources(m));
+    sync_model(&vm.get_source_files(), strings_vec(source_files(g)), |m| vm.set_source_files(m));
     vm.set_data_dir(data_dir.into());
     vm.set_generated(fr_date(&g.meta.generated_at).into());
 }

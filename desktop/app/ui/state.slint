@@ -226,9 +226,13 @@ export global SettingsVM {
     in property <[string]> preview-warnings;
     in property <string> preview-action;
     callback import-showcase(string);
+    // Solution de secours : ouvre la vitrine Mihomo de cet UID dans le navigateur (UID vérifié côté Rust).
+    callback open-mihomo(string);
     callback pick-file();
     callback confirm-import();
     callback cancel-import();
+    // « 2 personnages avec des données, 1 avec des critères modifiés. »
+    in property <string> backup-summary;
     callback export-backup();
     callback clear-all();
     in-out property <bool> confirm-clear: false;
@@ -253,6 +257,8 @@ export global SettingsVM {
     in property <string> include-unknown-hint;
     callback set-include-unknown(bool);
     in property <[SourceRow]> sources;
+    // « Mar-7th/StarRailRes/…/characters.json ∙ sha256 89ce2c93c7d9… » : repliés sous les sources.
+    in property <[string]> source-files;
     in property <string> data-dir;
     in property <string> generated;
     callback open-data-dir();

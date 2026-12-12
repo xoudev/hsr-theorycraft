@@ -1,0 +1,465 @@
+// « Consigne » : toutes les reliques 5★ du dernier scan importé, pièce par pièce, avec la décision « à garder »
+// ou « à recycler ». Une pièce n'est « à recycler » que si aucun perso de la box n'en tirerait une qualité
+// d'au moins « Bonne ». Le bouton « Tester » ouvre la pièce dans le testeur pour voir le détail.
+// La liste est virtualisée (ListView) : un scan compte souvent plus d'un millier de pièces. Au clavier, la
+// liste prend le focus d'un bloc ; Haut / Bas, Page préc. / suiv., Début / Fin choisissent la ligne, Entrée
+// la teste. Les lignes ne sont pas des arrêts de tabulation : hors de l'écran, elles n'existent pas.
+import { ListView } from "std-widgets.slint";
+import { Theme, Tokens, Ui } from "theme.slint";
+import { Btn, BtnKind, Display, GameImage, Segmented, VerdictMark, LinkText, FocusRing } from "widgets.slint";
+import { Route, StoredRelic } from "types.slint";
+import { Nav, ConsigneVM, SettingsVM } from "state.slint";
+import { PageHero, ColHead } from "pages.slint";
+
+// Largeurs des colonnes, partagées par l'en-tête et les lignes.
+global Cols {
+    out property <length> gap: 16px;
+    out property <length> icon: 52px;
+    out property <length> piece: clamp(Ui.vw * 0.15, 170px, 280px);
+    out property <length> main: 150px;
+    out property <length> verdict: clamp(Ui.vw * 0.16, 190px, 260px);
+    out property <bool> show-owner: Ui.vw >= 1280px;
+    out property <length> owner: show-owner ? 170px : 0px;
+    out property <length> action: 96px;
+    out property <length> row-h: 84px;
+}
+
+component RelicLine {
+    in property <StoredRelic> r;
+    in property <bool> current;
+    in property <bool> ring;
+    in property <Tokens> t: Theme.page;
+    callback test();
+    height: Cols.row-h;
+    accessible-role: list-item;
+    accessible-label: r.a11y;
+    property <bool> keep: r.decision != 2;
+    Rectangle {
+        background: root.current ? root.t.surface-3 : ta.has-hover ? root.t.surface-2 : transparent;
+        border-radius: 6px;
+    }
+    // Ligne courante : le trait rouge « vous êtes ici », comme la barre de ligne (jamais la couleur seule).
+    if root.current: Rectangle {
+        x: 0;
+        y: 14px;
+        width: 3px;
+        height: parent.height - 28px;
+        border-radius: 2px;
+        background: root.t.accent;
+    }
+    if root.ring: FocusRing {
+        t: root.t;
+        w: root.width;
+        h: root.height;
+    }
+    Rectangle {
+        x: 0;
+        y: parent.height - 1px;
+        height: 1px;
+        background: root.t.line;
+    }
+    ta := TouchArea {
+        mouse-cursor: MouseCursor.pointer;
+        clicked => {
+            Ui.keyboard = false;
+            root.test();
+        }
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: Cols.gap;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: Cols.icon;
+                height: Cols.icon;
+                border-radius: 8px;
+                background: root.t.surface-3;
+                GameImage {
+                    width: 44px;
+                    height: 44px;
+                    key: root.r.icon;
+                    t: root.t;
+                }
+            }
+        }
+        VerticalLayout {
+            width: Cols.piece;
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.r.slot-label;
+                font-size: Ui.small;
+                color: root.t.muted;
+                accessible-role: none;
+            }
+            Text {
+                text: root.r.set-name;
+                font-size: Ui.body;
+                font-weight: 700;
+                color: root.t.ink;
+                overflow: elide;
+                accessible-role: none;
+            }
+            if !Cols.show-owner && (root.r.equipped-by != "" || root.r.locked): Text {
+                text: root.r.equipped-by != "" ? "Portée par " + root.r.equipped-by : "Verrouillée en jeu";
+                font-size: Ui.small;
+                color: root.t.muted;
+                overflow: elide;
+                accessible-role: none;
+            }
+        }
+        HorizontalLayout {
+            width: Cols.main;
+            spacing: 8px;
+            alignment: start;
+            VerticalLayout {
+                alignment: center;
+                GameImage {
+                    width: 22px;
+                    height: 22px;
+                    key: root.r.main-icon;
+                    t: root.t;
+                }
+            }
+            Text {
+                text: root.r.main;
+                font-size: Ui.body;
+                font-weight: 700;
+                color: root.t.ink;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+            Text {
+                text: root.r.level;
+                font-size: Ui.small;
+                color: root.t.muted;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+        }
+        // Sous-stats : deux colonnes de deux.
+        Rectangle {
+            horizontal-stretch: 1;
+            min-width: 180px;
+            for sb[k] in root.r.subs: HorizontalLayout {
+                x: mod(k, 2) * parent.width / 2;
+                y: (parent.height - 48px) / 2 + floor(k / 2) * 26px;
+                width: parent.width / 2 - 8px;
+                height: 22px;
+                spacing: 6px;
+                GameImage {
+                    width: 18px;
+                    height: 18px;
+                    y: 2px;
+                    key: sb.icon;
+                    t: root.t;
+                }
+                Text {
+                    text: sb.label;
+                    font-size: Ui.small;
+                    color: root.t.muted;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+                Text {
+                    text: sb.value;
+                    font-size: Ui.small;
+                    font-weight: 700;
+                    color: root.t.ink;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    accessible-role: none;
+                }
+            }
+        }
+        VerticalLayout {
+            width: Cols.verdict;
+            alignment: center;
+            spacing: 4px;
+            VerdictMark {
+                verdict: root.keep ? 2 : 0;
+                label: root.r.decision-label;
+                t: root.t;
+                font-size: Ui.body;
+            }
+            Text {
+                text: root.r.best-for == "" ? "Aucun perso concerné" : (root.keep ? "Pour " : "Au mieux : ") + root.r.best-for + " (" + root.r.best-pct + ")";
+                font-size: Ui.small;
+                color: root.t.muted;
+                overflow: elide;
+                accessible-role: none;
+            }
+        }
+        if Cols.show-owner: VerticalLayout {
+            width: Cols.owner;
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.r.equipped-by != "" ? "Portée par " + root.r.equipped-by : "Libre";
+                font-size: Ui.small;
+                color: root.r.equipped-by != "" ? root.t.ink : root.t.muted;
+                overflow: elide;
+                accessible-role: none;
+            }
+            if root.r.locked: Text {
+                text: "Verrouillée en jeu";
+                font-size: Ui.small;
+                color: root.t.muted;
+                accessible-role: none;
+            }
+        }
+        VerticalLayout {
+            width: Cols.action;
+            alignment: center;
+            // Repère visuel seulement : toute la ligne est cliquable, et Entrée teste la ligne courante.
+            Rectangle {
+                height: 36px;
+                border-radius: 6px;
+                border-width: 2px;
+                border-color: ta.has-hover || root.current ? root.t.ink : root.t.line-strong;
+                Text {
+                    text: "Tester";
+                    font-size: Ui.small;
+                    font-weight: 700;
+                    color: root.t.ink;
+                    accessible-role: none;
+                }
+            }
+        }
+    }
+}
+
+// La liste du scan et sa ligne courante (clavier). Revient en haut quand le filtre change.
+component RelicList {
+    in property <Tokens> t: Theme.page;
+    property <int> cur: 0;
+    property <int> count: ConsigneVM.items.length;
+    property <int> filter: ConsigneVM.filter;
+    property <int> page: max(1, floor(lv.visible-height / Cols.row-h) - 1);
+    forward-focus: fs;
+    // Garde la ligne courante sous les yeux.
+    function reveal() {
+        let top = root.cur * Cols.row-h;
+        if top < -lv.content-y {
+            lv.content-y = -top;
+        } else if top + Cols.row-h > -lv.content-y + lv.visible-height {
+            lv.content-y = -(top + Cols.row-h - lv.visible-height);
+        }
+    }
+    function move(to: int) {
+        root.cur = max(0, min(root.count - 1, to));
+        root.reveal();
+    }
+    changed count => {
+        root.cur = min(root.cur, max(0, root.count - 1));
+    }
+    changed filter => {
+        root.cur = 0;
+        lv.content-y = 0;
+    }
+    fs := FocusScope {
+        accessible-role: list;
+        accessible-label: "Pièces du scan, " + root.count + " ; flèches pour choisir, Entrée pour tester";
+        accessible-value: root.cur < root.count ? ConsigneVM.items[root.cur].a11y : "";
+        key-pressed(e) => {
+            Ui.keyboard = true;
+            if (e.text == Key.DownArrow) {
+                root.move(root.cur + 1);
+                return accept;
+            } else if (e.text == Key.UpArrow) {
+                root.move(root.cur - 1);
+                return accept;
+            } else if (e.text == Key.PageDown) {
+                root.move(root.cur + root.page);
+                return accept;
+            } else if (e.text == Key.PageUp) {
+                root.move(root.cur - root.page);
+                return accept;
+            } else if (e.text == Key.Home) {
+                root.move(0);
+                return accept;
+            } else if (e.text == Key.End) {
+                root.move(root.count - 1);
+                return accept;
+            } else if (e.text == Key.Return || e.text == " ") {
+                if (root.cur < root.count) {
+                    ConsigneVM.test-relic(ConsigneVM.items[root.cur].uid);
+                }
+                return accept;
+            }
+            return reject;
+        }
+    }
+    lv := ListView {
+        width: root.width;
+        height: root.height;
+        for r[i] in ConsigneVM.items: RelicLine {
+            r: r;
+            current: i == root.cur && fs.has-focus;
+            ring: i == root.cur && fs.has-focus && Ui.keyboard;
+            t: root.t;
+            test => {
+                root.cur = i;
+                ConsigneVM.test-relic(r.uid);
+            }
+        }
+    }
+}
+
+export component ConsigneView inherits Rectangle {
+    property <Tokens> p: Theme.page;
+    property <length> pad: clamp(Ui.vh * 4, 24px, 64px);
+    property <int> count: ConsigneVM.items.length;
+    background: p.bg;
+    VerticalLayout {
+        PageHero {
+            title: "CONSIGNE";
+            lead: "Les reliques 5★ de ton dernier scan, pièce par pièce. Une pièce n'est « à recycler » que si aucun perso de ta box n'en tirerait une qualité d'au moins « Bonne ».";
+            pad: root.pad;
+        }
+        // ---- Pas encore de scan
+        if !ConsigneVM.has-inventory: VerticalLayout {
+            vertical-stretch: 1;
+            padding: root.pad;
+            spacing: 16px;
+            alignment: start;
+            Display {
+                text: "AUCUN SCAN POUR L'INSTANT";
+                t: root.p;
+                font-size: clamp(Ui.vh * 4.4, 30px, 52px);
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                Text {
+                    text: ConsigneVM.empty-text;
+                    font-size: Ui.meta;
+                    color: root.p.muted;
+                    wrap: word-wrap;
+                    max-width: 820px;
+                    horizontal-stretch: 1;
+                }
+                Rectangle {
+                    horizontal-stretch: 0;
+                }
+            }
+            HorizontalLayout {
+                spacing: 20px;
+                alignment: start;
+                Btn {
+                    text: "Ouvrir un scan…";
+                    a11y-desc: "Scan de reliques ou sauvegarde de l'optimiseur Fribbels ; l'aperçu s'affiche dans Réglages avant tout import";
+                    kind: BtnKind.primary;
+                    t: root.p;
+                    clicked => {
+                        SettingsVM.pick-file();
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    LinkText {
+                        text: "Voir tous les imports dans Réglages";
+                        t: root.p;
+                        clicked => {
+                            SettingsVM.section = 0;
+                            Nav.go(Route.settings);
+                        }
+                    }
+                }
+            }
+        }
+        // ---- Le scan
+        if ConsigneVM.has-inventory: VerticalLayout {
+            vertical-stretch: 1;
+            padding-left: root.pad;
+            padding-right: root.pad;
+            padding-top: 20px;
+            spacing: 12px;
+            HorizontalLayout {
+                spacing: 20px;
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 2px;
+                    Text {
+                        text: ConsigneVM.summary;
+                        font-size: Ui.meta;
+                        font-weight: 700;
+                        color: root.p.ink;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: ConsigneVM.source-line;
+                        font-size: Ui.small;
+                        color: root.p.muted;
+                        wrap: word-wrap;
+                    }
+                }
+                if !ConsigneVM.busy: Segmented {
+                    options: ConsigneVM.filters;
+                    current: ConsigneVM.filter;
+                    a11y: "Afficher";
+                    t: root.p;
+                    chosen(i) => {
+                        ConsigneVM.set-filter(i);
+                    }
+                }
+            }
+            if ConsigneVM.busy: Text {
+                text: "Chaque pièce est comparée à tous les persos de ta box : cela prend quelques secondes pour un gros scan.";
+                font-size: Ui.body;
+                color: root.p.muted;
+                wrap: word-wrap;
+                vertical-stretch: 1;
+            }
+            if !ConsigneVM.busy && root.count == 0: Text {
+                text: ConsigneVM.empty-text;
+                font-size: Ui.meta;
+                color: root.p.muted;
+                wrap: word-wrap;
+                vertical-stretch: 1;
+            }
+            if !ConsigneVM.busy && root.count > 0: HorizontalLayout {
+                height: 28px;
+                padding-left: 12px;
+                padding-right: 12px + 12px;
+                spacing: Cols.gap;
+                accessible-role: none;
+                ColHead {
+                    width: Cols.icon + Cols.gap + Cols.piece;
+                    text: "PIÈCE";
+                    t: root.p;
+                }
+                ColHead {
+                    width: Cols.main;
+                    text: "STAT PRINCIPALE";
+                    t: root.p;
+                }
+                ColHead {
+                    horizontal-stretch: 1;
+                    min-width: 180px;
+                    text: "SOUS-STATS";
+                    t: root.p;
+                }
+                ColHead {
+                    width: Cols.verdict;
+                    text: "DÉCISION";
+                    t: root.p;
+                }
+                if Cols.show-owner: ColHead {
+                    width: Cols.owner;
+                    text: "SUR LE COMPTE";
+                    t: root.p;
+                }
+                Rectangle {
+                    width: Cols.action;
+                }
+            }
+            if !ConsigneVM.busy && root.count > 0: RelicList {
+                vertical-stretch: 1;
+                t: root.p;
+            }
+        }
+    }
+}
