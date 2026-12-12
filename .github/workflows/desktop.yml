@@ -135,6 +135,22 @@ jobs:
       - name: Installer cargo-packager ${{ env.CARGO_PACKAGER_VERSION }}
         run: cargo install --locked "cargo-packager@$CARGO_PACKAGER_VERSION"
 
+      # Lanceur AppRun de l'AppImage : cargo-packager 0.11.8 l'enregistre en mode 0764, donc copié dans
+      # l'AppDir en 0744, et appimagetool (version « continuous » récente) refuse un AppRun que les autres
+      # utilisateurs ne peuvent pas lancer (il exige 0755). On le place nous-mêmes dans le cache de
+      # cargo-packager, depuis la même adresse que l'outil (src/package/appimage/mod.rs), en 0755 :
+      # cargo-packager ne télécharge pas un outil déjà présent. Son empreinte va dans le résumé du run.
+      - name: Lanceur AppRun exécutable par tous
+        if: runner.os == 'Linux'
+        run: |
+          tools="${XDG_CACHE_HOME:-$HOME/.cache}/.cargo-packager/AppImage"
+          mkdir -p "$tools"
+          curl --fail --silent --show-error --location --retry 3 --proto '=https' --tlsv1.2 \
+            --output "$tools/AppRun-x86_64" \
+            "https://github.com/tauri-apps/binary-releases/releases/download/apprun-old/AppRun-x86_64"
+          chmod 0755 "$tools/AppRun-x86_64"
+          { echo "AppRun-x86_64 (lanceur AppImage) :"; echo '```'; sha256sum "$tools/AppRun-x86_64"; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
       # La configuration est dans app/Cargo.toml ([package.metadata.packager]). cargo-packager télécharge ses
       # outils : NSIS est vérifié par empreinte (SHA-1) ; linuxdeploy (AppImage) ne l'est pas, c'est la
       # limite de l'outil. APPIMAGE_EXTRACT_AND_RUN : ces outils, eux-mêmes des AppImage, se lancent sans FUSE.
