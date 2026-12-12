@@ -43,7 +43,7 @@ Chaque push qui touche `desktop/` lance la CI « Bureau » (`.github/workflows/d
 | Système | Fichier | Installation |
 |---|---|---|
 | Debian, Ubuntu, Mint… | `hsr-theorycraft_<version>_amd64.deb` | `sudo apt install ./hsr-theorycraft_<version>_amd64.deb`, puis « HSR Theorycraft » dans le menu des applis |
-| Autre Linux | `hsr-theorycraft_<version>_x86_64.AppImage` | `chmod +x` sur le fichier, puis le lancer ; rien n'est installé |
+| Fedora et autres Linux | `hsr-theorycraft_<version>_x86_64.AppImage` | `chmod +x` sur le fichier, puis le lancer ; rien n'est installé. Il faut la bibliothèque FUSE 2 (Fedora : `sudo dnf install fuse-libs`), ou lancer avec `--appimage-extract-and-run` |
 | Windows 10 ou 11 | `hsr-theorycraft_<version>_x64-setup.exe` | double-clic ; installation pour ton compte seulement, sans droits administrateur |
 
 Le binaire Windows n'est pas signé : SmartScreen affichera « Windows a protégé votre ordinateur » au premier lancement (« Informations complémentaires », puis « Exécuter quand même »). Les noms de fichiers ci-dessus suivent le format de cargo-packager ; le nom exact est celui de l'artefact.
@@ -51,8 +51,9 @@ Le binaire Windows n'est pas signé : SmartScreen affichera « Windows a protég
 ### Compiler soi-même
 
 ```bash
-# Rust 1.95 au minimum (la CI utilise 1.97.0). Sous Debian/Ubuntu :
-sudo apt install libfontconfig1-dev libudev-dev
+# Rust 1.95 au minimum (la CI utilise 1.97.0), par rustup. Bibliothèques de compilation :
+sudo apt install libfontconfig1-dev libudev-dev                     # Debian, Ubuntu
+sudo dnf install gcc cmake git fontconfig-devel systemd-devel rustup  # Fedora (puis rustup-init)
 cd desktop
 cargo run --release --locked             # lance l'appli
 cargo test --workspace --locked          # tests du moteur, des imports et de l'interface
@@ -62,6 +63,34 @@ cargo deny check                         # failles connues, licences, sources (c
 # Paquets (cargo install --locked cargo-packager@0.11.8), depuis desktop/app :
 cargo packager --release --formats deb   # ou appimage ; nsis sous Windows
 ```
+
+### Installer depuis les sources, sans paquet (Fedora ou autre)
+
+Pour ton compte seulement, sans `sudo` après les outils de compilation :
+
+```bash
+git clone https://github.com/xoudev/hsr-theorycraft.git
+cd hsr-theorycraft/desktop
+cargo build --release --locked
+install -Dm755 target/release/hsr-theorycraft ~/.local/bin/hsr-theorycraft
+for s in 32 48 64 128 256 512; do
+  install -Dm644 app/assets/icons/${s}x${s}.png ~/.local/share/icons/hicolor/${s}x${s}/apps/hsr-theorycraft.png
+done
+mkdir -p ~/.local/share/applications
+cat > ~/.local/share/applications/hsr-theorycraft.desktop <<EOF
+[Desktop Entry]
+Type=Application
+Name=HSR Theorycraft
+Comment=Builds Honkai: Star Rail : reliques, verdicts et équipes.
+Exec=$HOME/.local/bin/hsr-theorycraft
+Icon=hsr-theorycraft
+Terminal=false
+Categories=Utility;
+StartupWMClass=hsr-theorycraft
+EOF
+```
+
+Mise à jour : `git pull`, puis `cargo build --release --locked` et la ligne `install -Dm755` ci-dessus. Désinstallation : supprimer `~/.local/bin/hsr-theorycraft`, le fichier `.desktop` et les icônes `hsr-theorycraft.png` (tes données restent, voir ci-dessous).
 
 ### Où sont mes données
 
