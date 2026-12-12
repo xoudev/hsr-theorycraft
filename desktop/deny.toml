@@ -1,0 +1,64 @@
+# Politique des dépendances de l'appli de bureau, vérifiée par cargo-deny en CI (et en local :
+# `cargo deny check` depuis desktop/). Quatre contrôles :
+#  - advisories : avis de sécurité RustSec (failles connues, crates abandonnées ou retirées) ;
+#  - licenses   : seules les licences listées ici sont acceptées ;
+#  - bans       : pas de dépendance en version « * » ;
+#  - sources    : crates.io uniquement, aucun dépôt git ni registre inconnu.
+
+[graph]
+# Les deux systèmes livrés : les dépendances propres à un système (API Windows, portail XDG) sont vérifiées aussi.
+targets = ["x86_64-unknown-linux-gnu", "x86_64-pc-windows-msvc"]
+
+[advisories]
+version = 2
+db-urls = ["https://github.com/rustsec/advisory-db"]
+# Une version retirée de crates.io (yanked) bloque : elle l'est en général pour un défaut grave.
+yanked = "deny"
+# Aucune exception. Pour en ajouter une : l'identifiant RUSTSEC et la raison, ici, en commentaire.
+ignore = []
+
+[licenses]
+version = 2
+# Licences permissives, plus deux cas expliqués :
+#  - MPL-2.0 : copyleft par fichier, sans effet sur notre code tant que les fichiers de la crate ne sont
+#    pas modifiés (c'est le cas) ;
+#  - LicenseRef-Slint-Royalty-free-2.0 : la licence choisie pour Slint (l'interface), gratuite pour une
+#    appli de bureau à condition d'afficher la mention AboutSlint (fait : Réglages, Provenance). Slint est
+#    aussi proposé sous GPL-3.0, que nous ne listons pas : ce n'est pas la licence retenue.
+allow = [
+    "MIT",
+    "MIT-0",
+    "Apache-2.0",
+    "Apache-2.0 WITH LLVM-exception",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "ISC",
+    "Zlib",
+    "0BSD",
+    "BSL-1.0",
+    "CC0-1.0",
+    "Unlicense",
+    "Unicode-3.0",
+    "CDLA-Permissive-2.0",
+    "MPL-2.0",
+    "LicenseRef-Slint-Royalty-free-2.0",
+]
+confidence-threshold = 0.93
+exceptions = []
+
+[licenses.private]
+# Nos deux crates (publish = false) ne sont pas vérifiées contre la liste : elles sont sous MIT.
+ignore = true
+
+[bans]
+multiple-versions = "allow"
+wildcards = "deny"
+# Les dépendances internes (hsr-app vers hsr-core) passent par un chemin, sans version : autorisé pour
+# des crates privées seulement.
+allow-wildcard-paths = true
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

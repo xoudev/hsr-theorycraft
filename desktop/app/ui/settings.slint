@@ -2,7 +2,7 @@
 // des données. Une catégorie à la fois (liste de gauche, comme la version web). Un fichier ouvert ou déposé
 // sur la fenêtre arrive ici, catégorie « Importer » : son aperçu passe en tête, rien n'est modifié avant
 // la confirmation.
-import { ScrollView } from "std-widgets.slint";
+import { ScrollView, Palette, AboutSlint } from "std-widgets.slint";
 import { Theme, Tokens, Ui } from "theme.slint";
 import { Btn, BtnKind, Display, Sign, Field, FieldLabel, Segmented, Toggle, CheckRow, Explain, LinkText, Rule } from "widgets.slint";
 import { Nav, SettingsVM, HomeVM } from "state.slint";
@@ -378,7 +378,7 @@ component AppearancePanel {
                 }
             }
             Help {
-                text: "« Réduites » coupe les mouvements décoratifs (tableau des départs, tampon du verdict, entrées de page). « Système » suit le réglage d'animations du bureau quand l'appli sait le lire (GNOME) ; sinon les animations restent complètes.";
+                text: "« Réduites » coupe les mouvements : rame de la barre, tracé de la ligne des reliques, nom qui monte, tampon du verdict. « Système » suit le réglage d'animations du bureau quand l'appli sait le lire (GNOME) ; sinon les animations restent complètes.";
                 t: root.t;
             }
         }
@@ -585,6 +585,50 @@ component SourcesPanel {
                 for f in SettingsVM.source-files: Help {
                     text: f;
                     t: root.t;
+                }
+            }
+        }
+        // Crédits du logiciel. La licence libre de droits de Slint (section 2a) demande d'afficher le widget
+        // AboutSlint dans l'écran « À propos » de l'appli : c'est cette page, atteinte depuis la barre de
+        // ligne (Réglages). Le widget prend les couleurs du style de Slint, qui suit le thème du système et
+        // pas celui de l'appli : il est posé sur le fond de ce style (Palette.background) pour rester lisible
+        // dans les deux thèmes de l'appli.
+        VerticalLayout {
+            spacing: 6px;
+            Text {
+                text: "Interface et polices";
+                font-size: Ui.body;
+                font-weight: 700;
+                color: root.t.ink;
+                wrap: word-wrap;
+            }
+            Help {
+                text: "Interface construite avec Slint, sous sa licence libre de droits pour les applis de bureau. Polices Big Shoulders Display et Overpass, sous SIL Open Font License 1.1 : leurs licences sont installées avec l'appli.";
+                t: root.t;
+            }
+            HorizontalLayout {
+                alignment: start;
+                Rectangle {
+                    width: 280px;
+                    background: Palette.background;
+                    border-radius: 6px;
+                    border-width: 1px;
+                    border-color: root.t.line;
+                    VerticalLayout {
+                        AboutSlint { }
+                    }
+                }
+            }
+            HorizontalLayout {
+                alignment: start;
+                LinkText {
+                    text: "Lire la licence de Slint";
+                    a11y: "Lire la licence libre de droits de Slint (ouvre le navigateur)";
+                    external: true;
+                    t: root.t;
+                    clicked => {
+                        Nav.open-url("https://github.com/slint-ui/slint/blob/master/LICENSES/LicenseRef-Slint-Royalty-free-2.0.md");
+                    }
                 }
             }
         }

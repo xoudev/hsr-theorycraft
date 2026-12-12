@@ -61,7 +61,7 @@ pub fn resolve_paths() -> Result<Paths, String> {
         }
         return Ok(Paths { cache: p.join("cache"), data: p });
     }
-    let dirs = directories::ProjectDirs::from("", "", "hsr-theorycraft").ok_or_else(|| "Dossier personnel introuvable.".to_owned())?;
+    let dirs = directories::ProjectDirs::from("", "", crate::APP_ID).ok_or_else(|| "Dossier personnel introuvable.".to_owned())?;
     Ok(Paths { data: dirs.data_dir().to_path_buf(), cache: dirs.cache_dir().to_path_buf() })
 }
 

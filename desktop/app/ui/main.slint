@@ -19,6 +19,10 @@ export { Theme, Motion, Ui, Images, Helpers, Nav, Shell, HomeVM, FicheVM, FormVM
 
 export component AppWindow inherits Window {
     title: "HSR Theorycraft";
+    // Icône de la fenêtre (barre des tâches, Alt Tab) : le logo. En SVG, rendu à la taille que demande le
+    // système : l'appli n'embarque pas de décodeur PNG pour les images de l'interface (seul le cache des
+    // images du jeu en décode, côté Rust), et un PNG ici donnerait une icône vide.
+    icon: @image-url("../assets/icon.svg");
     preferred-width: 1440px;
     preferred-height: 900px;
     min-width: 1024px;

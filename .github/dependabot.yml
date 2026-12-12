@@ -1,4 +1,4 @@
-# Mises à jour hebdomadaires des dépendances npm et des actions GitHub.
+# Mises à jour hebdomadaires des dépendances npm, Cargo (appli de bureau) et des actions GitHub.
 version: 2
 updates:
   - package-ecosystem: npm
@@ -10,3 +10,9 @@ updates:
     directory: /
     schedule:
       interval: weekly
+  # Appli de bureau : les versions sont figées (=x.y.z) dans desktop/ ; Dependabot propose les montées.
+  - package-ecosystem: cargo
+    directory: /desktop
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5

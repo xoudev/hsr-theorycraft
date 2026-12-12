@@ -2,7 +2,7 @@
 
 ## Lecture du projet
 
-Application compagnon personnelle pour un seul joueur de Honkai: Star Rail. On l'ouvre pour répondre à trois questions : « ce perso est-il prêt ? », « cette pièce vaut-elle la peine ? », « quoi farmer ensuite ? ». Depuis la v7, l'app est une gare de l'Astral Express : la signalétique ferroviaire (tableau des départs, plan de ligne, billets) répond à ces questions, sur papier crème ou de nuit, avec l'art des personnages comme seule image riche.
+Application compagnon personnelle pour un seul joueur de Honkai: Star Rail. On l'ouvre pour répondre à trois questions : « ce perso est-il prêt ? », « cette pièce vaut-elle la peine ? », « quoi farmer ensuite ? ». Depuis la v7, l'app est une gare de l'Astral Express (et depuis la v8, aussi une appli de bureau Rust pour Linux et Windows, même identité) : la signalétique ferroviaire (tableau des départs, plan de ligne, billets) répond à ces questions, sur papier crème ou de nuit, avec l'art des personnages comme seule image riche.
 
 **Design Read (v7)** : « Reading this as: outil personnel pour un seul fan de HSR, à la télé (manette) et au téléphone, dans un langage de signalétique ferroviaire, réglages ÉNERGIE 3 / RYTHME 3 / MOUVEMENT 3. »
 
@@ -13,6 +13,84 @@ Application compagnon personnelle pour un seul joueur de Honkai: Star Rail. On l
 | MOUVEMENT | 3 (chorégraphies courtes) | palettes qui tournent, ligne qui se trace, rame qui glisse, tampon ; chaque mouvement a un but écrit (« Mouvement v7 »), joue une fois, rien ne boucle, tout est coupé en mouvement réduit |
 
 Version 3 : la v2 (nuit et or, carte stellaire WebGL, cartes inclinées) a été jugée « dashboard » et difficile à comprendre par le propriétaire. Cette refonte repart de la question que chaque écran doit trancher.
+
+## Version 8 : l'appli de bureau (Rust, Slint)
+
+Demande du propriétaire : « reprendre exactement ce que tu as fait en améliorant encore l'interface », mais en application native pour Linux et Windows, en Rust, « rapide, je peux importer des trucs, je peux l'installer chez moi ». Architecture retenue avec lui : 100 % Rust, interface Slint 1.19.1 (`desktop/`). Imports demandés : scanner de reliques, sauvegarde Fribbels, et ceux qui existaient déjà (vitrine par UID, sauvegarde de l'appli).
+
+**Design Read (v8)** : « Reading this as: appli de bureau personnelle pour un seul fan de HSR, sur PC (souris, clavier, manette), dans le langage de signalétique ferroviaire de la v7, réglages ÉNERGIE 3 / RYTHME 3 / MOUVEMENT 2. »
+
+| Réglage | Valeur | Effet |
+|---|---|---|
+| ÉNERGIE | 3 | inchangée : noms en capitales condensées géantes, cases du tableau des départs, art en pied, un seul accent (le rouge Express) |
+| RYTHME | 3 | inchangé : chaque page garde sa composition v7 ; la nouvelle page « Consigne » a la sienne (une liste dense, comme une consigne à bagages) |
+| MOUVEMENT | 2 (transitions) | une marche en dessous de la v7 : pas de palettes lettre par lettre ni de transition de page. Restent les gestes qui disent quelque chose (rame, ligne tracée, nom qui monte, tampon), chacun une fois et coupé en mouvement réduit |
+
+Même identité que la v7 : jetons de couleur, polices (Big Shoulders Display, Overpass, embarquées dans le binaire), accent, motif de la ligne et logo sont repris tels quels. Ce qui change vient du support (une fenêtre de bureau, pas un site) :
+
+| Élément | Où | Raison |
+|---|---|---|
+| Barre de ligne, cinq stations | toutes les pages | Accueil, Tester, Équipes, Consigne, Réglages ; la rame rouge glisse vers la station choisie. Toujours de nuit |
+| Consigne (nouveau) | rubrique | l'inventaire d'un scan de reliques, une ligne par pièce : emplacement, set, stat principale, sous-stats, verdict, et le perso qui la porte (à partir de 1280 px). Filtres « À recycler », « À garder », « Toutes ». Liste virtualisée (900 pièces testées), parcourue aux flèches ; Entrée ouvre la pièce dans le testeur |
+| Fenêtre « Ouvrir » et glisser-déposer | Réglages, Importer, et toute la fenêtre | un fichier déposé n'importe où arrive dans « Importer » avec son aperçu ; rien n'est modifié avant la confirmation |
+| Provenance | Réglages | sources des données (dates, versions, empreintes des fichiers), puis les crédits du logiciel : Slint (widget AboutSlint, exigé par sa licence libre de droits), polices et leurs licences |
+| Icône | lanceur, barre des tâches, installateur | le logo validé pour le site (hexagone de relique, rail en orbite), aux couleurs de la barre de ligne : fond de nuit, rail rouge. Variante sans détails à 16, 24 et 32 px (`assets/icon-small.svg`), comme le favicon |
+| Filets de colonne | Tester (verdict), Équipes (farm) | 1 px `line-strong` à gauche de la colonne de nuit : en thème nuit, sans lui, la colonne se fondait dans la page |
+
+### Mouvement v8
+
+| Mouvement | Déclencheur | Durée | But | Mouvement réduit |
+|---|---|---|---|---|
+| Rame qui glisse | changement de rubrique | 560 ms | dire d'où l'on part et où l'on arrive | posée d'emblée |
+| Tracé de la ligne des reliques | ouverture de la fiche, changement de perso | 820 ms ; chaque station paraît au passage du trait (240 ms) | lire l'ordre des emplacements, Caverne puis Planaire | tracée d'emblée |
+| Nom qui monte | nom à quai (accueil), nom de la fiche | 460 ms (montée), 240 ms (fondu) | un nouveau départ s'affiche ; remplace les palettes de la v7 | posé d'emblée |
+| Tampon | nouveau verdict | 520 ms (de 160 % à sa taille), apparition 140 ms | un verdict est une décision : il se tamponne | déjà posé (mesuré : posé 150 ms après la frappe) |
+| Billet soulevé | survol, focus | 240 ms, 6 px | dire « ce billet se prend » | aucun déplacement |
+| Rail gradué | changement de valeur | 460 ms | relier une modification à son effet | instantané |
+| Image | fin de chargement | fondu 240 ms | masquer l'arrivée de l'image ; remplace le flou de la v7 | instantané |
+| Interrupteur | bascule | 140 ms | montrer le nouvel état | instantané |
+
+Rien ne boucle. Réglage « Animations » : Système, Réduites, Complètes. « Système » lit le réglage du bureau sous GNOME (`gsettings`) ; ailleurs, les animations restent complètes et le réglage de l'appli sert à les réduire.
+
+### Contraste (v8)
+
+Les jetons sont ceux de la v7. 22 paires texte et fond utilisées par l'appli, calculées avec la formule WCAG : toutes au-dessus de 4,5:1. La plus faible est le vert « prêt » de jour `#18693c` sur `surface-3` `#dfd3bd` (4,54:1), puis l'orange « à corriger » de jour sur le fond (5,02:1). Le widget AboutSlint garde les couleurs du style de Slint, posé sur le fond de ce style (`Palette.background`).
+
+### Compromis du passage au natif
+
+| Compromis | Raison |
+|---|---|
+| Palettes lettre par lettre remplacées par un nom qui monte dans un cadre | le texte de Slint ne se découpe pas en lettres animées sans recomposer chaque glyphe à la main |
+| Flou à l'arrivée des images remplacé par un fondu | pas de filtre de flou dans Slint |
+| Pas d'équilibrage des lignes de titre (`text-wrap: balance`) | absent de Slint |
+| Focus au Tab dans l'ordre de la page, pas de navigation spatiale aux flèches partout | les flèches servent dans les listes (Consigne, sélecteurs) ; la manette suit le même ordre |
+| Lignes de la Consigne : pas un arrêt de Tab chacune | liste virtualisée (seules les lignes visibles existent) : un seul arrêt, puis les flèches, Début, Fin, Page préc., Page suiv. |
+| Rotation du tampon ignorée par le rendu logiciel | marche avec le rendu OpenGL (femtovg), choisi par défaut ; le rendu logiciel n'est qu'un repli |
+| Cartes des membres d'équipe recréées quand la combinaison change | Slint compare les listes imbriquées par adresse ; le focus, posé sur la combinaison, n'est pas touché |
+| Fenêtre « Ouvrir » sous Linux : il faut un portail XDG | sans portail, un message le dit et propose le glisser-déposer |
+| `unsafe_code` en « deny » (et pas « forbid ») dans `hsr-app` | le code généré par Slint pose son propre `allow` ; la CI vérifie qu'aucun `unsafe` n'est écrit dans nos sources |
+| Windows non testé à la main | compilé, testé et empaqueté par la CI sur Windows ; pas lancé sur un vrai poste |
+| Tuile AboutSlint claire en thème nuit (quand le système est en clair) | le widget suit le thème du système, pas celui de l'appli ; forcer celui de Slint casserait la détection du thème « Système » |
+| AppImage et installateur Windows non construits en local | l'environnement de travail ne peut pas télécharger les outils de paquet (GitHub refusé) ; la CI les construit. Le .deb a été construit, installé avec ses dépendances et lancé |
+| Pas de fichier de notices de toutes les crates dans le paquet | seules les licences demandées par les composants embarqués affichés (polices, Slint) sont installées |
+
+### Défauts trouvés par la vérification v8 et corrigés
+
+| Défaut | Cause | Correction |
+|---|---|---|
+| En remontant au clavier dans la fiche, le focus passait sous la barre des sections | la zone qui défile commençait sous une barre collée par-dessus | la zone qui défile commence sous la barre (WCAG 2.4.11) |
+| Le focus se perdait quand une liste se mettait à jour | remplacer un modèle Slint recrée ses lignes | mise à jour sur place des modèles (`sync_model`, `sync_nested`) |
+| « Corps ·Actrice… » | Overpass dessine U+00B7 sans chasse (même défaut que la v7) | séparateur U+2219 (`SEP`) |
+| Le premier clic sur un sélecteur ne l'ouvrait pas | la zone de focus prenait le clic | `focus-on-click: false` et ouverture au clic |
+| Un bouton cliqué ne prenait pas le focus | le clic n'était pas relayé au focus | le focus suit le clic (boutons et zones cliquables) |
+| Sans portail XDG, « Ouvrir un fichier » ne faisait rien | la fenêtre de choix échoue sans erreur | durée mesurée : un retour en moins de 400 ms sans fichier affiche un message et propose le glisser-déposer ; idem pour « Enregistrer » |
+| Le message d'une catégorie des réglages restait affiché dans les autres | message global | effacé au changement de catégorie |
+| Interrupteurs centrés dans leur ligne | un élément plus étroit que son parent est centré | `x: 0` |
+| « 1 persos » | pluriel fixe | `coverage_line`, testé (le site a le même défaut, laissé tel quel) |
+| Texte « Plus prudent » et ligne de provenance en double | aide écrite deux fois | une seule source par texte |
+| Icône de fenêtre vide (barre des tâches) | l'icône PNG intégrée à l'interface se décode à l'exécution, et l'appli n'embarque pas ce décodeur | icône en SVG, rendue à la taille demandée par le système (vérifié : `_NET_WM_ICON` 64 × 64) |
+| Aide « Animations » qui citait le tableau des départs, qui n'est pas animé | texte repris du site | liste exacte des mouvements coupés |
+| Cases d'avancement du tableau des départs posées en haut de leur ligne | une rangée de cases a une hauteur maximale ; le layout horizontal la place en haut | rangée centrée verticalement, comme le numéro |
 
 ## Version 7 : l'Express (refonte complète)
 

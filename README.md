@@ -32,6 +32,63 @@ npm run dev        # http://127.0.0.1:5173 (proxy Mihomo actif)
 
 Les données générées sont versionnées : l'application fonctionne hors-ligne sans lancer la synchro. Le bouton « Ajouter la démo » (Réglages, catégorie Sauvegarde) ou « Essayer avec la démo » (accueil vide) ajoute Castorice et La Grande Herta avec des reliques d'exemple, sans écraser de personnage existant.
 
+## Appli de bureau (Linux, Windows)
+
+La même appli, en natif : Rust et [Slint](https://slint.dev) dans `desktop/` (cœur métier `desktop/core`, interface `desktop/app`). Données du jeu embarquées dans le binaire, fonctionne hors ligne ; seuls l'import de la vitrine (api.mihomo.me) et les images (cdn.jsdelivr.net) passent par le réseau, et les images peuvent être coupées dans les Réglages.
+
+### Installer
+
+Chaque push qui touche `desktop/` lance la CI « Bureau » (`.github/workflows/desktop.yml`). Si elle passe, les paquets sont dans les artefacts du run (onglet Actions, run du commit, section Artifacts), gardés 14 jours :
+
+| Système | Fichier | Installation |
+|---|---|---|
+| Debian, Ubuntu, Mint… | `hsr-theorycraft_<version>_amd64.deb` | `sudo apt install ./hsr-theorycraft_<version>_amd64.deb`, puis « HSR Theorycraft » dans le menu des applis |
+| Autre Linux | `hsr-theorycraft_<version>_x86_64.AppImage` | `chmod +x` sur le fichier, puis le lancer ; rien n'est installé |
+| Windows 10 ou 11 | `hsr-theorycraft_<version>_x64-setup.exe` | double-clic ; installation pour ton compte seulement, sans droits administrateur |
+
+Le binaire Windows n'est pas signé : SmartScreen affichera « Windows a protégé votre ordinateur » au premier lancement (« Informations complémentaires », puis « Exécuter quand même »). Les noms de fichiers ci-dessus suivent le format de cargo-packager ; le nom exact est celui de l'artefact.
+
+### Compiler soi-même
+
+```bash
+# Rust 1.95 au minimum (la CI utilise 1.97.0). Sous Debian/Ubuntu :
+sudo apt install libfontconfig1-dev libudev-dev
+cd desktop
+cargo run --release --locked             # lance l'appli
+cargo test --workspace --locked          # tests du moteur, des imports et de l'interface
+cargo clippy --workspace --all-targets --locked -- -D warnings
+cargo deny check                         # failles connues, licences, sources (cargo install --locked cargo-deny)
+
+# Paquets (cargo install --locked cargo-packager@0.11.8), depuis desktop/app :
+cargo packager --release --formats deb   # ou appimage ; nsis sous Windows
+```
+
+### Où sont mes données
+
+| Système | Données (compte, critères, inventaire, réglages) | Cache des images |
+|---|---|---|
+| Linux | `~/.local/share/hsr-theorycraft` | `~/.cache/hsr-theorycraft` |
+| Windows | `%APPDATA%\hsr-theorycraft\data` | `%LOCALAPPDATA%\hsr-theorycraft\cache` |
+
+Désinstaller l'appli ne les efface pas (on peut réinstaller sans rien perdre). Pour tout effacer : Réglages, Sauvegarde, « Tout effacer », ou supprimer ces dossiers. Pour un autre dossier (clé USB, tests), lancer avec `HSR_TC_DATA_DIR=/chemin/absolu`.
+
+### Imports
+
+Réglages, Importer : vitrine par UID, fichier d'un scanner de reliques, sauvegarde de l'optimiseur Fribbels, sauvegarde de l'appli (celle du site est acceptée). Un fichier peut aussi être déposé sur la fenêtre. Chaque fichier est lu en entier puis validé (taille bornée, schéma strict) ; un aperçu dit ce qui va changer, et rien n'est écrit avant la confirmation.
+
+### Sécurité (bureau)
+
+- **Réseau** : deux hôtes seulement, en liste blanche (api.mihomo.me, cdn.jsdelivr.net), HTTPS avec certificats du système, aucune redirection suivie, délais (10 s pour se connecter, 25 s au total) et tailles bornés (vitrine 5 Mo, image 8 Mo). Aucun secret : ces services sont publics.
+- **Liens** : l'appli n'ouvre dans le navigateur que des liens `https` vers les sites des sources citées (liste blanche dans `src/platform.rs`), passés en un seul argument, sans shell.
+- **Fichiers importés** : lus en entier (32 Mo au plus), validés par un schéma strict avant tout usage, aperçu puis confirmation. Images décodées avec des limites (4096 × 4096 px). Les données sont écrites de façon atomique (fichier temporaire puis renommage).
+- **Code** : aucun `unsafe` dans nos sources (interdit par les lints, vérifié en CI), aucune erreur brute montrée à l'utilisateur (messages courts, détails sur la sortie d'erreur).
+- **CI** (`.github/workflows/desktop.yml`) : format, clippy avec avertissements bloquants, tests sous Linux et Windows, cargo-deny (failles connues RustSec, licences, sources) ; permissions en lecture seule, aucun secret. Dependabot suit aussi les crates (`/desktop`).
+- **Paquets** : le binaire n'est pas signé (pas de certificat de signature de code). Pour vérifier un téléchargement, comparer son empreinte (`sha256sum`) avec celle du résumé du run de la CI.
+
+### Icône
+
+`desktop/app/assets/icon.svg` (48 px et plus) et `icon-small.svg` (16 à 32 px) sont les sources ; les PNG et le `.ico` de `assets/icons/` en sont des rendus. Pour les refaire après une retouche : rendre chaque SVG en PNG transparent aux tailles 16, 24, 32 (variante small), 48, 64, 128, 256 et 512, puis `convert 16.png 24.png 32.png 48.png 64.png 128.png 256.png icon.ico` (ImageMagick).
+
 ## Arborescence
 
 ```

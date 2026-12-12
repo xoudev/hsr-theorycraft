@@ -1,0 +1,168 @@
+# CI de l'appli de bureau (desktop/, Rust + Slint), sous Linux et Windows.
+# - Permissions minimales : lecture seule partout ; aucun secret utilisé. Les tests n'appellent pas le réseau
+#   (les données du jeu sont embarquées, les imports sont testés sur des fichiers de test).
+# - Qualité : format (rustfmt), lint (clippy, avertissements bloquants), tests, et recherche d'`unsafe` dans
+#   notre code (interdit ; seul le code généré par Slint en contient, voir app/Cargo.toml).
+# - Dépendances : cargo-deny (failles connues RustSec, licences, sources). Lockfile imposé (--locked).
+# - Paquets : .deb et AppImage (Linux), installateur NSIS (Windows), construits par cargo-packager et
+#   publiés comme artefacts du run (aucune publication ailleurs).
+# - Actions épinglées sur une version majeure, tenues à jour par Dependabot (.github/dependabot.yml).
+#   Pour un durcissement maximal, remplacer chaque tag par le SHA de son commit.
+name: Bureau
+
+on:
+  push:
+    branches: ["**"]
+    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+  pull_request:
+    paths: ["desktop/**", ".github/workflows/desktop.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  # Même compilateur qu'en développement (voir desktop/Cargo.toml, rust-version pour le minimum).
+  RUST_TOOLCHAIN: "1.97.0"
+  CARGO_PACKAGER_VERSION: "0.11.8"
+
+defaults:
+  run:
+    working-directory: desktop
+    shell: bash
+
+jobs:
+  check:
+    name: Format · Lint · Tests (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      # Bibliothèques liées à la compilation : fontconfig (polices du système) et udev (manettes).
+      # Le reste (X11, Wayland, OpenGL, xkbcommon) est chargé à l'exécution.
+      - name: Dépendances système
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libfontconfig1-dev libudev-dev
+
+      - name: Compilateur Rust ${{ env.RUST_TOOLCHAIN }}
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal --component rustfmt,clippy
+          rustup override set "$RUST_TOOLCHAIN"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop
+
+      - name: Format
+        if: runner.os == 'Linux'
+        run: cargo fmt --all --check
+
+      - name: Lint (avertissements bloquants)
+        run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+      - name: Tests
+        run: cargo test --workspace --locked
+
+      # `unsafe_code` est « forbid » dans hsr-core et « deny » dans hsr-app (le code généré par Slint pose son
+      # propre `allow`). Cette recherche garantit qu'aucun `unsafe` n'est écrit à la main dans nos sources.
+      - name: Aucun unsafe dans nos sources
+        if: runner.os == 'Linux'
+        run: |
+          if grep -rnw --include='*.rs' 'unsafe' app/src app/tests app/build.rs core/src core/tests; then
+            echo "::error::Code unsafe trouvé dans les sources (voir ci-dessus)."
+            exit 1
+          fi
+
+  deny:
+    name: Dépendances (cargo-deny)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          manifest-path: desktop/Cargo.toml
+          command: check advisories licenses bans sources
+
+  package:
+    name: Paquets (${{ matrix.os }})
+    needs: [check, deny]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Ubuntu 22.04 : une glibc plus ancienne, donc une AppImage et un .deb qui s'installent sur plus
+          # de distributions (une appli liée à une glibc récente refuse de démarrer sur une plus ancienne).
+          - os: ubuntu-22.04
+            formats: deb,appimage
+          - os: windows-2025
+            formats: nsis
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+
+      - name: Dépendances système
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libfontconfig1-dev libudev-dev
+
+      - name: Compilateur Rust ${{ env.RUST_TOOLCHAIN }}
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup override set "$RUST_TOOLCHAIN"
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: desktop
+          key: package
+
+      - name: Installer cargo-packager ${{ env.CARGO_PACKAGER_VERSION }}
+        run: cargo install --locked "cargo-packager@$CARGO_PACKAGER_VERSION"
+
+      # La configuration est dans app/Cargo.toml ([package.metadata.packager]). cargo-packager télécharge ses
+      # outils : NSIS est vérifié par empreinte (SHA-1) ; linuxdeploy (AppImage) ne l'est pas, c'est la
+      # limite de l'outil. APPIMAGE_EXTRACT_AND_RUN : ces outils, eux-mêmes des AppImage, se lancent sans FUSE.
+      - name: Construire les paquets
+        working-directory: desktop/app
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: cargo packager --release --formats "${{ matrix.formats }}"
+
+      # Empreintes publiées dans le résumé du run : de quoi vérifier un paquet téléchargé (sha256sum).
+      - name: Empreintes SHA-256
+        working-directory: desktop/target/release
+        run: |
+          shopt -s nullglob
+          files=(*.deb *.AppImage *-setup.exe)
+          {
+            echo "### Empreintes SHA-256 (${{ runner.os }})"
+            echo '```'
+            sha256sum "${files[@]}"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: hsr-theorycraft-${{ runner.os }}
+          path: |
+            desktop/target/release/*.deb
+            desktop/target/release/*.AppImage
+            desktop/target/release/*-setup.exe
+          if-no-files-found: error
+          retention-days: 14

@@ -63,3 +63,53 @@ unsafe_code = "deny"
 unwrap_used = "warn"
 expect_used = "warn"
 panic = "warn"
+
+# Paquets d'installation, construits par cargo-packager (CI : .github/workflows/desktop.yml).
+# En local, depuis desktop/app : `cargo packager --release --formats deb` (ou appimage, ou nsis sous Windows).
+#  - Linux : .deb (Debian, Ubuntu, Mint…) et AppImage (toute distribution, sans installation).
+#  - Windows : installateur NSIS, pour l'utilisateur courant seulement (aucun droit administrateur demandé).
+# Les données de l'utilisateur ne sont pas dans le paquet : elles restent dans son dossier personnel et
+# survivent à une désinstallation (voir le README pour les effacer).
+[package.metadata.packager]
+product-name = "HSR Theorycraft"
+identifier = "io.github.xoudev.hsr-theorycraft"
+publisher = "HSR Theorycraft"
+description = "Builds Honkai: Star Rail : reliques, verdicts et équipes."
+long-description = "Gestion personnelle des builds Honkai: Star Rail : vitrine importée par UID, verdict de chaque relique, inventaire d'un scanner de reliques, équipes et quoi farmer. Fonctionne hors ligne."
+# Champ « Maintainer » du .deb : un nom de projet, pas de nom ni d'adresse personnels.
+authors = ["HSR Theorycraft"]
+category = "Utility"
+before-packaging-command = "cargo build --release --locked -p hsr-app --bin hsr-theorycraft"
+binaries = [{ path = "hsr-theorycraft", main = true }]
+# Le logo de l'appli (assets/icon.svg et icon-small.svg, rendus en PNG et en .ico).
+icons = [
+    "assets/icons/32x32.png",
+    "assets/icons/48x48.png",
+    "assets/icons/64x64.png",
+    "assets/icons/128x128.png",
+    "assets/icons/256x256.png",
+    "assets/icons/512x512.png",
+    "assets/icons/icon.ico",
+]
+# Licences des composants embarqués dans le binaire et cités dans Réglages, Provenance : polices (SIL OFL
+# 1.1, qui demande que la licence accompagne la police) et Slint.
+resources = [
+    { src = "fonts/OFL-Overpass.txt", target = "licenses/OFL-Overpass.txt" },
+    { src = "fonts/OFL-BigShouldersDisplay.txt", target = "licenses/OFL-BigShouldersDisplay.txt" },
+    { src = "licenses/LicenseRef-Slint-Royalty-free-2.0.md", target = "licenses/LicenseRef-Slint-Royalty-free-2.0.md" },
+]
+
+[package.metadata.packager.deb]
+# Liées au démarrage (ldd) : glibc, libgcc, fontconfig (polices) et udev (manettes). Chargées à
+# l'exécution : xkbcommon (clavier, sous Wayland et X11) et EGL pour le rendu OpenGL (repli logiciel sans
+# lui). Le portail XDG sert aux fenêtres « Ouvrir » et « Enregistrer » ; sans lui, le glisser-déposer
+# reste possible : il n'est donc pas exigé.
+depends = ["libc6", "libgcc-s1", "libfontconfig1", "libudev1", "libxkbcommon0", "libxkbcommon-x11-0", "libegl1"]
+section = "utils"
+# Ajoute StartupWMClass au fichier .desktop : le bureau relie la fenêtre (APP_ID, src/lib.rs) à son icône.
+desktop-template = "packaging/hsr-theorycraft.desktop"
+
+[package.metadata.packager.nsis]
+installer-mode = "currentUser"
+installer-icon = "assets/icons/icon.ico"
+languages = ["French"]

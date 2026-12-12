@@ -441,11 +441,16 @@ component DepartureBoard inherits Rectangle {
                 HorizontalLayout {
                     width: root.tile * 3.6;
                     alignment: end;
-                    FlapRow {
-                        chars: r.pct-chars;
-                        size: root.tile;
-                        delay-steps: 4 + i * 2;
-                        t: root.t;
+                    // Centrées sur la ligne, comme le numéro : une rangée de cases a une hauteur maximale, et
+                    // le layout la poserait sinon en haut de la ligne.
+                    VerticalLayout {
+                        alignment: center;
+                        FlapRow {
+                            chars: r.pct-chars;
+                            size: root.tile;
+                            delay-steps: 4 + i * 2;
+                            t: root.t;
+                        }
                     }
                 }
                 StatusMark {
