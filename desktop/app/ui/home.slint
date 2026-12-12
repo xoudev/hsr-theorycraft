@@ -6,7 +6,7 @@
 //  - en défilant (suit le thème) : « Reprendre » (ouverts récemment), puis la box en billets, par état.
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Tokens, Motion, Ui } from "theme.slint";
-import { Btn, BtnKind, Clickable, Display, Sign, StatusMark, FlapRow, GameImage, Rule } from "widgets.slint";
+import { Btn, BtnKind, Clickable, Display, Sign, StatusMark, FlapRow, GameImage, Rule, RarityMark } from "widgets.slint";
 import { Route, CharRow, Shelf } from "types.slint";
 import { Nav, HomeVM, SettingsVM } from "state.slint";
 
@@ -164,13 +164,9 @@ component Hero {
                 font-size: Ui.meta;
                 vertical-alignment: center;
             }
-            Text {
-                text: ch.rarity + "★";
-                font-size: Ui.meta;
-                font-weight: 700;
-                color: ch.rarity == 5 ? t.r5 : t.r4;
-                vertical-alignment: center;
-                accessible-label: ch.rarity + " étoiles";
+            RarityMark {
+                rarity: ch.rarity;
+                t: root.t;
             }
             HorizontalLayout {
                 spacing: 8px;

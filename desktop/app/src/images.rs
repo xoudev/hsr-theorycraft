@@ -246,6 +246,20 @@ mod tests {
         assert!(resolve(g, "nope:1").is_none());
     }
 
+    /// Les clés que les vues envoient à l'interface (icônes d'élément et de voie de chaque perso de la box)
+    /// doivent toutes mener à une image : une clé mal formée ne s'affiche jamais, sans aucune erreur.
+    #[test]
+    fn view_keys_for_every_box_profile_resolve() {
+        let Ok(g) = game() else { return };
+        for b in &g.box_profiles {
+            let Some(c) = g.characters.get(&b.id) else { continue };
+            let elem = crate::view::element_key(c.element);
+            let path = crate::view::path_key(c.path);
+            assert!(resolve(g, &elem).is_some(), "{elem}");
+            assert!(resolve(g, &path).is_some(), "{path}");
+        }
+    }
+
     #[test]
     fn decode_rejects_garbage() {
         assert!(decode(b"\x89PNG\r\n\x1a\nnot a png", 64).is_none());

@@ -11,6 +11,66 @@ export { Choice }
 
 export enum BtnKind { primary, secondary, ghost, danger }
 
+// Formes dessinées : les polices de l'appli (Overpass, Big Shoulders) n'ont ni ▸ ▾, ni ✓, ni ★. Dessinées,
+// elles s'affichent pareil partout, sans dépendre des polices du système.
+export component Chevron inherits Path {
+    in property <bool> down: true;
+    in property <color> tone;
+    width: 12px;
+    height: 12px;
+    viewbox-width: 12;
+    viewbox-height: 12;
+    commands: root.down ? "M 2 4 L 6 8 L 10 4" : "M 4 2 L 8 6 L 4 10";
+    stroke: root.tone;
+    stroke-width: 2px;
+    accessible-role: none;
+}
+
+export component CheckMark inherits Path {
+    in property <color> tone;
+    viewbox-width: 18;
+    viewbox-height: 18;
+    commands: "M 3.5 9.5 L 7.5 13 L 14.5 5";
+    stroke: root.tone;
+    stroke-width: 2.5px;
+    accessible-role: none;
+}
+
+// Rareté : le chiffre et une étoile, or pour 5★ et violet pour 4★ (la convention du jeu) ; lu « 5 étoiles ».
+export component RarityMark {
+    in property <int> rarity;
+    in property <Tokens> t: Theme.page;
+    in property <length> font-size: Ui.meta;
+    property <color> tone: rarity == 5 ? t.r5 : t.r4;
+    horizontal-stretch: 0;
+    accessible-role: text;
+    accessible-label: rarity + " étoiles";
+    HorizontalLayout {
+        spacing: 4px;
+        alignment: start;
+        Text {
+            text: root.rarity;
+            font-size: root.font-size;
+            font-weight: 700;
+            color: root.tone;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+        VerticalLayout {
+            alignment: center;
+            Path {
+                width: root.font-size * 0.82;
+                height: self.width;
+                viewbox-width: 12;
+                viewbox-height: 12;
+                commands: "M 6 0.6 L 7.6 4.3 L 11.6 4.6 L 8.6 7.3 L 9.5 11.3 L 6 9.2 L 2.5 11.3 L 3.4 7.3 L 0.4 4.6 L 4.4 4.3 Z";
+                fill: root.tone;
+                accessible-role: none;
+            }
+        }
+    }
+}
+
 // Anneau de focus : dessiné autour de l'élément, jamais à la place de son contour.
 export component FocusRing inherits Rectangle {
     in property <Tokens> t: Theme.page;
@@ -432,9 +492,15 @@ export component GameImage inherits Rectangle {
     property <image> empty-img;
     property <image> src: root.key == "" ? root.empty-img : Images.get(root.key, Images.gen);
     out property <bool> ready: src.width > 0;
+    // Icônes de stat du jeu : glyphes blancs, invisibles sur le thème Jour. Elles prennent la couleur de
+    // l'encre du thème (Image.colorize s'en sert comme masque) ; les autres images gardent leurs couleurs.
+    property <bool> mono: root.key.starts-with("stat:");
     clip: radius > 0;
     border-radius: radius;
+    // Taille imposée : sans elle, une image prend sa taille d'origine et déborde de sa case.
     if !root.ready && root.fallback != "": Text {
+        width: parent.width;
+        height: parent.height;
         text: root.fallback;
         font-size: Ui.small;
         color: t.faint;
@@ -444,7 +510,10 @@ export component GameImage inherits Rectangle {
         accessible-role: none;
     }
     Image {
+        width: parent.width;
+        height: parent.height;
         source: root.src;
+        colorize: root.mono ? t.ink : transparent;
         image-fit: root.fit;
         vertical-alignment: root.valign;
         horizontal-alignment: root.halign;
@@ -596,12 +665,11 @@ export component Select {
             horizontal-stretch: 1;
             accessible-role: none;
         }
-        Text {
-            text: "▾";
-            color: t.muted;
-            font-size: root.font-size;
-            vertical-alignment: center;
-            accessible-role: none;
+        VerticalLayout {
+            alignment: center;
+            Chevron {
+                tone: t.muted;
+            }
         }
     }
     ta := TouchArea {
@@ -854,4 +922,173 @@ export component Rule inherits Rectangle {
     in property <bool> strong: false;
     height: strong ? 2px : 1px;
     background: strong ? t.line-strong : t.line;
+}
+
+// Champ dont la valeur vient de Rust (un modèle). La saisie remonte par `edited` / `committed` ; quand Rust
+// renvoie une autre valeur (autre perso, valeur nettoyée, tirage ajouté), le champ la reprend. Sans ce relais,
+// la première frappe casse la liaison et le champ garderait l'ancien texte en changeant de perso.
+export component SyncField {
+    in property <string> value;
+    in property <string> a11y;
+    in property <string> placeholder: "";
+    in property <InputType> input-type: InputType.text;
+    in property <bool> enabled: true;
+    in property <bool> invalid: false;
+    in property <Tokens> t: Theme.page;
+    in property <int> layer: 0;
+    in property <length> font-size: Ui.meta;
+    callback edited(string);
+    callback committed(string);
+    out property <bool> has-focus: f.has-focus;
+    forward-focus: f;
+    min-height: 46px;
+    min-width: 64px;
+    horizontal-stretch: 1;
+    changed value => {
+        if (f.text != root.value) {
+            f.text = root.value;
+        }
+    }
+    f := Field {
+        width: parent.width;
+        height: parent.height;
+        init => {
+            self.text = root.value;
+        }
+        a11y: root.a11y;
+        placeholder: root.placeholder;
+        input-type: root.input-type;
+        enabled: root.enabled;
+        invalid: root.invalid;
+        t: root.t;
+        layer: root.layer;
+        font-size: root.font-size;
+        edited(s) => {
+            root.edited(s);
+        }
+        committed(s) => {
+            root.committed(s);
+        }
+    }
+}
+
+// Explication repliable (« Comment l'avancement est calculé ») : fermée par défaut, un clic, Entrée ou A
+// l'ouvre. Le triangle dit l'état ; la description accessible aussi.
+export component Explain {
+    in property <string> summary;
+    in property <[string]> paragraphs;
+    in property <Tokens> t: Theme.page;
+    in property <int> layer: 0;
+    in-out property <bool> open: false;
+    VerticalLayout {
+        spacing: 6px;
+        alignment: start;
+        HorizontalLayout {
+            alignment: start;
+            c := Clickable {
+                a11y: root.summary;
+                a11y-desc: root.open ? "ouvert" : "fermé";
+                toggle: true;
+                checked: root.open;
+                t: root.t;
+                layer: root.layer;
+                min-height: 44px;
+                clicked => {
+                    root.open = !root.open;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    padding-right: 6px;
+                    VerticalLayout {
+                        alignment: center;
+                        Chevron {
+                            down: root.open;
+                            tone: c.hovered ? t.ink : t.muted;
+                        }
+                    }
+                    Text {
+                        text: root.summary;
+                        font-size: Ui.body;
+                        font-weight: 700;
+                        color: c.hovered ? t.ink : t.muted;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                }
+            }
+        }
+        if root.open: VerticalLayout {
+            spacing: 6px;
+            padding-left: 22px;
+            for p in root.paragraphs: Text {
+                text: p;
+                font-size: Ui.body;
+                color: t.muted;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
+// Case à cocher sur une ligne entière (liste de sets) : la case se remplit (rouge Express + coche) quand
+// la ligne est cochée ; la ligne entière se clique.
+export component CheckRow {
+    in property <string> text;
+    in property <bool> checked;
+    in property <string> icon: "";
+    in property <Tokens> t: Theme.page;
+    in property <int> layer: 0;
+    callback toggled();
+    min-height: 44px;
+    c := Clickable {
+        width: parent.width;
+        height: parent.height;
+        a11y: root.text;
+        toggle: true;
+        checked: root.checked;
+        accessible-role: checkbox;
+        t: root.t;
+        layer: root.layer;
+        radius: 4px;
+        clicked => {
+            root.toggled();
+        }
+        Rectangle {
+            border-radius: 4px;
+            background: c.pressed ? t.surface-3 : c.hovered ? t.surface-2 : transparent;
+        }
+        HorizontalLayout {
+            padding-left: 8px;
+            padding-right: 8px;
+            spacing: 10px;
+            VerticalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 18px;
+                    height: 18px;
+                    border-radius: 3px;
+                    border-width: root.checked ? 0px : 2px;
+                    border-color: t.line-strong;
+                    background: root.checked ? t.accent : transparent;
+                    if root.checked: CheckMark {
+                        tone: t.on-accent;
+                    }
+                }
+            }
+            if root.icon != "": GameImage {
+                key: root.icon;
+                width: 26px;
+                t: root.t;
+            }
+            Text {
+                text: root.text;
+                font-size: Ui.body;
+                color: t.ink;
+                vertical-alignment: center;
+                overflow: elide;
+                horizontal-stretch: 1;
+                accessible-role: none;
+            }
+        }
+    }
 }

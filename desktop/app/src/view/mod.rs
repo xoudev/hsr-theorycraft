@@ -119,12 +119,14 @@ pub fn priority_label(p: u8) -> &'static str {
     }
 }
 
+/// Clé d'image de l'icône d'élément (voir images.rs : préfixe `elem:`).
 pub fn element_key(e: ElementId) -> String {
-    format!("{e:?}")
+    format!("elem:{e:?}")
 }
 
+/// Clé d'image de l'icône de voie (préfixe `path:`).
 pub fn path_key(p: PathId) -> String {
-    format!("{p:?}")
+    format!("path:{p:?}")
 }
 
 /// Cases d'un afficheur à palettes : un caractère par case.

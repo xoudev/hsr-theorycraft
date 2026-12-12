@@ -1,0 +1,2154 @@
+// Fiche d'un perso. Une décision : « quelle pièce de ce perso dois-je changer, et vers quoi ? ».
+//  - la vitrine (toujours de nuit, un écran de haut) : qui il est, son nom en très grand, où il en est, trois
+//    chiffres en cases de tableau, trois boutons, et en bas le plan de ligne de ses six reliques ;
+//  - la barre des sections, qui reste collée en haut pendant le défilement (la section lue porte le trait rouge) ;
+//  - quatre sections (suivent le thème) : À faire, Build conseillé, Détail des reliques, Stats et traces ;
+//  - deux tiroirs (exportés, posés par main.slint au-dessus de tout) : saisie d'une pièce, critères du perso.
+import { ScrollView } from "std-widgets.slint";
+import { Theme, Tokens, Motion, Ui } from "theme.slint";
+import {
+    Btn, BtnKind, Clickable, LinkText, Display, Sign, StatusMark, VerdictMark, Rail, FlapRow, GameImage,
+    SyncField, Select, Segmented, FieldLabel, OriginTag, Rule, Explain, CheckRow, RarityMark,
+} from "widgets.slint";
+import { Route, RelicStation, TodoRow, ThresholdRow, EditRow } from "types.slint";
+import { Nav, FicheVM, FormVM, CriteriaVM, SettingsVM } from "state.slint";
+import { RelicForm, ScorePanel } from "relic.slint";
+import { Drawer } from "shell.slint";
+
+// Couleur d'un verdict (-1 aucun, 0 à recycler, 1 provisoire, 2 bonne, 3 excellente) pour les jauges.
+global Tone {
+    public pure function verdict(t: Tokens, v: int) -> color {
+        return v == 0 ? t.fail : v == 1 ? t.warn : v == 2 ? t.ok : v == 3 ? t.best : t.faint;
+    }
+}
+
+// Titre de bloc dans une section (capitales de panneau, plus petit que le titre de section).
+component SubHead inherits Display {
+    font-size: clamp(Ui.vh * 2.9, 22px, 30px);
+}
+
+// Titre de section : très grand, en capitales de panneau, avec une précision à droite.
+component SectionHead {
+    in property <string> title;
+    in property <string> aside: "";
+    in property <Tokens> t: Theme.page;
+    HorizontalLayout {
+        spacing: 24px;
+        Display {
+            text: root.title;
+            t: root.t;
+            font-size: clamp(Ui.vh * 7, 40px, 80px);
+            wrap: no-wrap;
+            vertical-alignment: bottom;
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+        if root.aside != "": Text {
+            text: root.aside;
+            font-size: Ui.meta;
+            color: t.muted;
+            vertical-alignment: bottom;
+        }
+    }
+}
+
+// ------------------------------------------------------------------------------------------ Plan de ligne
+
+// Une station : le rond de la ligne (l'icône de la pièce dedans), puis ce qu'il faut savoir de la pièce.
+// Station vide : anneau en tirets et « + ». Pièce ouverte dans le tiroir : anneau rouge Express (« vous êtes ici »).
+component Station {
+    in property <RelicStation> st;
+    in property <bool> active;
+    in property <bool> shown: true;
+    in property <length> stop;
+    in property <Tokens> t: Theme.stage;
+    c := Clickable {
+        width: parent.width;
+        height: parent.height;
+        a11y: st.a11y;
+        a11y-desc: root.active ? "pièce ouverte dans le panneau" : "";
+        t: root.t;
+        radius: 8px;
+        opacity: root.shown ? 1 : 0;
+        animate opacity { duration: Motion.base; }
+        clicked => {
+            FicheVM.open-slot(st.slot);
+        }
+        VerticalLayout {
+            spacing: 10px;
+            alignment: start;
+            HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    width: root.stop;
+                    height: root.stop;
+                    border-radius: self.width / 2;
+                    background: c.pressed ? t.surface-3 : c.hovered ? t.surface-2 : t.bg;
+                    border-width: st.has ? 5px : 0px;
+                    border-color: FicheVM.line-color;
+                    animate background { duration: Motion.fast; }
+                    if !st.has: Path {
+                        viewbox-width: 100;
+                        viewbox-height: 100;
+                        commands: "M 50 3 A 47 47 0 1 1 49.9 3";
+                        stroke: FicheVM.line-color;
+                        stroke-width: 4px;
+                        stroke-dash-array: [9px, 6px];
+                        accessible-role: none;
+                    }
+                    if !st.has: Text {
+                        text: "+";
+                        font-size: root.stop * 0.36;
+                        color: t.muted;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                    if st.has: GameImage {
+                        x: parent.width * 0.13;
+                        y: parent.height * 0.13;
+                        width: parent.width * 0.74;
+                        height: parent.height * 0.74;
+                        key: st.icon;
+                        fallback: st.label;
+                        t: root.t;
+                    }
+                    if root.active: Rectangle {
+                        x: -9px;
+                        y: -9px;
+                        width: parent.width + 18px;
+                        height: parent.height + 18px;
+                        border-radius: self.width / 2;
+                        border-width: 4px;
+                        border-color: t.accent;
+                    }
+                }
+            }
+            VerticalLayout {
+                spacing: 3px;
+                padding-left: 4px;
+                padding-right: 4px;
+                Sign {
+                    text: st.label;
+                    t: root.t;
+                    color: t.muted;
+                    font-size: Ui.body;
+                    horizontal-alignment: center;
+                    accessible-role: none;
+                }
+                if st.has: HorizontalLayout {
+                    alignment: center;
+                    spacing: 6px;
+                    GameImage {
+                        key: st.main-icon;
+                        width: 18px;
+                        t: root.t;
+                    }
+                    Text {
+                        text: st.main;
+                        font-size: Ui.meta;
+                        font-weight: 700;
+                        color: st.wrong-main ? t.fail : t.ink;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        accessible-role: none;
+                    }
+                }
+                if st.has && st.verdict >= 0: HorizontalLayout {
+                    alignment: center;
+                    spacing: 8px;
+                    VerdictMark {
+                        verdict: st.verdict;
+                        label: st.verdict-label;
+                        font-size: Ui.body;
+                        t: root.t;
+                        accessible-role: none;
+                    }
+                    Text {
+                        text: st.pct;
+                        font-size: Ui.body;
+                        color: t.muted;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                }
+                if st.has: Text {
+                    text: (st.wrong-main ? "Stat principale à changer" : st.set-name) + " · " + st.level;
+                    font-size: Ui.small;
+                    color: st.wrong-main ? t.fail : t.muted;
+                    horizontal-alignment: center;
+                    overflow: elide;
+                    accessible-role: none;
+                }
+                if !st.has: Text {
+                    text: "Saisir la pièce";
+                    font-size: Ui.meta;
+                    font-weight: 700;
+                    color: t.ink;
+                    horizontal-alignment: center;
+                    accessible-role: none;
+                }
+            }
+        }
+    }
+}
+
+// Le plan de ligne : six stations dans l'ordre du jeu (Tête, Mains, Corps, Pieds, Sphère, Corde) sur une ligne
+// de la couleur de l'élément du perso. Les quatre pièces de Caverne et les deux ornements Planaires sont deux
+// familles de sets : une correspondance en tirets les relie ; au-dessus, les sets réellement portés.
+// À l'arrivée (et à chaque changement de perso), la ligne se trace de gauche à droite et les stations
+// apparaissent à son passage. Coupé en mouvement réduit.
+component RelicLine {
+    in property <Tokens> t: Theme.stage;
+    property <length> stop: clamp(Ui.vh * 8, 60px, 100px);
+    property <length> head: 46px;
+    property <string> pid: FicheVM.id;
+    property <bool> armed: true;
+    property <float> reveal: 1;
+    changed pid => {
+        self.armed = false;
+    }
+    init => {
+        self.armed = false;
+    }
+    Timer {
+        interval: 30ms;
+        running: !root.armed;
+        triggered => {
+            root.armed = true;
+        }
+    }
+    states [
+        hidden when !root.armed: {
+            reveal: 0;
+            out {
+                animate reveal { duration: Motion.reduced ? 0ms : 820ms; easing: cubic-bezier(0.33, 1, 0.68, 1); }
+            }
+        }
+    ]
+    min-height: root.head + root.stop + 10px + 104px;
+    accessible-role: groupbox;
+    accessible-label: "Ligne des reliques, " + FicheVM.relic-count + " pièces sur 6";
+    property <length> cw: self.width / 6;
+    // Familles de sets au-dessus de leur segment.
+    HorizontalLayout {
+        x: 0;
+        y: 0;
+        width: root.cw * 4;
+        height: 34px;
+        spacing: 12px;
+        padding-right: 20px;
+        Sign {
+            text: "CAVERNE";
+            t: root.t;
+            font-size: Ui.meta;
+            vertical-alignment: center;
+        }
+        Text {
+            text: FicheVM.cavern-label;
+            font-size: Ui.body;
+            color: t.muted;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+    }
+    Rectangle {
+        x: 0;
+        y: 34px;
+        width: root.cw * 4 - 12px;
+        height: 2px;
+        background: t.line-strong;
+    }
+    HorizontalLayout {
+        x: root.cw * 4 + 12px;
+        y: 0;
+        width: root.cw * 2 - 12px;
+        height: 34px;
+        spacing: 12px;
+        Sign {
+            text: "PLANAIRE";
+            t: root.t;
+            font-size: Ui.meta;
+            vertical-alignment: center;
+        }
+        Text {
+            text: FicheVM.planar-label;
+            font-size: Ui.body;
+            color: t.muted;
+            vertical-alignment: center;
+            overflow: elide;
+            horizontal-stretch: 1;
+        }
+    }
+    Path {
+        x: root.cw * 4 + 12px;
+        y: 34px;
+        width: root.cw * 2 - 12px;
+        height: 2px;
+        viewbox-width: 100;
+        viewbox-height: 2;
+        commands: "M 0 1 L 100 1";
+        stroke: t.line-strong;
+        stroke-width: 2px;
+        stroke-dash-array: [7px, 5px];
+        accessible-role: none;
+    }
+    // La ligne (derrière les stations), tracée au fil de `reveal`.
+    Rectangle {
+        x: 0;
+        y: root.head + root.stop / 2 - 3px;
+        width: root.width * root.reveal;
+        height: 6px;
+        clip: true;
+        Rectangle {
+            x: root.cw * 0.5;
+            width: root.cw * 3;
+            height: 6px;
+            border-radius: 3px;
+            background: FicheVM.line-color;
+        }
+        Path {
+            x: root.cw * 3.5;
+            width: root.cw;
+            height: 6px;
+            viewbox-width: 100;
+            viewbox-height: 6;
+            commands: "M 0 3 L 100 3";
+            stroke: FicheVM.line-color;
+            stroke-width: 6px;
+            stroke-dash-array: [10px, 7px];
+            accessible-role: none;
+        }
+        Rectangle {
+            x: root.cw * 4.5;
+            width: root.cw;
+            height: 6px;
+            border-radius: 3px;
+            background: FicheVM.line-color;
+        }
+    }
+    for st[i] in FicheVM.stations: Station {
+        x: i * root.cw;
+        y: root.head;
+        width: root.cw;
+        height: root.height - root.head;
+        st: st;
+        stop: root.stop;
+        shown: root.reveal >= (i + 0.5) / 6;
+        active: FicheVM.drawer-relic && FormVM.slot == st.slot;
+        t: root.t;
+    }
+}
+
+// ------------------------------------------------------------------------------------------ Vitrine
+
+component Vitrine inherits Rectangle {
+    in property <Tokens> t: Theme.stage;
+    in property <length> pad;
+    callback to-section(int);
+    background: t.bg;
+    clip: true;
+    // Le nom monte dans son cadre à chaque changement de perso, comme un panneau de quai.
+    property <string> pid: FicheVM.id;
+    property <bool> shown: true;
+    changed pid => {
+        self.shown = false;
+    }
+    Timer {
+        interval: 30ms;
+        running: !root.shown;
+        triggered => {
+            root.shown = true;
+        }
+    }
+    // L'art en pied à droite (aperçu léger, puis le portrait en grand quand il est là).
+    Rectangle {
+        x: parent.width * 0.36;
+        width: parent.width * 0.64;
+        GameImage {
+            key: "art:" + FicheVM.id;
+            fit: ImageFit.cover;
+            valign: ImageVerticalAlignment.top;
+            t: root.t;
+        }
+        GameImage {
+            key: "portrait:" + FicheVM.id;
+            fit: ImageFit.cover;
+            valign: ImageVerticalAlignment.top;
+            t: root.t;
+        }
+    }
+    // Voiles : le nom passe à gauche de l'art, la ligne des reliques sur ses jambes. Le contraste du texte ne
+    // dépend pas de l'art (fond uni sous le texte, mesuré dans DESIGN.md).
+    Rectangle {
+        width: parent.width * 0.62;
+        background: @linear-gradient(90deg, t.bg 0%, t.bg 52%, t.bg.with-alpha(0.8) 76%, t.bg.with-alpha(0) 100%);
+    }
+    Rectangle {
+        y: parent.height * 0.5;
+        height: parent.height * 0.5;
+        background: @linear-gradient(0deg, t.bg 0%, t.bg 46%, t.bg.with-alpha(0.85) 70%, t.bg.with-alpha(0) 100%);
+    }
+    VerticalLayout {
+        padding-left: root.pad;
+        padding-right: root.pad;
+        padding-top: 10px;
+        padding-bottom: clamp(Ui.vh * 3.5, 22px, 48px);
+        // ---- Retour et voisins
+        HorizontalLayout {
+            spacing: 4px;
+            alignment: start;
+            accessible-role: groupbox;
+            accessible-label: "Retour et personnages voisins";
+            Btn {
+                text: "‹ Mes personnages";
+                a11y: "Retour à Mes personnages";
+                kind: BtnKind.ghost;
+                t: root.t;
+                pad-x: 12px;
+                font-size: Ui.body;
+                clicked => {
+                    Nav.go(Route.home);
+                }
+            }
+            Btn {
+                text: "Précédent";
+                a11y: "Personnage précédent : " + FicheVM.prev-name;
+                a11y-desc: "Raccourci : Page précédente ou LT";
+                kind: BtnKind.ghost;
+                t: root.t;
+                pad-x: 12px;
+                font-size: Ui.body;
+                clicked => {
+                    Nav.open-char(FicheVM.prev-id);
+                }
+            }
+            Btn {
+                text: "Suivant";
+                a11y: "Personnage suivant : " + FicheVM.next-name;
+                a11y-desc: "Raccourci : Page suivante ou RT";
+                kind: BtnKind.ghost;
+                t: root.t;
+                pad-x: 12px;
+                font-size: Ui.body;
+                clicked => {
+                    Nav.open-char(FicheVM.next-id);
+                }
+            }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            min-height: 8px;
+        }
+        // ---- Qui il est, où il en est
+        HorizontalLayout {
+            alignment: start;
+            VerticalLayout {
+                width: min(Ui.vw * 0.56, 960px);
+                spacing: 0px;
+                HorizontalLayout {
+                    spacing: 22px;
+                    alignment: start;
+                    RarityMark {
+                        rarity: FicheVM.rarity;
+                        t: root.t;
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        GameImage {
+                            key: FicheVM.element-key;
+                            width: 22px;
+                            t: root.t;
+                        }
+                        Text {
+                            text: FicheVM.element;
+                            font-size: Ui.meta;
+                            color: t.muted;
+                            vertical-alignment: center;
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        GameImage {
+                            key: FicheVM.path-key;
+                            width: 22px;
+                            t: root.t;
+                        }
+                        Text {
+                            text: FicheVM.path;
+                            font-size: Ui.meta;
+                            color: t.muted;
+                            vertical-alignment: center;
+                        }
+                    }
+                    if FicheVM.role != "": Text {
+                        text: FicheVM.role;
+                        font-size: Ui.meta;
+                        color: t.muted;
+                        vertical-alignment: center;
+                    }
+                }
+                Rectangle {
+                    height: 6px;
+                }
+                name-box := Rectangle {
+                    clip: true;
+                    vertical-stretch: 0;
+                    min-height: name.preferred-height;
+                    name := Display {
+                        width: parent.width;
+                        text: FicheVM.name-upper;
+                        t: root.t;
+                        font-size: clamp(Ui.vh * 11, 48px, 150px);
+                        accessible-role: text;
+                        accessible-label: FicheVM.name;
+                    }
+                    states [
+                        hidden when !root.shown: {
+                            name.y: name-box.height * 0.6;
+                            name.opacity: 0;
+                            out {
+                                animate name.y { duration: Motion.slow; easing: cubic-bezier(0.16, 1, 0.3, 1); }
+                                animate name.opacity { duration: Motion.base; }
+                            }
+                        }
+                    ]
+                }
+                Rectangle {
+                    height: 14px;
+                }
+                HorizontalLayout {
+                    spacing: 18px;
+                    alignment: start;
+                    StatusMark {
+                        status: FicheVM.status;
+                        label: FicheVM.status-label;
+                        large: true;
+                        t: root.t;
+                    }
+                    Text {
+                        text: FicheVM.sentence;
+                        font-size: Ui.lead;
+                        color: t.ink;
+                        wrap: word-wrap;
+                        horizontal-stretch: 1;
+                        vertical-alignment: center;
+                    }
+                }
+                // Trois chiffres clés en cases de tableau : elles se retournent quand la valeur change.
+                if FicheVM.has-data: HorizontalLayout {
+                    padding-top: 18px;
+                    spacing: clamp(Ui.vh * 3, 24px, 48px);
+                    alignment: start;
+                    for f[i] in FicheVM.figures: VerticalLayout {
+                        spacing: 6px;
+                        Sign {
+                            text: f.label;
+                            t: root.t;
+                            color: t.muted;
+                            font-size: Ui.small;
+                            accessible-role: none;
+                        }
+                        FlapRow {
+                            chars: f.chars;
+                            size: clamp(Ui.vh * 3.2, 24px, 38px);
+                            delay-steps: 3 + i * 3;
+                            t: root.t;
+                            a11y: f.label + " : " + f.value;
+                        }
+                    }
+                }
+                Rectangle {
+                    height: 22px;
+                }
+                HorizontalLayout {
+                    spacing: 12px;
+                    alignment: start;
+                    Btn {
+                        // Arrivée sur la fiche : le focus va à l'action principale (clavier, manette).
+                        init => {
+                            self.focus();
+                        }
+                        text: "Voir quoi faire";
+                        a11y: FicheVM.todo-count >= 0 ? "Voir quoi faire, " + FicheVM.todo-count + (FicheVM.todo-count > 1 ? " actions" : " action") : "Voir quoi faire";
+                        badge: FicheVM.todo-badge;
+                        kind: BtnKind.primary;
+                        t: root.t;
+                        clicked => {
+                            root.to-section(0);
+                        }
+                    }
+                    Btn {
+                        text: "Modifier les critères";
+                        a11y-desc: "Ouvre le panneau des critères de ce perso";
+                        t: root.t;
+                        clicked => {
+                            FicheVM.open-criteria();
+                        }
+                    }
+                    Btn {
+                        text: "Tester une relique";
+                        a11y: "Tester une relique pour " + FicheVM.name;
+                        t: root.t;
+                        clicked => {
+                            Nav.test-for(FicheVM.id);
+                        }
+                    }
+                }
+                for w in FicheVM.coherence: Text {
+                    text: w;
+                    font-size: Ui.body;
+                    color: t.warn;
+                    wrap: word-wrap;
+                }
+            }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            min-height: 20px;
+        }
+        RelicLine {
+            t: root.t;
+        }
+    }
+}
+
+// ------------------------------------------------------------------------------------------ Barre des sections
+
+component SectionBar inherits Rectangle {
+    in property <int> current;
+    in property <length> pad;
+    in property <Tokens> t: Theme.page;
+    callback go(int);
+    background: t.bg;
+    accessible-role: groupbox;
+    accessible-label: "Sections de la fiche";
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: t.line-strong;
+    }
+    HorizontalLayout {
+        padding-left: max(0px, root.pad - 12px);
+        padding-right: root.pad;
+        padding-top: 4px;
+        padding-bottom: 4px;
+        spacing: 4px;
+        alignment: start;
+        for s[i] in [
+            { label: "À faire", meta: "" },
+            { label: "Build conseillé", meta: "" },
+            { label: "Détail des reliques", meta: FicheVM.relic-count + "/6" },
+            { label: "Stats et traces", meta: "" },
+        ]: c := Clickable {
+            a11y: s.label + (s.meta != "" ? ", " + s.meta + " pièces" : "");
+            a11y-desc: i == root.current ? "section affichée" : "";
+            t: root.t;
+            clicked => {
+                root.go(i);
+            }
+            Rectangle {
+                border-radius: 6px;
+                background: c.pressed ? t.surface-3 : c.hovered ? t.surface-2 : transparent;
+            }
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                spacing: 8px;
+                Text {
+                    text: s.label;
+                    font-size: Ui.meta;
+                    font-weight: i == root.current ? 700 : 400;
+                    color: i == root.current ? t.ink : t.muted;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+                if s.meta != "": Text {
+                    text: s.meta;
+                    font-size: Ui.meta;
+                    color: t.muted;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+            }
+            // « Vous êtes ici » : le trait rouge, comme sur la barre de ligne.
+            if i == root.current: Rectangle {
+                x: 12px;
+                y: parent.height - 5px;
+                width: parent.width - 24px;
+                height: 3px;
+                border-radius: 1.5px;
+                background: t.accent;
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------------------------------ À faire
+
+component TodoBlock {
+    in property <Tokens> t: Theme.page;
+    VerticalLayout {
+        spacing: 12px;
+        alignment: start;
+        SubHead {
+            text: "ACTIONS, DE LA PLUS URGENTE À LA MOINS URGENTE";
+            t: root.t;
+        }
+        if !FicheVM.has-data: VerticalLayout {
+            spacing: 4px;
+            Text {
+                text: "Rien à proposer tant qu'on ne connaît pas ses reliques.";
+                font-size: Ui.body;
+                color: t.muted;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 18px;
+                alignment: start;
+                LinkText {
+                    text: "Importer ma vitrine";
+                    t: root.t;
+                    clicked => {
+                        SettingsVM.section = 0;
+                        Nav.go(Route.settings);
+                    }
+                }
+                LinkText {
+                    text: "Saisir ses reliques";
+                    a11y: "Saisir ses reliques, en commençant par la tête";
+                    t: root.t;
+                    clicked => {
+                        FicheVM.open-slot("HEAD");
+                    }
+                }
+            }
+        }
+        if FicheVM.has-data && FicheVM.todos.length == 0: Text {
+            text: "Rien à faire : tous les critères connus sont remplis.";
+            font-size: Ui.body;
+            font-weight: 700;
+            color: t.ok;
+            wrap: word-wrap;
+        }
+        if FicheVM.todos.length > 0: VerticalLayout {
+            accessible-role: list;
+            accessible-label: "Actions";
+            Rule {
+                t: root.t;
+            }
+            for td in FicheVM.todos: VerticalLayout {
+                HorizontalLayout {
+                    padding-top: 10px;
+                    padding-bottom: 10px;
+                    spacing: 14px;
+                    Text {
+                        width: 92px;
+                        text: td.label;
+                        font-size: Ui.small;
+                        font-weight: 700;
+                        color: td.priority == 1 ? t.fail : td.priority == 2 ? t.warn : t.muted;
+                        vertical-alignment: center;
+                        wrap: word-wrap;
+                    }
+                    Rectangle {
+                        width: 40px;
+                        height: 40px;
+                        border-radius: 6px;
+                        background: td.icon != "" ? t.surface-2 : transparent;
+                        if td.icon != "": GameImage {
+                            x: 2px;
+                            y: 2px;
+                            width: 36px;
+                            height: 36px;
+                            key: td.icon;
+                            t: root.t;
+                        }
+                    }
+                    Text {
+                        text: td.text;
+                        font-size: Ui.body;
+                        color: t.ink;
+                        wrap: word-wrap;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    if td.slot != "": VerticalLayout {
+                        alignment: center;
+                        Btn {
+                            text: "Modifier la pièce";
+                            a11y: "Modifier la pièce : " + td.slot-label;
+                            kind: BtnKind.ghost;
+                            t: root.t;
+                            pad-x: 12px;
+                            font-size: Ui.body;
+                            clicked => {
+                                FicheVM.open-slot(td.slot);
+                            }
+                        }
+                    }
+                }
+                Rule {
+                    t: root.t;
+                }
+            }
+        }
+    }
+}
+
+component ThresholdBlock {
+    in property <Tokens> t: Theme.page;
+    VerticalLayout {
+        spacing: 10px;
+        alignment: start;
+        HorizontalLayout {
+            spacing: 12px;
+            SubHead {
+                text: "STATS À ATTEINDRE";
+                t: root.t;
+                wrap: no-wrap;
+            }
+            OriginTag {
+                text: FicheVM.threshold-origin;
+                t: root.t;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+        }
+        Text {
+            text: "Valeurs du panneau du perso en jeu, hors combat.";
+            font-size: Ui.small;
+            color: t.muted;
+            wrap: word-wrap;
+        }
+        if FicheVM.thresholds.length == 0: Text {
+            text: "Aucune stat cible connue pour ce perso. Tu peux en ajouter avec « Modifier les critères ».";
+            font-size: Ui.body;
+            color: t.muted;
+            wrap: word-wrap;
+        }
+        for th in FicheVM.thresholds: VerticalLayout {
+            spacing: 6px;
+            padding-top: 6px;
+            HorizontalLayout {
+                spacing: 8px;
+                if th.icon != "": GameImage {
+                    key: th.icon;
+                    width: 16px;
+                    t: root.t;
+                }
+                Text {
+                    text: th.text;
+                    font-size: Ui.body;
+                    font-weight: 700;
+                    color: th.tone == 3 ? t.ok : th.tone == 1 ? t.fail : th.tone == 2 ? t.warn : t.muted;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: th.note;
+                    font-size: Ui.small;
+                    color: t.muted;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+            }
+            Rail {
+                progress: th.progress;
+                tone: th.tone == 3 ? t.ok : th.tone == 1 ? t.fail : th.tone == 2 ? t.warn : t.faint;
+                a11y: th.text;
+                t: root.t;
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------------------------------ Build conseillé
+
+component BuildLeft {
+    in property <Tokens> t: Theme.page;
+    VerticalLayout {
+        spacing: 34px;
+        alignment: start;
+        // ---- Sets
+        VerticalLayout {
+            spacing: 10px;
+            HorizontalLayout {
+                spacing: 12px;
+                SubHead {
+                    text: "SETS DE RELIQUES";
+                    t: root.t;
+                    wrap: no-wrap;
+                }
+                OriginTag {
+                    text: FicheVM.set-origin;
+                    t: root.t;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+            }
+            if !FicheVM.has-sets: Text {
+                text: "Aucun set vérifié pour ce perso : seule l'estimation communautaire des sous-stats est connue. Tu peux choisir les sets toi-même avec « Modifier les critères ».";
+                font-size: Ui.body;
+                color: t.muted;
+                wrap: word-wrap;
+            }
+            if FicheVM.has-sets && FicheVM.set-options.length > 1: VerticalLayout {
+                spacing: 6px;
+                FieldLabel {
+                    text: "Variante suivie";
+                    t: root.t;
+                }
+                Select {
+                    model: FicheVM.set-options;
+                    current-index: FicheVM.set-option-index;
+                    a11y: "Variante de sets suivie";
+                    t: root.t;
+                    selected(v, i) => {
+                        FicheVM.set-option(v);
+                    }
+                }
+            }
+            for ln in FicheVM.set-lines: HorizontalLayout {
+                spacing: 14px;
+                Rectangle {
+                    width: 34px + 24px * max(0, min(3, ln.icons.length) - 1);
+                    height: 38px;
+                    for ic[k] in ln.icons: Rectangle {
+                        x: k * 24px;
+                        y: 2px;
+                        width: 34px;
+                        height: 34px;
+                        border-radius: 6px;
+                        background: t.surface-2;
+                        border-width: 2px;
+                        border-color: t.bg;
+                        GameImage {
+                            key: ic;
+                            t: root.t;
+                        }
+                    }
+                }
+                Text {
+                    text: ln.count;
+                    font-size: Ui.body;
+                    font-weight: 700;
+                    color: t.ink;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: ln.names;
+                    font-size: Ui.body;
+                    color: t.muted;
+                    vertical-alignment: center;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+            }
+            if FicheVM.set-note != "": Text {
+                text: FicheVM.set-note;
+                font-size: Ui.body;
+                color: t.warn;
+                wrap: word-wrap;
+            }
+            if FicheVM.set-check != "": Text {
+                text: FicheVM.set-check;
+                font-size: Ui.body;
+                font-weight: 700;
+                color: FicheVM.set-check-ok ? t.ok : t.warn;
+                wrap: word-wrap;
+            }
+        }
+        // ---- Stat principale
+        VerticalLayout {
+            spacing: 8px;
+            SubHead {
+                text: "STAT PRINCIPALE CONSEILLÉE";
+                t: root.t;
+            }
+            for row in FicheVM.main-rows: VerticalLayout {
+                Rule {
+                    t: root.t;
+                }
+                HorizontalLayout {
+                    padding-top: 9px;
+                    padding-bottom: 9px;
+                    spacing: 14px;
+                    Text {
+                        width: 96px;
+                        text: row.slot;
+                        font-size: Ui.body;
+                        color: t.muted;
+                        vertical-alignment: center;
+                    }
+                    if row.stats.length == 0: Text {
+                        text: "non renseigné";
+                        font-size: Ui.body;
+                        color: t.faint;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    if row.stats.length > 0: HorizontalLayout {
+                        spacing: 14px;
+                        alignment: start;
+                        horizontal-stretch: 1;
+                        for chip in row.stats: HorizontalLayout {
+                            spacing: 5px;
+                            GameImage {
+                                key: chip.icon;
+                                width: 15px;
+                                t: root.t;
+                            }
+                            Text {
+                                text: chip.label;
+                                font-size: Ui.body;
+                                color: t.ink;
+                                vertical-alignment: center;
+                            }
+                        }
+                    }
+                    OriginTag {
+                        text: row.origin;
+                        t: root.t;
+                        vertical-alignment: center;
+                    }
+                }
+            }
+        }
+        // ---- Sous-stats utiles
+        VerticalLayout {
+            spacing: 8px;
+            HorizontalLayout {
+                spacing: 12px;
+                SubHead {
+                    text: "SOUS-STATS UTILES";
+                    t: root.t;
+                    wrap: no-wrap;
+                }
+                OriginTag {
+                    text: FicheVM.weight-origin;
+                    t: root.t;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                }
+            }
+            Text {
+                text: "Plus la barre est longue, plus la sous-stat compte pour ce perso.";
+                font-size: Ui.small;
+                color: t.muted;
+                wrap: word-wrap;
+            }
+            if FicheVM.weights.length == 0: Text {
+                text: "Aucune.";
+                font-size: Ui.body;
+                color: t.faint;
+            }
+            wgrid := Rectangle {
+                property <length> gap: 24px;
+                property <length> cw: (self.width - self.gap) / 2;
+                min-height: ceil(FicheVM.weights.length / 2) * 30px;
+                for w[i] in FicheVM.weights: HorizontalLayout {
+                    x: mod(i, 2) * (wgrid.cw + wgrid.gap);
+                    y: floor(i / 2) * 30px;
+                    width: wgrid.cw;
+                    height: 30px;
+                    spacing: 8px;
+                    accessible-role: text;
+                    accessible-label: w.label + " : importance " + w.value;
+                    GameImage {
+                        key: w.icon;
+                        width: 14px;
+                        t: root.t;
+                    }
+                    Text {
+                        width: 70px;
+                        text: w.label;
+                        font-size: Ui.small;
+                        color: t.muted;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        accessible-role: none;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        horizontal-stretch: 1;
+                        Rectangle {
+                            height: 6px;
+                            border-radius: 3px;
+                            background: t.surface-3;
+                            Rectangle {
+                                x: 0;
+                                width: parent.width * clamp(w.weight, 0, 1);
+                                border-radius: 3px;
+                                background: t.muted;
+                            }
+                        }
+                    }
+                    Text {
+                        width: 36px;
+                        text: w.value;
+                        font-size: Ui.small;
+                        color: t.muted;
+                        horizontal-alignment: right;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                }
+            }
+            Text {
+                text: "* Valeur fixe (sans %) : compte pour 40 % de sa version en pourcentage.";
+                font-size: Ui.small;
+                color: t.muted;
+                wrap: word-wrap;
+            }
+        }
+        if FicheVM.notes.length > 0: Explain {
+            summary: "Notes sur ce build";
+            paragraphs: FicheVM.notes;
+            t: root.t;
+        }
+    }
+}
+
+component BuildRight {
+    in property <Tokens> t: Theme.page;
+    VerticalLayout {
+        spacing: 34px;
+        alignment: start;
+        // ---- Cônes
+        VerticalLayout {
+            spacing: 12px;
+            SubHead {
+                text: "CÔNES DE LUMIÈRE, DU MEILLEUR AU PLUS ACCESSIBLE";
+                t: root.t;
+            }
+            if FicheVM.cones.length == 0: Text {
+                text: "Aucun cône vérifié pour ce perso.";
+                font-size: Ui.body;
+                color: t.muted;
+            }
+            if FicheVM.cones.length > 0: HorizontalLayout {
+                spacing: 20px;
+                if FicheVM.top-cone != "": VerticalLayout {
+                    alignment: start;
+                    GameImage {
+                        width: clamp(Ui.vh * 13, 104px, 150px);
+                        height: self.width * 1.17;
+                        key: "cone-art:" + FicheVM.top-cone;
+                        fallback: "";
+                        radius: 6px;
+                        t: root.t;
+                        accessible-role: image;
+                        accessible-label: FicheVM.cones.length > 0 ? "Art du cône " + FicheVM.cones[0].name : "";
+                    }
+                }
+                VerticalLayout {
+                    spacing: 12px;
+                    alignment: start;
+                    horizontal-stretch: 1;
+                    for cone in FicheVM.cones: HorizontalLayout {
+                        spacing: 12px;
+                        VerticalLayout {
+                            alignment: start;
+                            Rectangle {
+                                width: 38px;
+                                height: 38px;
+                                border-radius: 6px;
+                                background: t.surface-2;
+                                GameImage {
+                                    key: cone.icon;
+                                    t: root.t;
+                                }
+                            }
+                        }
+                        VerticalLayout {
+                            spacing: 2px;
+                            horizontal-stretch: 1;
+                            HorizontalLayout {
+                                spacing: 6px;
+                                alignment: start;
+                                Text {
+                                    text: cone.name;
+                                    font-size: Ui.body;
+                                    font-weight: 700;
+                                    color: t.ink;
+                                    wrap: word-wrap;
+                                }
+                                if cone.sup != "": Text {
+                                    text: cone.sup;
+                                    font-size: Ui.body;
+                                    color: t.muted;
+                                }
+                            }
+                            if cone.note != "": Text {
+                                text: cone.note;
+                                font-size: Ui.small;
+                                color: t.muted;
+                                wrap: word-wrap;
+                            }
+                            if cone.equipped: Text {
+                                text: "Équipé actuellement";
+                                font-size: Ui.small;
+                                font-weight: 700;
+                                color: t.ok;
+                            }
+                        }
+                    }
+                }
+            }
+            if FicheVM.equipped-other != "": Text {
+                text: FicheVM.equipped-other;
+                font-size: Ui.body;
+                color: t.muted;
+                wrap: word-wrap;
+            }
+        }
+        // ---- Traces
+        VerticalLayout {
+            spacing: 8px;
+            SubHead {
+                text: "TRACES À MONTER EN PRIORITÉ";
+                t: root.t;
+            }
+            if FicheVM.traces.length == 0: Text {
+                text: "Aucun ordre vérifié pour ce perso.";
+                font-size: Ui.body;
+                color: t.muted;
+            }
+            for tr in FicheVM.traces: VerticalLayout {
+                Rule {
+                    t: root.t;
+                }
+                HorizontalLayout {
+                    padding-top: 9px;
+                    padding-bottom: 9px;
+                    spacing: 10px;
+                    Text {
+                        text: tr.rank;
+                        font-size: Ui.body;
+                        color: t.muted;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: tr.label;
+                        font-size: Ui.body;
+                        color: t.ink;
+                        vertical-alignment: center;
+                        wrap: word-wrap;
+                        horizontal-stretch: 1;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        Text {
+                            text: tr.target;
+                            font-size: Ui.body;
+                            color: t.muted;
+                            horizontal-alignment: right;
+                        }
+                        if tr.current != "": Text {
+                            text: tr.current;
+                            font-size: Ui.small;
+                            color: t.muted;
+                            horizontal-alignment: right;
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------------------------------ Détail des reliques
+
+component RelicCard inherits Rectangle {
+    in property <RelicStation> st;
+    in property <bool> editing;
+    in property <Tokens> t: Theme.page;
+    border-radius: 8px;
+    background: t.surface;
+    border-width: root.editing ? 2px : 1px;
+    border-color: root.editing ? t.accent : t.line;
+    accessible-role: groupbox;
+    accessible-label: st.label;
+    VerticalLayout {
+        padding: 16px;
+        spacing: 10px;
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                alignment: start;
+                Rectangle {
+                    width: 48px;
+                    height: 48px;
+                    border-radius: 6px;
+                    background: t.surface-2;
+                    if st.has: GameImage {
+                        x: 2px;
+                        y: 2px;
+                        width: 44px;
+                        height: 44px;
+                        key: st.icon;
+                        fallback: st.label;
+                        t: root.t;
+                    }
+                    if !st.has: Text {
+                        text: "+";
+                        font-size: 22px;
+                        color: t.muted;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+                }
+            }
+            VerticalLayout {
+                spacing: 3px;
+                horizontal-stretch: 1;
+                HorizontalLayout {
+                    spacing: 8px;
+                    Text {
+                        text: st.label;
+                        font-size: Ui.meta;
+                        font-weight: 700;
+                        color: t.ink;
+                        horizontal-stretch: 1;
+                    }
+                    if st.verdict >= 0: VerdictMark {
+                        verdict: st.verdict;
+                        label: st.verdict-label;
+                        t: root.t;
+                    }
+                }
+                if st.has: Text {
+                    text: st.set-name;
+                    font-size: Ui.small;
+                    color: t.muted;
+                    overflow: elide;
+                }
+                if st.has: HorizontalLayout {
+                    spacing: 6px;
+                    alignment: start;
+                    GameImage {
+                        key: st.main-icon;
+                        width: 15px;
+                        t: root.t;
+                    }
+                    Text {
+                        text: st.main;
+                        font-size: Ui.body;
+                        font-weight: st.wrong-main ? 700 : 400;
+                        color: st.wrong-main ? t.fail : t.ink;
+                        vertical-alignment: center;
+                    }
+                    Text {
+                        text: st.level;
+                        font-size: Ui.body;
+                        color: t.muted;
+                        vertical-alignment: center;
+                    }
+                }
+                if st.has && st.wrong-main: Text {
+                    text: "Stat principale à changer.";
+                    font-size: Ui.small;
+                    color: t.fail;
+                }
+                if !st.has: Text {
+                    text: "Aucune pièce saisie.";
+                    font-size: Ui.small;
+                    color: t.muted;
+                }
+            }
+        }
+        if st.has: subs := Rectangle {
+            property <length> half: (self.width - 16px) / 2;
+            min-height: ceil(st.subs.length / 2) * 22px;
+            for x[i] in st.subs: HorizontalLayout {
+                x: mod(i, 2) * (subs.half + 16px);
+                y: floor(i / 2) * 22px;
+                width: subs.half;
+                height: 22px;
+                spacing: 6px;
+                GameImage {
+                    key: x.icon;
+                    width: 13px;
+                    t: root.t;
+                }
+                Text {
+                    text: x.label;
+                    font-size: Ui.small;
+                    color: t.muted;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                }
+                Text {
+                    text: x.value;
+                    font-size: Ui.small;
+                    color: t.ink;
+                    vertical-alignment: center;
+                }
+            }
+        }
+        if st.has && st.verdict >= 0: VerticalLayout {
+            spacing: 6px;
+            HorizontalLayout {
+                Text {
+                    text: st.projected ? "Qualité (projetée au niv. 15)" : "Qualité";
+                    font-size: Ui.small;
+                    color: t.muted;
+                    horizontal-stretch: 1;
+                }
+                Text {
+                    text: st.pct;
+                    font-size: Ui.small;
+                    font-weight: 700;
+                    color: t.ink;
+                }
+            }
+            Rail {
+                progress: st.perfection;
+                tone: Tone.verdict(root.t, st.verdict);
+                ticks: FicheVM.ticks;
+                a11y: "Qualité " + st.label;
+                t: root.t;
+            }
+            if st.negative: Text {
+                text: "Contient une stat à éviter pour ce perso.";
+                font-size: Ui.small;
+                color: t.fail;
+                wrap: word-wrap;
+            }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+        }
+        HorizontalLayout {
+            alignment: start;
+            Btn {
+                text: st.has ? "Modifier" : "Saisir la pièce";
+                a11y: (st.has ? "Modifier : " : "Saisir la pièce : ") + st.label;
+                kind: BtnKind.ghost;
+                t: root.t;
+                pad-x: 12px;
+                font-size: Ui.body;
+                clicked => {
+                    FicheVM.open-slot(st.slot);
+                }
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------------------------------ Stats et traces
+
+// Grille de champs (4 colonnes) : chaque valeur est enregistrée en quittant le champ ou avec Entrée.
+component FieldGrid {
+    in property <[EditRow]> rows;
+    in property <bool> traces: false;
+    in property <Tokens> t: Theme.page;
+    property <int> cols: 4;
+    property <length> gap: 18px;
+    property <length> cw: (self.width - (self.cols - 1) * self.gap) / self.cols;
+    property <length> rh: 76px;
+    min-height: ceil(root.rows.length / root.cols) * (root.rh + root.gap) - root.gap;
+    for f[i] in root.rows: VerticalLayout {
+        x: mod(i, root.cols) * (root.cw + root.gap);
+        y: floor(i / root.cols) * (root.rh + root.gap);
+        width: root.cw;
+        height: root.rh;
+        spacing: 6px;
+        HorizontalLayout {
+            spacing: 6px;
+            alignment: start;
+            if f.icon != "": GameImage {
+                key: f.icon;
+                width: 14px;
+                t: root.t;
+            }
+            FieldLabel {
+                text: f.label;
+                t: root.t;
+            }
+        }
+        SyncField {
+            value: f.value;
+            a11y: f.label;
+            input-type: root.traces ? InputType.number : InputType.decimal;
+            t: root.t;
+            font-size: Ui.body;
+            committed(v) => {
+                if (root.traces) {
+                    FicheVM.edit-trace(f.key, v);
+                } else {
+                    FicheVM.edit-stat(f.key, v);
+                }
+            }
+        }
+    }
+}
+
+// ------------------------------------------------------------------------------------------ La fiche
+
+export component FicheView inherits Rectangle {
+    property <Tokens> s: Theme.stage;
+    property <Tokens> p: Theme.page;
+    property <length> pad: clamp(Ui.vh * 4, 24px, 80px);
+    property <length> bar-h: 56px;
+    property <length> section-pad: clamp(Ui.vh * 6, 40px, 96px);
+    // Défilement courant (positif vers le bas) et section lue : la dernière dont le titre est passé sous la barre.
+    property <length> off: -scroll.content-y;
+    // Hauteurs calculées sur root (et non sur la zone qui défile) : celle-ci change quand la barre se colle.
+    property <length> max-off: max(0px, col.preferred-height - root.height);
+    // Barre collée : la zone qui défile commence sous elle et le contenu remonte d'autant. L'écran ne bouge
+    // pas, mais Slint, qui amène l'élément focalisé dans la zone visible, ne le laisse plus sous la barre
+    // (WCAG 2.4.11, focus non masqué) quand on remonte avec Maj+Tab.
+    // « stuck » est recopié par un gestionnaire et non lié : le défilement animé de Slint lit la géométrie de
+    // la zone, qui ne doit donc pas dépendre de la position de défilement (sinon récursion à l'exécution).
+    property <bool> want-stuck: vit.height + scroll.content-y < 0px;
+    property <bool> stuck: false;
+    changed want-stuck => {
+        root.stuck = root.want-stuck;
+    }
+    property <length> mark: root.off + root.bar-h + 80px;
+    property <int> current: root.off >= root.max-off - 4px && root.max-off > 0px ? 3
+        : root.mark >= secs.y + sec3.y ? 3 : root.mark >= secs.y + sec2.y ? 2 : root.mark >= secs.y + sec1.y ? 1 : 0;
+    function go-section(i: int) {
+        let target = secs.y + (i == 0 ? sec0.y : i == 1 ? sec1.y : i == 2 ? sec2.y : sec3.y);
+        scroll.content-y = -max(0px, min(target - root.bar-h, root.max-off));
+    }
+    // Changement de perso (Précédent / Suivant) : on revient en haut, sur la vitrine.
+    property <string> pid: FicheVM.id;
+    changed pid => {
+        scroll.content-y = 0px;
+    }
+    background: p.bg;
+    scroll := ScrollView {
+        x: 0;
+        y: root.stuck ? root.bar-h : 0px;
+        width: root.width;
+        height: root.height - self.y;
+        content-width: self.visible-width;
+        content-height: col.preferred-height - self.y;
+        col := VerticalLayout {
+            y: -scroll.y;
+            width: scroll.visible-width;
+            // Hauteur propre, indépendante de la zone qui défile (sinon boucle avec « stuck »).
+            height: self.preferred-height;
+            vit := Vitrine {
+                min-height: max(680px, root.height - root.bar-h);
+                pad: root.pad;
+                t: root.s;
+                to-section(i) => {
+                    root.go-section(i);
+                }
+            }
+            // Place de la barre des sections (dessinée au-dessus, voir plus bas).
+            Rectangle {
+                height: root.bar-h;
+            }
+            secs := VerticalLayout {
+                padding-left: root.pad;
+                padding-right: root.pad;
+                padding-bottom: clamp(Ui.vh * 8, 48px, 120px);
+                // ---- À faire
+                sec0 := VerticalLayout {
+                    padding-top: root.section-pad;
+                    padding-bottom: root.section-pad;
+                    spacing: clamp(Ui.vh * 3, 20px, 44px);
+                    accessible-role: groupbox;
+                    accessible-label: "À faire";
+                    SectionHead {
+                        title: "À FAIRE";
+                        t: root.p;
+                    }
+                    if FicheVM.has-data && FicheVM.figures.length > 0 && FicheVM.figures[0].value != "?": Explain {
+                        summary: "Comment l'avancement est calculé";
+                        paragraphs: [
+                            "C'est la moyenne de trois parts connues : les stats à atteindre, la qualité des 6 reliques, et le niveau des traces importantes. Une pièce absente, avec la mauvaise stat principale ou hors des sets conseillés compte pour zéro."
+                        ];
+                        t: root.p;
+                    }
+                    HorizontalLayout {
+                        spacing: clamp(Ui.vh * 4, 32px, 72px);
+                        TodoBlock {
+                            t: root.p;
+                            horizontal-stretch: 12;
+                            preferred-width: 0px;
+                        }
+                        ThresholdBlock {
+                            t: root.p;
+                            horizontal-stretch: 10;
+                            preferred-width: 0px;
+                        }
+                    }
+                }
+                Rule {
+                    t: root.p;
+                }
+                // ---- Build conseillé
+                sec1 := VerticalLayout {
+                    padding-top: root.section-pad;
+                    padding-bottom: root.section-pad;
+                    spacing: clamp(Ui.vh * 2.4, 16px, 36px);
+                    accessible-role: groupbox;
+                    accessible-label: "Build conseillé";
+                    SectionHead {
+                        title: "BUILD CONSEILLÉ";
+                        t: root.p;
+                    }
+                    HorizontalLayout {
+                        spacing: 22px;
+                        alignment: start;
+                        Text {
+                            text: FicheVM.confidence;
+                            font-size: Ui.body;
+                            font-weight: 700;
+                            color: FicheVM.confidence-tone == 3 ? root.p.ok : FicheVM.confidence-tone == 4 ? root.p.best : root.p.muted;
+                            vertical-alignment: center;
+                        }
+                        if FicheVM.source-line != "": Text {
+                            text: FicheVM.source-line;
+                            font-size: Ui.body;
+                            font-weight: FicheVM.demo ? 700 : 400;
+                            color: FicheVM.demo ? root.p.warn : root.p.muted;
+                            vertical-alignment: center;
+                        }
+                        LinkText {
+                            text: "Guide Prydwen";
+                            external: true;
+                            t: root.p;
+                            clicked => {
+                                Nav.open-url(FicheVM.prydwen-url);
+                            }
+                        }
+                        LinkText {
+                            text: "Optimiseur Fribbels";
+                            external: true;
+                            t: root.p;
+                            clicked => {
+                                Nav.open-url(FicheVM.fribbels-url);
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        padding-top: 10px;
+                        spacing: clamp(Ui.vh * 4, 32px, 72px);
+                        BuildLeft {
+                            t: root.p;
+                            horizontal-stretch: 1;
+                            preferred-width: 0px;
+                        }
+                        BuildRight {
+                            t: root.p;
+                            horizontal-stretch: 1;
+                            preferred-width: 0px;
+                        }
+                    }
+                }
+                Rule {
+                    t: root.p;
+                }
+                // ---- Détail des reliques
+                sec2 := VerticalLayout {
+                    padding-top: root.section-pad;
+                    padding-bottom: root.section-pad;
+                    spacing: clamp(Ui.vh * 2.4, 16px, 36px);
+                    accessible-role: groupbox;
+                    accessible-label: "Détail des reliques";
+                    SectionHead {
+                        title: "DÉTAIL DES RELIQUES";
+                        aside: FicheVM.relic-count + "/6 pièces saisies";
+                        t: root.p;
+                    }
+                    Text {
+                        text: "Choisis une pièce pour la saisir ou la modifier. La qualité mesure la part des améliorations tombées sur les sous-stats utiles à ce perso.";
+                        font-size: Ui.body;
+                        color: root.p.muted;
+                        wrap: word-wrap;
+                    }
+                    Explain {
+                        summary: "Lire la jauge de qualité";
+                        paragraphs: [
+                            "Les trois graduations sont les seuils Provisoire, Bonne et Excellente (réglables dans Réglages).",
+                            "Pour une pièce pas encore montée au niveau 15, la qualité est une projection de ce qu'elle peut devenir.",
+                        ];
+                        t: root.p;
+                    }
+                    cards := Rectangle {
+                        property <length> gap: 16px;
+                        property <int> cols: 3;
+                        property <length> cw: (self.width - (self.cols - 1) * self.gap) / self.cols;
+                        property <length> ch: 300px;
+                        min-height: ceil(FicheVM.stations.length / self.cols) * (self.ch + self.gap) - self.gap;
+                        for st[i] in FicheVM.stations: RelicCard {
+                            x: mod(i, cards.cols) * (cards.cw + cards.gap);
+                            y: floor(i / cards.cols) * (cards.ch + cards.gap);
+                            width: cards.cw;
+                            height: cards.ch;
+                            st: st;
+                            editing: FicheVM.drawer-relic && FormVM.slot == st.slot;
+                            t: root.p;
+                        }
+                    }
+                }
+                Rule {
+                    t: root.p;
+                }
+                // ---- Stats et traces
+                sec3 := VerticalLayout {
+                    padding-top: root.section-pad;
+                    spacing: 18px;
+                    accessible-role: groupbox;
+                    accessible-label: "Stats et traces";
+                    SectionHead {
+                        title: "STATS ET TRACES";
+                        t: root.p;
+                    }
+                    SubHead {
+                        text: "STATS DU PERSONNAGE";
+                        t: root.p;
+                    }
+                    Text {
+                        text: "Recopie les valeurs du panneau du perso en jeu (hors combat). L'import de vitrine les remplit tout seul ; ce que tu saisis ici reste prioritaire jusqu'au prochain import. Chaque valeur est enregistrée quand tu quittes le champ ou appuies sur Entrée.";
+                        font-size: Ui.body;
+                        color: root.p.muted;
+                        wrap: word-wrap;
+                    }
+                    if FicheVM.stats-date != "": Text {
+                        text: FicheVM.stats-date;
+                        font-size: Ui.small;
+                        color: root.p.muted;
+                    }
+                    FieldGrid {
+                        rows: FicheVM.stat-fields;
+                        t: root.p;
+                    }
+                    Rectangle {
+                        height: 16px;
+                    }
+                    SubHead {
+                        text: "NIVEAUX DES TRACES";
+                        t: root.p;
+                    }
+                    Text {
+                        text: "De 1 à 15. Laisse vide si le perso n'a pas cette trace.";
+                        font-size: Ui.body;
+                        color: root.p.muted;
+                        wrap: word-wrap;
+                    }
+                    FieldGrid {
+                        rows: FicheVM.trace-fields;
+                        traces: true;
+                        t: root.p;
+                    }
+                }
+            }
+        }
+    }
+    // Barre des sections : suit la page sous la vitrine, puis reste collée en haut.
+    SectionBar {
+        x: 0;
+        y: max(0px, vit.height + scroll.content-y);
+        width: scroll.visible-width;
+        height: root.bar-h;
+        pad: root.pad;
+        current: root.current;
+        t: root.p;
+        go(i) => {
+            root.go-section(i);
+        }
+    }
+}
+
+// ------------------------------------------------------------------------------------------ Tiroirs
+
+// Saisie d'une pièce : la vitrine reste visible derrière le voile. Le formulaire prend la plus grande part ;
+// le verdict, à droite, se met à jour à chaque frappe.
+export component RelicDrawer {
+    property <Tokens> t: Theme.page;
+    property <length> pw: min(Ui.vw * 0.86, 1180px);
+    property <length> form-w: (root.pw - 96px) * 0.6;
+    property <bool> focused: false;
+    // Le focus va au choix du set quand le tiroir est en place (la couche 1 doit être active pour le prendre).
+    Timer {
+        interval: 16ms;
+        running: !root.focused;
+        triggered => {
+            root.focused = true;
+            form.focus-set();
+        }
+    }
+    Drawer {
+        width: parent.width;
+        height: parent.height;
+        title: FicheVM.drawer-title;
+        panel-width: root.pw;
+        t: root.t;
+        close => {
+            FicheVM.close-drawer();
+        }
+        sv := ScrollView {
+            vertical-stretch: 1;
+            content-width: self.visible-width;
+            content-height: body.preferred-height;
+            body := HorizontalLayout {
+                width: sv.visible-width;
+                padding: 32px;
+                spacing: 32px;
+                VerticalLayout {
+                    width: root.form-w;
+                    spacing: 22px;
+                    alignment: start;
+                    form := RelicForm {
+                        t: root.t;
+                        layer: 1;
+                        room: root.form-w;
+                    }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        alignment: start;
+                        Btn {
+                            text: "Enregistrer la pièce";
+                            kind: BtnKind.primary;
+                            enabled: FormVM.complete && FormVM.errors.length == 0;
+                            a11y-desc: FormVM.complete ? "" : "La pièce n'est pas complète : set, stat principale, niveau et sous-stats.";
+                            t: root.t;
+                            layer: 1;
+                            clicked => {
+                                FicheVM.save-relic();
+                            }
+                        }
+                        Btn {
+                            text: "Annuler";
+                            t: root.t;
+                            layer: 1;
+                            clicked => {
+                                FicheVM.close-drawer();
+                            }
+                        }
+                        if FicheVM.drawer-has-relic: Btn {
+                            text: "Retirer la pièce";
+                            kind: BtnKind.danger;
+                            t: root.t;
+                            layer: 1;
+                            clicked => {
+                                FicheVM.remove-relic();
+                            }
+                        }
+                    }
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 12px;
+                    alignment: start;
+                    Sign {
+                        text: "VERDICT";
+                        t: root.t;
+                        color: root.t.muted;
+                    }
+                    if FormVM.has-score: ScorePanel {
+                        s: FormVM.score;
+                        t: root.t;
+                        layer: 1;
+                    }
+                    if !FormVM.has-score: Text {
+                        text: "Le verdict s'affiche ici dès que la pièce est complète : set, stat principale, niveau et sous-stats.";
+                        font-size: Ui.body;
+                        color: root.t.muted;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+    }
+}
+
+// Critères du perso : poids des sous-stats, stats principales, sets, stats à atteindre. Tout reste dans le
+// brouillon (Rust) jusqu'à « Enregistrer mes critères », validé par le même schéma que l'import.
+export component CriteriaDrawer {
+    property <Tokens> t: Theme.page;
+    property <length> pw: min(Ui.vw * 0.86, 1180px);
+    property <length> inner: root.pw - 64px;
+    property <int> wcols: root.inner > 900px ? 2 : 1;
+    property <length> wgap: 32px;
+    property <length> wcw: (root.inner - (root.wcols - 1) * root.wgap) / root.wcols;
+    property <length> chip-w: 132px;
+    property <int> chip-cols: max(1, floor((root.inner + 8px) / (root.chip-w + 8px)));
+    property <bool> focused: false;
+    Timer {
+        interval: 16ms;
+        running: !root.focused;
+        triggered => {
+            root.focused = true;
+            d.focus-close();
+        }
+    }
+    d := Drawer {
+        width: parent.width;
+        height: parent.height;
+        title: "Critères de ce personnage";
+        panel-width: root.pw;
+        t: root.t;
+        close => {
+            FicheVM.close-drawer();
+        }
+        sv := ScrollView {
+            vertical-stretch: 1;
+            content-width: self.visible-width;
+            content-height: body.preferred-height;
+            body := VerticalLayout {
+                width: sv.visible-width;
+                padding: 32px;
+                spacing: 34px;
+                alignment: start;
+                Text {
+                    text: "Tes modifications remplacent le build conseillé pour ce perso uniquement. Tu peux revenir au build d'origine à tout moment.";
+                    font-size: Ui.body;
+                    color: root.t.muted;
+                    wrap: word-wrap;
+                }
+                // ---- Poids
+                VerticalLayout {
+                    spacing: 10px;
+                    SubHead {
+                        text: "IMPORTANCE DES SOUS-STATS";
+                        t: root.t;
+                    }
+                    Text {
+                        text: "0 = inutile, 1 = indispensable. Les valeurs fixes (PV, ATQ, DÉF sans %) comptent automatiquement pour 40 % de leur version en %.";
+                        font-size: Ui.small;
+                        color: root.t.muted;
+                        wrap: word-wrap;
+                    }
+                    Rectangle {
+                        min-height: ceil(CriteriaVM.weights.length / root.wcols) * 56px - 10px;
+                        for w[i] in CriteriaVM.weights: HorizontalLayout {
+                            x: mod(i, root.wcols) * (root.wcw + root.wgap);
+                            y: floor(i / root.wcols) * 56px;
+                            width: root.wcw;
+                            height: 46px;
+                            spacing: 10px;
+                            GameImage {
+                                key: w.icon;
+                                width: 18px;
+                                t: root.t;
+                            }
+                            Text {
+                                text: w.label;
+                                font-size: Ui.body;
+                                color: root.t.ink;
+                                vertical-alignment: center;
+                                overflow: elide;
+                                horizontal-stretch: 1;
+                            }
+                            Segmented {
+                                options: ["0", "0,25", "0,5", "0,75", "1"];
+                                current: w.step;
+                                a11y: "Importance de " + w.label;
+                                t: root.t;
+                                layer: 1;
+                                chosen(k) => {
+                                    CriteriaVM.set-weight(w.key, k);
+                                }
+                            }
+                        }
+                    }
+                }
+                // ---- Stats principales
+                VerticalLayout {
+                    spacing: 14px;
+                    SubHead {
+                        text: "STATS PRINCIPALES ACCEPTÉES";
+                        t: root.t;
+                    }
+                    for m in CriteriaVM.mains: VerticalLayout {
+                        spacing: 6px;
+                        FieldLabel {
+                            text: m.label;
+                            t: root.t;
+                        }
+                        Rectangle {
+                            min-height: ceil(m.options.length / root.chip-cols) * 54px - 8px;
+                            accessible-role: groupbox;
+                            accessible-label: "Stats principales acceptées : " + m.label;
+                            for o[j] in m.options: Btn {
+                                x: mod(j, root.chip-cols) * (root.chip-w + 8px);
+                                y: floor(j / root.chip-cols) * 54px;
+                                width: root.chip-w;
+                                height: 46px;
+                                text: o.label;
+                                a11y: m.label + " : " + o.label;
+                                toggle: true;
+                                checked: o.on;
+                                t: root.t;
+                                layer: 1;
+                                font-size: Ui.small;
+                                pad-x: 8px;
+                                clicked => {
+                                    CriteriaVM.toggle-main(m.slot, o.key);
+                                }
+                            }
+                        }
+                    }
+                }
+                // ---- Sets
+                HorizontalLayout {
+                    spacing: 28px;
+                    for kind in [
+                        { title: "SETS DE CAVERNE ACCEPTÉS", planar: false },
+                        { title: "SETS PLANAIRES ACCEPTÉS", planar: true },
+                    ]: VerticalLayout {
+                        horizontal-stretch: 1;
+                        preferred-width: 0px;
+                        spacing: 8px;
+                        SubHead {
+                            text: kind.title;
+                            t: root.t;
+                        }
+                        Rectangle {
+                            height: 264px;
+                            border-radius: 6px;
+                            border-width: 1px;
+                            border-color: root.t.line-strong;
+                            lsv := ScrollView {
+                                x: 4px;
+                                y: 4px;
+                                width: parent.width - 8px;
+                                height: parent.height - 8px;
+                                content-width: self.visible-width;
+                                content-height: set-list.preferred-height;
+                                set-list := VerticalLayout {
+                                    width: lsv.visible-width;
+                                    accessible-role: list;
+                                    accessible-label: kind.title;
+                                    for st in (kind.planar ? CriteriaVM.planar : CriteriaVM.cavern): CheckRow {
+                                        text: st.label;
+                                        checked: st.on;
+                                        icon: st.icon;
+                                        t: root.t;
+                                        layer: 1;
+                                        toggled => {
+                                            CriteriaVM.toggle-set(st.id);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                        Text {
+                            text: "Aucune case cochée : le set ne sera pas vérifié.";
+                            font-size: Ui.small;
+                            color: root.t.muted;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+                // ---- Stats à atteindre
+                VerticalLayout {
+                    spacing: 10px;
+                    SubHead {
+                        text: "STATS À ATTEINDRE";
+                        t: root.t;
+                    }
+                    if CriteriaVM.thresholds.length == 0: Text {
+                        text: "Aucune stat à atteindre.";
+                        font-size: Ui.body;
+                        color: root.t.muted;
+                    }
+                    for th[i] in CriteriaVM.thresholds: HorizontalLayout {
+                        spacing: 12px;
+                        Text {
+                            text: th.label;
+                            font-size: Ui.body;
+                            color: root.t.ink;
+                            vertical-alignment: center;
+                            wrap: word-wrap;
+                            horizontal-stretch: 1;
+                        }
+                        SyncField {
+                            width: 130px;
+                            value: th.value;
+                            a11y: th.label;
+                            input-type: InputType.decimal;
+                            t: root.t;
+                            layer: 1;
+                            font-size: Ui.body;
+                            edited(v) => {
+                                CriteriaVM.set-threshold(i, v);
+                            }
+                        }
+                        Btn {
+                            text: "Retirer";
+                            a11y: "Retirer : " + th.label;
+                            kind: BtnKind.ghost;
+                            t: root.t;
+                            layer: 1;
+                            font-size: Ui.body;
+                            pad-x: 12px;
+                            clicked => {
+                                CriteriaVM.remove-threshold(i);
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        alignment: start;
+                        Select {
+                            width: 320px;
+                            model: CriteriaVM.threshold-stats;
+                            current-index: -1;
+                            placeholder: "Ajouter une stat à atteindre";
+                            a11y: "Ajouter une stat à atteindre";
+                            t: root.t;
+                            layer: 1;
+                            selected(v, k) => {
+                                CriteriaVM.add-threshold(v);
+                            }
+                        }
+                    }
+                }
+                if CriteriaVM.error != "": Text {
+                    text: CriteriaVM.error;
+                    font-size: Ui.body;
+                    font-weight: 700;
+                    color: root.t.fail;
+                    wrap: word-wrap;
+                }
+                Rule {
+                    t: root.t;
+                }
+                HorizontalLayout {
+                    spacing: 10px;
+                    alignment: start;
+                    Btn {
+                        text: "Enregistrer mes critères";
+                        kind: BtnKind.primary;
+                        t: root.t;
+                        layer: 1;
+                        clicked => {
+                            CriteriaVM.save();
+                        }
+                    }
+                    Btn {
+                        text: "Annuler";
+                        t: root.t;
+                        layer: 1;
+                        clicked => {
+                            FicheVM.close-drawer();
+                        }
+                    }
+                    if CriteriaVM.has-custom: Btn {
+                        text: "Revenir au build conseillé";
+                        kind: BtnKind.danger;
+                        t: root.t;
+                        layer: 1;
+                        clicked => {
+                            CriteriaVM.reset();
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

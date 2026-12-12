@@ -1,0 +1,547 @@
+// Saisie d'une relique et son verdict : partagés par le tiroir de la fiche et le testeur.
+// Rust (src/app.rs, refresh_form) garde le brouillon et renvoie tout l'état de FormVM à chaque modification :
+// l'interface n'a aucune règle métier (valeurs possibles, tirages, erreurs viennent du moteur).
+import { Theme, Tokens, Motion, Ui } from "theme.slint";
+import { Btn, BtnKind, Clickable, Display, VerdictMark, GameImage, Select, SyncField, FieldLabel, Rule, Chevron } from "widgets.slint";
+import { ScoreView, CalcLine } from "types.slint";
+import { FormVM } from "state.slint";
+
+// Formulaire. Objectif de la version web conservé : une pièce saisie en moins de 5 secondes
+// (emplacement en un clic, sets récents en un clic, boutons bas / moy. / haut pour les tirages).
+export component RelicForm {
+    in property <Tokens> t: Theme.page;
+    in property <int> layer: 0;
+    // Largeur disponible, passée par le parent (une mesure prise ici créerait une boucle de mise en page).
+    in property <length> room: 640px;
+    public function focus-set() {
+        set-sel.focus();
+    }
+    property <length> gap: 8px;
+    property <int> recent-cols: root.room > 560px ? 3 : 2;
+    property <length> recent-w: (root.room - (root.recent-cols - 1) * root.gap) / root.recent-cols;
+    VerticalLayout {
+        spacing: 20px;
+        alignment: start;
+        // ---- Emplacement (verrouillé sur la fiche : on saisit la pièce de l'emplacement choisi)
+        VerticalLayout {
+            spacing: 8px;
+            HorizontalLayout {
+                spacing: 10px;
+                FieldLabel {
+                    text: "Emplacement";
+                    t: root.t;
+                }
+                // Sur la fiche, l'emplacement vient de la station cliquée : on le dit au lieu de laisser
+                // croire à des boutons cassés.
+                if FormVM.lock-slot: Text {
+                    text: "fixé par la station choisie sur la ligne";
+                    font-size: Ui.small;
+                    color: t.muted;
+                    vertical-alignment: center;
+                    horizontal-stretch: 1;
+                    overflow: elide;
+                }
+            }
+            HorizontalLayout {
+                spacing: root.gap;
+                for sl in FormVM.slots: Clickable {
+                    a11y: sl.label;
+                    a11y-desc: sl.selected ? "emplacement choisi" : "";
+                    toggle: true;
+                    checked: sl.selected;
+                    enabled: sl.enabled;
+                    t: root.t;
+                    layer: root.layer;
+                    min-height: 58px;
+                    horizontal-stretch: 1;
+                    clicked => {
+                        FormVM.set-slot(sl.key);
+                    }
+                    // Emplacement choisi : bordure rouge 2 px, fond et gras (jamais la couleur seule).
+                    Rectangle {
+                        border-radius: 6px;
+                        border-width: sl.selected ? 2px : 1px;
+                        border-color: sl.selected ? t.accent : t.line-strong;
+                        background: sl.selected ? t.surface-2 : parent.pressed ? t.surface-2 : parent.hovered ? t.surface : transparent;
+                        opacity: sl.enabled ? 1 : 0.4;
+                    }
+                    VerticalLayout {
+                        padding: 4px;
+                        spacing: 2px;
+                        alignment: center;
+                        opacity: sl.enabled ? 1 : 0.5;
+                        if sl.icon != "": HorizontalLayout {
+                            alignment: center;
+                            GameImage {
+                                key: sl.icon;
+                                width: 24px;
+                                height: 24px;
+                                t: root.t;
+                            }
+                        }
+                        Text {
+                            text: sl.label;
+                            font-size: Ui.small;
+                            font-weight: sl.selected ? 700 : 400;
+                            color: sl.selected ? t.ink : t.muted;
+                            horizontal-alignment: center;
+                            overflow: elide;
+                            accessible-role: none;
+                        }
+                    }
+                }
+            }
+        }
+        // ---- Set, stat principale, niveau
+        HorizontalLayout {
+            spacing: 14px;
+            VerticalLayout {
+                horizontal-stretch: 2;
+                spacing: 6px;
+                FieldLabel {
+                    text: "Set";
+                    t: root.t;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    Rectangle {
+                        width: 46px;
+                        height: 46px;
+                        border-radius: 6px;
+                        background: t.surface-2;
+                        border-width: FormVM.set-id == "" ? 1px : 0px;
+                        border-color: t.line-strong;
+                        if FormVM.set-icon != "": GameImage {
+                            x: 4px;
+                            y: 4px;
+                            width: 38px;
+                            height: 38px;
+                            key: FormVM.set-icon;
+                            t: root.t;
+                        }
+                    }
+                    set-sel := Select {
+                        model: FormVM.sets;
+                        current-index: FormVM.set-index;
+                        a11y: "Set";
+                        placeholder: FormVM.cavern ? "Choisir un set de caverne" : "Choisir un set planaire";
+                        t: root.t;
+                        layer: root.layer;
+                        selected(v, i) => {
+                            FormVM.set-set(v);
+                        }
+                    }
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: 6px;
+                FieldLabel {
+                    text: "Stat principale";
+                    t: root.t;
+                }
+                Select {
+                    model: FormVM.mains;
+                    current-index: FormVM.main-index;
+                    a11y: "Stat principale";
+                    enabled: FormVM.mains.length > 1;
+                    t: root.t;
+                    layer: root.layer;
+                    selected(v, i) => {
+                        FormVM.set-main(v);
+                    }
+                }
+            }
+            VerticalLayout {
+                spacing: 6px;
+                width: 104px;
+                FieldLabel {
+                    text: "Niveau";
+                    hint: "0 à 15";
+                    t: root.t;
+                }
+                SyncField {
+                    value: FormVM.level;
+                    a11y: "Niveau de la pièce, de 0 à 15";
+                    input-type: InputType.number;
+                    t: root.t;
+                    layer: root.layer;
+                    edited(s) => {
+                        FormVM.set-level(s);
+                    }
+                }
+            }
+        }
+        // ---- Sets récents (un clic)
+        if FormVM.recent-sets.length > 0: VerticalLayout {
+            spacing: 6px;
+            Text {
+                text: "Sets récents";
+                font-size: Ui.small;
+                color: t.muted;
+            }
+            Rectangle {
+                min-height: ceil(FormVM.recent-sets.length / root.recent-cols) * (46px + root.gap) - root.gap;
+                accessible-role: list;
+                accessible-label: "Sets récents";
+                for rs[i] in FormVM.recent-sets: Clickable {
+                    x: mod(i, root.recent-cols) * (root.recent-w + root.gap);
+                    y: floor(i / root.recent-cols) * (46px + root.gap);
+                    width: root.recent-w;
+                    height: 46px;
+                    a11y: "Set récent : " + rs.label;
+                    toggle: true;
+                    checked: rs.value == FormVM.set-id;
+                    t: root.t;
+                    layer: root.layer;
+                    clicked => {
+                        FormVM.set-set(rs.value);
+                    }
+                    Rectangle {
+                        border-radius: 6px;
+                        border-width: rs.value == FormVM.set-id ? 2px : 1px;
+                        border-color: rs.value == FormVM.set-id ? t.accent : t.line-strong;
+                        background: rs.value == FormVM.set-id ? t.surface-2 : parent.hovered ? t.surface : transparent;
+                    }
+                    HorizontalLayout {
+                        padding-left: 8px;
+                        padding-right: 8px;
+                        spacing: 8px;
+                        GameImage {
+                            key: rs.icon;
+                            width: 26px;
+                            t: root.t;
+                        }
+                        Text {
+                            text: rs.label;
+                            font-size: Ui.small;
+                            font-weight: rs.value == FormVM.set-id ? 700 : 400;
+                            color: t.ink;
+                            vertical-alignment: center;
+                            overflow: elide;
+                            horizontal-stretch: 1;
+                            accessible-role: none;
+                        }
+                    }
+                }
+            }
+        }
+        // ---- Sous-stats
+        VerticalLayout {
+            spacing: 8px;
+            FieldLabel {
+                text: "Sous-stats";
+                t: root.t;
+            }
+            Text {
+                text: "Recopie les valeurs affichées en jeu. Les boutons bas, moy. et haut ajoutent un tirage de cette valeur, pratique pour suivre une pièce qu'on monte.";
+                font-size: Ui.small;
+                color: t.muted;
+                wrap: word-wrap;
+            }
+            for s[i] in FormVM.subs: VerticalLayout {
+                spacing: 4px;
+                padding-top: 6px;
+                padding-bottom: 6px;
+                HorizontalLayout {
+                    spacing: 6px;
+                    // L'icône de la stat est déjà dans le Select : pas de doublon à gauche.
+                    Select {
+                        width: 156px;
+                        model: s.options;
+                        current-index: s.current;
+                        a11y: "Sous-stat " + (i + 1);
+                        placeholder: "Aucune";
+                        t: root.t;
+                        layer: root.layer;
+                        font-size: Ui.body;
+                        selected(v, idx) => {
+                            FormVM.set-sub-stat(i, v);
+                        }
+                    }
+                    SyncField {
+                        width: 96px;
+                        value: s.value;
+                        a11y: "Valeur de " + s.label;
+                        placeholder: "0";
+                        enabled: s.stat != "";
+                        invalid: s.impossible;
+                        t: root.t;
+                        layer: root.layer;
+                        font-size: Ui.body;
+                        edited(v) => {
+                            FormVM.set-sub-value(i, v);
+                        }
+                    }
+                    Btn {
+                        text: "bas";
+                        a11y: s.stat != "" ? "Ajouter un tirage bas à " + s.label + " (" + s.roll-low + ")" : "Ajouter un tirage bas";
+                        enabled: s.stat != "";
+                        t: root.t;
+                        layer: root.layer;
+                        font-size: Ui.small;
+                        pad-x: 10px;
+                        clicked => {
+                            FormVM.add-roll(i, "low");
+                        }
+                    }
+                    Btn {
+                        text: "moy.";
+                        a11y: s.stat != "" ? "Ajouter un tirage moyen à " + s.label + " (" + s.roll-mid + ")" : "Ajouter un tirage moyen";
+                        enabled: s.stat != "";
+                        t: root.t;
+                        layer: root.layer;
+                        font-size: Ui.small;
+                        pad-x: 10px;
+                        clicked => {
+                            FormVM.add-roll(i, "mid");
+                        }
+                    }
+                    Btn {
+                        text: "haut";
+                        a11y: s.stat != "" ? "Ajouter un tirage haut à " + s.label + " (" + s.roll-high + ")" : "Ajouter un tirage haut";
+                        enabled: s.stat != "";
+                        t: root.t;
+                        layer: root.layer;
+                        font-size: Ui.small;
+                        pad-x: 10px;
+                        clicked => {
+                            FormVM.add-roll(i, "high");
+                        }
+                    }
+                    Btn {
+                        text: "Effacer";
+                        a11y: "Effacer " + s.label;
+                        kind: BtnKind.ghost;
+                        enabled: s.stat != "" || s.value != "";
+                        t: root.t;
+                        layer: root.layer;
+                        font-size: Ui.small;
+                        pad-x: 10px;
+                        clicked => {
+                            FormVM.clear-sub(i);
+                        }
+                    }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                    }
+                }
+                if s.rolls != "": HorizontalLayout {
+                    padding-left: 26px;
+                    Text {
+                        text: s.rolls;
+                        font-size: Ui.small;
+                        font-weight: s.impossible ? 700 : 400;
+                        color: s.impossible ? t.fail : t.muted;
+                    }
+                }
+                if i < FormVM.subs.length - 1: Rule {
+                    t: root.t;
+                }
+            }
+        }
+        // ---- Erreurs de cohérence (montrées dès que la pièce a été touchée)
+        if FormVM.errors.length > 0: VerticalLayout {
+            spacing: 2px;
+            accessible-role: groupbox;
+            accessible-label: "Problèmes dans la saisie";
+            for e in FormVM.errors: Text {
+                text: e;
+                font-size: Ui.small;
+                font-weight: 700;
+                color: t.fail;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
+// Verdict d'une pièce : d'abord le mot (« Bonne ») et une phrase, puis le détail chiffré replié.
+// Le vocabulaire technique (perfection, tirages pondérés) n'apparaît que dans « Voir le calcul ».
+export component ScorePanel {
+    in property <ScoreView> s;
+    in property <Tokens> t: Theme.page;
+    in property <int> layer: 0;
+    in property <bool> compact: false;
+    in-out property <bool> calc-open: false;
+    VerticalLayout {
+        spacing: 12px;
+        alignment: start;
+        HorizontalLayout {
+            spacing: 16px;
+            alignment: start;
+            VerdictMark {
+                verdict: s.verdict;
+                label: s.verdict-label;
+                font-size: Ui.lead;
+                t: root.t;
+            }
+            Text {
+                text: "Qualité " + s.quality + (s.projected ? " (projetée au niveau 15)" : "");
+                font-size: Ui.body;
+                color: t.muted;
+                vertical-alignment: center;
+            }
+        }
+        Text {
+            text: s.help;
+            font-size: Ui.body;
+            color: t.muted;
+            wrap: word-wrap;
+        }
+        if s.negatives.length > 0: Rectangle {
+            border-radius: 6px;
+            border-width: 1px;
+            border-color: t.fail;
+            VerticalLayout {
+                padding: 12px;
+                spacing: 4px;
+                for n in s.negatives: Text {
+                    text: n;
+                    font-size: Ui.body;
+                    color: t.fail;
+                    wrap: word-wrap;
+                }
+            }
+        }
+        VerticalLayout {
+            spacing: 4px;
+            HorizontalLayout {
+                spacing: 16px;
+                Text {
+                    width: 130px;
+                    text: "Stat principale";
+                    font-size: Ui.body;
+                    color: t.muted;
+                }
+                Text {
+                    text: s.main-text;
+                    font-size: Ui.body;
+                    font-weight: s.main-bad ? 700 : 400;
+                    color: s.main-bad ? t.fail : t.ink;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+            }
+            HorizontalLayout {
+                spacing: 16px;
+                Text {
+                    width: 130px;
+                    text: "Set";
+                    font-size: Ui.body;
+                    color: t.muted;
+                }
+                Text {
+                    text: s.set-text;
+                    font-size: Ui.body;
+                    font-weight: s.set-off ? 700 : 400;
+                    color: s.set-off ? t.warn : t.ink;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+            }
+            if s.projection != "": HorizontalLayout {
+                spacing: 16px;
+                Text {
+                    width: 130px;
+                    text: "Au niveau 15";
+                    font-size: Ui.body;
+                    color: t.muted;
+                }
+                Text {
+                    text: s.projection;
+                    font-size: Ui.body;
+                    color: t.ink;
+                    wrap: word-wrap;
+                    horizontal-stretch: 1;
+                }
+            }
+        }
+        if !root.compact && s.lines.length > 0: VerticalLayout {
+            spacing: 8px;
+            HorizontalLayout {
+                alignment: start;
+                c := Clickable {
+                    a11y: "Voir le calcul";
+                    a11y-desc: root.calc-open ? "ouvert" : "fermé";
+                    toggle: true;
+                    checked: root.calc-open;
+                    t: root.t;
+                    layer: root.layer;
+                    min-height: 44px;
+                    clicked => {
+                        root.calc-open = !root.calc-open;
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        padding-right: 6px;
+                        VerticalLayout {
+                            alignment: center;
+                            Chevron {
+                                down: root.calc-open;
+                                tone: c.hovered ? t.ink : t.muted;
+                            }
+                        }
+                        Text {
+                            text: "Voir le calcul";
+                            font-size: Ui.body;
+                            font-weight: 700;
+                            color: c.hovered ? t.ink : t.muted;
+                            vertical-alignment: center;
+                            accessible-role: none;
+                        }
+                    }
+                }
+            }
+            if root.calc-open: VerticalLayout {
+                spacing: 6px;
+                padding-left: 20px;
+                Text {
+                    text: "Chaque sous-stat est convertie en nombre d'améliorations (valeur divisée par le meilleur tirage possible), multiplié par son importance pour ce perso. La qualité est le total obtenu, rapporté au maximum théorique.";
+                    font-size: Ui.small;
+                    color: t.muted;
+                    wrap: word-wrap;
+                }
+                HorizontalLayout {
+                    spacing: 8px;
+                    padding-top: 4px;
+                    accessible-role: none;
+                    for h in ["Sous-stat", "Valeur", "Amélior.", "Importance", "Points"]: Text {
+                        text: h;
+                        font-size: Ui.small;
+                        font-weight: 700;
+                        color: t.muted;
+                        horizontal-stretch: 1;
+                        horizontal-alignment: h == "Sous-stat" ? TextHorizontalAlignment.left : TextHorizontalAlignment.right;
+                    }
+                }
+                for l in s.lines: VerticalLayout {
+                    Rule {
+                        t: root.t;
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        padding-top: 3px;
+                        padding-bottom: 3px;
+                        accessible-role: text;
+                        accessible-label: l.stat + " : valeur " + l.value + ", " + l.rolls + " améliorations, importance " + l.weight + ", " + l.points + " points";
+                        for v[k] in [l.stat, l.value, l.rolls, l.weight, l.points]: Text {
+                            text: v;
+                            font-size: Ui.small;
+                            color: l.forbidden ? t.fail : t.ink;
+                            horizontal-stretch: 1;
+                            horizontal-alignment: k == 0 ? TextHorizontalAlignment.left : TextHorizontalAlignment.right;
+                            accessible-role: none;
+                        }
+                    }
+                }
+                Text {
+                    text: s.total;
+                    font-size: Ui.small;
+                    color: t.muted;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+}

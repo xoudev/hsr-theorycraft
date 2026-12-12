@@ -853,6 +853,12 @@ fn wire_fiche(app: &AppWindow, ctx: &Shared) {
             refresh_fiche(&a, c);
             return;
         }
+        // Le champ est validé à chaque sortie (Tab) : sans changement, on ne touche à rien (sinon la date de
+        // lecture de la vitrine et la source du perso seraient effacées pour un simple passage au clavier).
+        let current = c.borrow().account.characters.get(&id).and_then(|ch| ch.stats.get(&k).copied());
+        if current == value {
+            return;
+        }
         change(&a, c, None, false, |acc, now| {
             patch_character(acc, &id, now, |ch| {
                 match value {
@@ -873,6 +879,10 @@ fn wire_fiche(app: &AppWindow, ctx: &Shared) {
         if !raw.trim().is_empty() && value.is_none() {
             toast(&a, c, "Niveau de trace refusé : un nombre entre 0 et 15 est attendu.".to_owned(), TONE_ERR, false);
             refresh_fiche(&a, c);
+            return;
+        }
+        let current = c.borrow().account.characters.get(&id).and_then(|ch| ch.traces.get(&k).copied());
+        if current == value {
             return;
         }
         change(&a, c, None, false, |acc, now| {

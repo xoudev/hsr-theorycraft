@@ -9,6 +9,7 @@ import { Route, Helpers, Choice } from "types.slint";
 import { Nav, Shell, HomeVM, FicheVM, FormVM, TesterVM, TeamsVM, ConsigneVM, SettingsVM, CriteriaVM } from "state.slint";
 import { LineBar, Toast, PaletteOverlay, Drawer, DropOverlay } from "shell.slint";
 import { HomeView } from "home.slint";
+import { FicheView, RelicDrawer, CriteriaDrawer } from "fiche.slint";
 
 export { Theme, Motion, Ui, Images, Helpers, Nav, Shell, HomeVM, FicheVM, FormVM, TesterVM, TeamsVM, ConsigneVM, SettingsVM, CriteriaVM }
 
@@ -114,7 +115,17 @@ export component AppWindow inherits Window {
             }
             Rectangle {
                 if Nav.route == Route.home: HomeView { }
+                if Nav.route == Route.fiche: FicheView { }
             }
+        }
+        // Tiroirs de la fiche : au-dessus de tout (barre de ligne comprise), la page derrière reste visible.
+        if FicheVM.drawer-relic: RelicDrawer {
+            width: parent.width;
+            height: parent.height;
+        }
+        if FicheVM.drawer-criteria: CriteriaDrawer {
+            width: parent.width;
+            height: parent.height;
         }
         if Shell.palette-open: PaletteOverlay { }
         Toast {

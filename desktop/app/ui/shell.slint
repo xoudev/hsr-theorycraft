@@ -326,7 +326,8 @@ export component LineBar inherits Rectangle {
                     }
                 }
             }
-            if Ui.vw > 1240px: VerticalLayout {
+            // Pseudo et UID en clair seulement si la place le permet (sinon : initiale ; le libellé accessible garde tout).
+            if Ui.vw > 1600px: VerticalLayout {
                 alignment: center;
                 Text {
                     text: Shell.account-name;
