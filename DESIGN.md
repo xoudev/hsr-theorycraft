@@ -91,6 +91,7 @@ Les jetons sont ceux de la v7. 22 paires texte et fond utilisées par l'appli, c
 | Icône de fenêtre vide (barre des tâches) | l'icône PNG intégrée à l'interface se décode à l'exécution, et l'appli n'embarque pas ce décodeur | icône en SVG, rendue à la taille demandée par le système (vérifié : `_NET_WM_ICON` 64 × 64) |
 | Aide « Animations » qui citait le tableau des départs, qui n'est pas animé | texte repris du site | liste exacte des mouvements coupés |
 | Cases d'avancement du tableau des départs posées en haut de leur ligne | une rangée de cases a une hauteur maximale ; le layout horizontal la place en haut | rangée centrée verticalement, comme le numéro |
+| Billets de l'accueil absents sous « Reprendre », « À corriger », « Pas encore importés » ; lettres des grands titres rognées (signalé sur Fedora) | la surface cliquable du billet n'avait pas de taille : ses enfants sont placés à la main, sans layout, donc 0 × 0. Seules les deux encoches rondes (couleur du fond) restaient, et elles tombaient sur le titre au-dessus | taille explicite (`width/height: parent`) ; test d'interface `app/tests/home_tickets.rs` qui ouvre l'accueil hors écran, descend la page et exige des billets d'au moins 100 × 150 px |
 
 ## Version 7 : l'Express (refonte complète)
 

@@ -17,7 +17,11 @@ export component Ticket {
     in property <Tokens> t: Theme.page;
     property <length> stub: max(84px, Ui.vh * 9);
     property <bool> up: c.hovered || (c.has-focus && Ui.keyboard);
+    // Taille explicite : la surface cliquable ne contient que des éléments placés à la main, sans layout,
+    // donc sa taille « naturelle » serait 0×0 (billet invisible, encoches dessinées sur le titre au-dessus).
     c := Clickable {
+        width: parent.width;
+        height: parent.height;
         a11y: ch.a11y;
         t: root.t;
         radius: 8px;
