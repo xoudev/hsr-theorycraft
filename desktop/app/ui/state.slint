@@ -216,7 +216,8 @@ export global SettingsVM {
     in-out property <int> section: 0;
     in-out property <string> uid;
     in property <bool> busy: false;
-    in property <string> status-text;
+    // Résultat de la dernière action ; effacé par l'interface quand on change de catégorie.
+    in-out property <string> status-text;
     in property <int> status-tone: 0;
     in property <string> last-sync;
     // Fichier lu, en attente de confirmation.

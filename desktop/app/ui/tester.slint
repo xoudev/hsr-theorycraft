@@ -437,6 +437,12 @@ export component TesterView inherits Rectangle {
                 background: root.s.bg;
                 accessible-role: groupbox;
                 accessible-label: "Verdict";
+                // Filet : en thème Nuit, la colonne de nuit se détache quand même de la page.
+                Rectangle {
+                    x: 0;
+                    width: 1px;
+                    background: root.s.line-strong;
+                }
                 vsv := ScrollView {
                     content-width: self.visible-width;
                     content-height: vl.preferred-height;

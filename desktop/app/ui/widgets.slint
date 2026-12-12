@@ -160,6 +160,8 @@ export component Btn {
         enabled: root.live;
         clicked => {
             Ui.keyboard = false;
+            // Le focus suit le clic (comme un bouton de bureau) : Tab repart d'ici. L'anneau reste caché.
+            fs.focus();
             root.clicked();
         }
     }
@@ -214,6 +216,8 @@ export component Clickable {
         enabled: root.live;
         clicked => {
             Ui.keyboard = false;
+            // Le focus suit le clic (comme un bouton de bureau) : Tab repart d'ici. L'anneau reste caché.
+            fs.focus();
             root.clicked();
         }
     }

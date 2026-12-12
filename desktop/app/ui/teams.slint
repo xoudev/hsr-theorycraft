@@ -460,6 +460,12 @@ export component TeamsView inherits Rectangle {
             if root.wide: Rectangle {
                 width: root.farm-w;
                 background: root.s.bg;
+                // Filet : en thème Nuit, la colonne de nuit se détache quand même de la page.
+                Rectangle {
+                    x: 0;
+                    width: 1px;
+                    background: root.s.line-strong;
+                }
                 fsv := ScrollView {
                     content-width: self.visible-width;
                     content-height: fp.preferred-height;

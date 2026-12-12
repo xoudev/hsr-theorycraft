@@ -13,7 +13,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use hsr_core::account::{AccountState, export_file_name, iso_now, load_demo, patch_character, serialize_account, set_custom_build, set_relic};
 use hsr_core::data::{GameData, game};
@@ -1135,6 +1135,13 @@ fn set_importing(app: &AppWindow, ctx: &Shared, on: bool, text: &str) {
 
 /// Lit et analyse un fichier hors du fil de l'interface, puis montre l'aperçu (rien n'est importé avant
 /// la confirmation).
+/// Une boîte de dialogue qui répond « aucun fichier » plus vite que ça n'a pas été montrée : personne ne
+/// ferme une fenêtre en moins de 0,4 s. C'est le cas sans portail XDG (bureau minimal) : `rfd` ne le
+/// signale pas autrement, et l'action échouerait en silence.
+const DIALOG_MIN: Duration = Duration::from_millis(400);
+const NO_PICKER: &str = "Aucune fenêtre de choix de fichier n'a pu s'ouvrir sur ce système. Dépose plutôt le fichier sur la fenêtre de l'appli.";
+const NO_SAVER: &str = "Aucune fenêtre d'enregistrement n'a pu s'ouvrir sur ce système : la sauvegarde n'a pas été écrite.";
+
 fn load_file(app: &AppWindow, ctx: &Shared, path: Option<PathBuf>, pick: bool) {
     if ctx.borrow().importing {
         return;
@@ -1143,15 +1150,21 @@ fn load_file(app: &AppWindow, ctx: &Shared, path: Option<PathBuf>, pick: bool) {
     let g = ctx.borrow().g;
     let w = app.as_weak();
     let started = spawn("import", move || {
+        let asked = Instant::now();
         let path = path.or_else(crate::platform::pick_json_file);
+        let no_dialog = pick && path.is_none() && asked.elapsed() < DIALOG_MIN;
         let out = path.map(|p| {
             let label = crate::platform::file_label(&p);
             let parsed = crate::platform::read_import_file(&p).and_then(|text| parse_any(&text, g, &iso_now()).map_err(|e| e.to_string()));
             (parsed, label)
         });
-        send_back(w, out, |app, ctx, out| {
+        send_back(w, out, move |app, ctx, out| {
             set_importing(app, ctx, false, "");
             match out {
+                None if no_dialog => {
+                    show_settings_import(app, ctx);
+                    set_status(app, NO_PICKER, TONE_ERR);
+                }
                 // Boîte de dialogue fermée sans choisir de fichier.
                 None => {}
                 Some((Err(e), label)) => {
@@ -1203,9 +1216,12 @@ fn export_backup(app: &AppWindow, ctx: &Shared) {
     };
     let w = app.as_weak();
     let started = spawn("export", move || {
-        let out = crate::platform::pick_save_path(&name)
-            .map(|p| Store::write_export(&p, json.as_bytes()).map(|()| crate::platform::file_label(&p)).map_err(|e| e.to_string()));
+        let asked = Instant::now();
+        let target = crate::platform::pick_save_path(&name);
+        let no_dialog = target.is_none() && asked.elapsed() < DIALOG_MIN;
+        let out = target.map(|p| Store::write_export(&p, json.as_bytes()).map(|()| crate::platform::file_label(&p)).map_err(|e| e.to_string()));
         send_back(w, out, move |app, ctx, out| match out {
+            None if no_dialog => toast(app, ctx, NO_SAVER.to_owned(), TONE_ERR, false),
             None => {}
             Some(Ok(label)) => toast(app, ctx, format!("Sauvegarde enregistrée : {label} ({}).", plural(count, "perso", "persos")), TONE_OK, false),
             Some(Err(e)) => toast(app, ctx, e, TONE_ERR, false),

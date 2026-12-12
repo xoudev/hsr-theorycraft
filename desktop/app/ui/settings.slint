@@ -620,7 +620,11 @@ export component SettingsView inherits Rectangle {
                         checked: SettingsVM.section == i;
                         t: root.p;
                         clicked => {
-                            SettingsVM.section = i;
+                            if SettingsVM.section != i {
+                                // Le message de la dernière action concerne l'ancienne catégorie.
+                                SettingsVM.status-text = "";
+                                SettingsVM.section = i;
+                            }
                         }
                     }
                 }
