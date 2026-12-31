@@ -14,7 +14,7 @@ publish = false
 serde = { version = "=1.0.230", features = ["derive"] }
 serde_json = { version = "=1.0.157", features = ["preserve_order"] }
 indexmap = { version = "2", features = ["serde"] }
-thiserror = "=2.0.21"
+thiserror = "=2.0.27"
 time = { version = "=0.3.55", features = ["std", "parsing"] }
 unicode-normalization = "=0.1.26"
 serde_path_to_error = "=0.1.20"
