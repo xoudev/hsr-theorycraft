@@ -35,7 +35,7 @@ slint = { version = "=1.19.1", default-features = false, features = [
 ] }
 # Réseau : vitrine Mihomo et images StarRailRes. TLS rustls, certificats du système (platform-verifier),
 # pas de redirection suivie, tailles et délais bornés (voir src/net.rs).
-ureq = { version = "=3.6.0", default-features = false, features = ["rustls", "platform-verifier", "gzip"] }
+ureq = { version = "=3.6.1", default-features = false, features = ["rustls", "platform-verifier", "gzip"] }
 # Décodage des images téléchargées : PNG seulement, avec limites de taille (src/images.rs).
 image = { version = "=0.25.10", default-features = false, features = ["png"] }
 # Boîtes de dialogue natives (ouvrir, enregistrer) : portail XDG sous Linux, API Windows sous Windows.
